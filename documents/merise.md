@@ -1,5 +1,7 @@
 # Merise — le modèle conceptuel de données (MCD)
 
+*Fiche alignée sur les cours `SUPPORT-SI-DD-ET-MCD.docx` et `MODELE-ENTITE-ASSOCIATION-2.docx` (voir `sources/`).*
+
 ## Entité, propriété, identifiant
 
 Le MCD décrit les données d'un domaine avec des entités et des associations. Une entité est une fiche d'un classeur : la fiche d'un élève, la fiche d'un livre. Elle porte des propriétés (on dit aussi attributs), qui sont les informations écrites sur la fiche : nom, téléphone, titre.
@@ -33,9 +35,11 @@ Si une entité porte une propriété comme date_emprunt, quantite, prix, montant
 
 Dans un MCD, on n'écrit pas de clé étrangère. Écrire id_client dans l'entité Commande alors que l'entité Client existe est une erreur : c'est l'association qui porte le lien entre les deux entités. La clé étrangère apparaît seulement au passage au modèle logique (MLD), plus tard.
 
-## Noms
+## Noms et propriétés
 
 Une entité se nomme au singulier : on écrit Client, pas Clients. Une association se lit comme un verbe : Emprunter, Passer, Contenir. Les noms doivent être explicites et sans doublon. Cette règle donne un avertissement.
+
+Le cours ajoute que **chaque propriété doit être au singulier** et qu'**une propriété ne peut pas apparaître plusieurs fois dans tout le MCD** : `Date` dans Commande et dans Facture doit devenir `Date_commande` et `Date_facture`. Une propriété doit aussi être **élémentaire** : ni composée (adresse), ni calculée (montant total). Ces règles donnent les avertissements M6, M8 et M9.
 
 ## Du MCD au MLD
 
@@ -48,5 +52,7 @@ Au passage au relationnel, chaque entité devient une table (ou relation) avec u
 - M3 : chaque association relie au moins deux pattes vers des entités qui existent.
 - M4 : chaque patte porte une cardinalité valide (0,1 ; 1,1 ; 0,N ; 1,N).
 - M5 : une propriété qui dépend de plusieurs entités va dans l'association (avertissement heuristique).
-- M6 : noms explicites et sans doublon : entité au singulier, association qui se lit comme un verbe (avertissement).
+- M6 : noms explicites et sans doublon : entité et propriété au singulier, association qui se lit comme un verbe (avertissement).
 - M7 : pas de clé étrangère dans un MCD (id_client dans Commande alors que Client existe).
+- M8 : une propriété ne peut pas apparaître deux fois dans le MCD (avertissement).
+- M9 : propriété composée ou calculée (adresse, montant total) : avertissement heuristique.

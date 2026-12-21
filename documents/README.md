@@ -10,6 +10,6 @@ de la requête.
 - `bases_de_donnees.md` : table, clé primaire, clé étrangère, intégrité référentielle, passage relationnel.
 - `sql.md` : CREATE TABLE, SELECT, INSERT, UPDATE, DELETE, contraintes.
 
-Ces textes sont des fiches de révision rédigées pour le projet, à partir du
-cours. Remplacez-les par les vrais cours (format `.txt` ou `.md`, un chapitre
-par fichier) quand vous les avez : l'outil les lira sans rien changer.
+Ces textes sont des fiches de révision alignées sur les cours déposés dans
+`sources/` (docx/pdf, ignorés par Git). L'outil `chercher_dans_documents` lit
+uniquement les `.md` / `.txt` de `documents/`, pas les originaux.

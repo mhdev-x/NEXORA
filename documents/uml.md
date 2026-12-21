@@ -1,5 +1,7 @@
 # UML — le diagramme de classes
 
+*Fiche alignée sur les cours `Introduction UML.docx`, `Diagramme des Classes.pdf` et `uml-cours-slides.pdf` (voir `sources/`).*
+
 ## Classe et objet
 
 Une classe est un moule, ou un formulaire vierge : elle décrit ce que possèdent tous les objets d'une même sorte. Un objet est le formulaire rempli. Une classe s'écrit avec un nom au singulier, une majuscule initiale, sans espace ni accent, et un nom unique dans le diagramme. « Client » est un bon nom de classe ; « clients », « client » ou « Client1 » ne le sont pas.
@@ -14,7 +16,7 @@ Un attribut est une information que l'on garde pour chaque objet de la classe : 
 
 Une association est un lien entre deux classes ; on la nomme par un verbe ou un rôle : passer, contenir, suivre. Chaque extrémité de l'association porte une multiplicité. La multiplicité répond à la question : « pour un objet de l'autre classe, combien d'objets de cette classe peuvent être reliés ? »
 
-Une multiplicité absente ou invalide sur une extrémité est une erreur. Les formes acceptées sont : 1, 0..1, *, 0..*, 1..*, n, n..m (n et m sont des entiers). Cette valeur se lit à côté de la classe qu'elle concerne : entre Client et Commande, on écrit Client « 1 » et Commande « 0..* » quand un client passe zéro ou plusieurs commandes.
+En UML, une multiplicité absente vaut 1 d'après le cours (« En l'absence de spécification, la cardinalité vaut 1 »). L'agent pose donc la question avec un avertissement U4, au lieu de mettre une erreur. Une multiplicité écrite mais invalide reste une erreur. Les formes acceptées sont : 1, 0..1, *, 0..*, 1..*, n, n..m (n et m sont des entiers). Cette valeur se lit à côté de la classe qu'elle concerne : entre Client et Commande, on écrit Client « 1 » et Commande « 0..* » quand un client passe zéro ou plusieurs commandes.
 
 Exemple : un Client peut passer de 0 à plusieurs Commandes ; une Commande appartient à un seul Client. On écrit donc multiplicité 1 du côté Client et 0..* du côté Commande.
 
@@ -37,10 +39,11 @@ On reconnaît là une clé étrangère déguisée en attribut : écrire id_clien
 - U1 : nom de classe valide (majuscule initiale, singulier, sans doublon, explicite).
 - U2 : chaque classe non abstraite a au moins un attribut.
 - U3 : chaque association relie au moins deux extrémités, vers des classes qui existent.
-- U4 : chaque extrémité porte une multiplicité valide (1, 0..1, *, 0..*, 1..*, n, n..m).
+- U4 : chaque extrémité porte une multiplicité valide (1, 0..1, *, 0..*, 1..*, n, n..m). Absente : avertissement (elle vaut 1 par défaut selon le cours) ; invalide : erreur.
 - U5 : chaque association a un nom (verbe ou rôle), sans doublon.
 - U6 : plusieurs-à-plusieurs sans classe d'association avec un attribut typique d'association (date, quantite, prix, montant, note, heure, statut).
 - U7 : héritage valide (parent existant, pas de cycle).
 - U8 : composition ou agrégation : tout et partie différents ; en composition, multiplicité côté tout = 1 ou 0..1.
-- U9 : pas de clé étrangère déguisée (id_client ou clientId dans Commande alors que Client existe).
+- U9 : pas de clé étrangère déguisée (id_client, IDClient, NumCli, CodeCla… dans Commande alors que Client existe).
 - U10 : identifiant présent dans chaque classe (règle optionnelle).
+- U11 : association n-aire (plus de deux classes) : avertissement, le cours la dit peu fréquente.

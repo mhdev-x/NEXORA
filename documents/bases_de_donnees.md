@@ -1,14 +1,16 @@
 # Bases de données — notions essentielles
 
+*Fiche alignée sur `BDR.docx` (voir `sources/`).*
+
 ## Définition
 
 Une base de données est un ensemble organisé de données qu'on peut interroger. Le modèle de données décrit la structure avant de stocker les données. En conception, on dessine d'abord le modèle (MCD en Merise, diagramme de classes en UML), puis on le traduit en tables relationnelles.
 
 ## Table, clé primaire, clé étrangère
 
-Une table (ou relation) contient des lignes et des colonnes. Une ligne représente une occurrence : un client, une commande. Une colonne représente un attribut.
+Une table (ou relation, le cours emploie les deux mots) contient des lignes et des colonnes. Une ligne représente une occurrence : un client, une commande. Une colonne représente un attribut.
 
-La clé primaire identifie une ligne de façon unique : aucun doublon, aucune valeur vide. La clé étrangère est une colonne qui reprend la clé primaire d'une autre table pour créer un lien entre les deux tables. Elle doit respecter l'intégrité référentielle : sa valeur doit exister dans la table qu'elle référence, ou être vide.
+La clé primaire identifie une ligne de façon unique : aucun doublon, aucune valeur vide ; ses attributs sont soulignés dans le schéma de relation. La clé étrangère est une colonne qui reprend la clé primaire d'une autre table pour créer un lien entre les deux tables (notée parfois #NumCli dans les exemples du cours). Elle doit respecter l'intégrité référentielle : sa valeur doit exister dans la table qu'elle référence, ou être vide.
 
 Une clé étrangère dans une table n'est pas une faute. Au contraire, elle traduit relationnellement une association. Mais dans le MCD (avant le passage au relationnel), on n'écrit pas de clé étrangère : le lien se dessine par une association. En UML, on utilise aussi une association, pas un attribut id_client.
 
