@@ -392,3 +392,28 @@ def test_apres_bilan_si_le_modele_ia_tombe_ne_boucle_pas(monkeypatch):
     reponse = agent.envoyer_message(session, "Explique-moi.")
     assert "Le bilan est terminé" not in reponse
     assert "modèle d'IA" in reponse
+
+
+def test_le_rapport_ne_laisse_pas_gradio_redessiner_mermaid_11():
+    rapport = agent.composer_rapport(UML_CORRECT, [], "usecase\nactor A", [], "L2")
+    assert "```mermaid" not in rapport
+    assert "```text" in rapport
+    assert "onglet **Diagramme**" in rapport
+    assert agent._sans_bloc_mermaid_rendu("```mermaid\nx\n```") == "```text\nx\n```"
+
+
+def test_le_bilan_utilise_un_bloc_texte_et_non_un_bloc_mermaid():
+    session = agent.nouvelle_session("uml", "L2")
+    session["modele"] = UML_CORRECT
+    bilan = agent._generer_bilan(session)
+    assert "```mermaid" not in bilan
+    assert "```text" in bilan
+    assert "onglet **Diagramme**" in bilan
+
+
+def test_la_sanitisation_ne_touche_pas_les_autres_blocs():
+    texte = "```json\n{}\n```\n```mermaid\nusecase\n```\n"
+    propre = agent._sans_bloc_mermaid_rendu(texte)
+    assert "```json" in propre
+    assert "```text" in propre
+    assert "```mermaid" not in propre

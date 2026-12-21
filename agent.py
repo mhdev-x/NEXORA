@@ -411,7 +411,10 @@ def composer_rapport(modele: dict, constats: list[dict], diagramme: str,
 
     lignes.append("## 2. Le diagramme")
     lignes.append("")
-    lignes.append("```mermaid")
+    lignes.append("Le diagramme interactif est dans l'onglet **Diagramme**. "
+                  "Le code ci-dessous est le code Mermaid de secours.")
+    lignes.append("")
+    lignes.append("```text")
     lignes.append(diagramme or "%% diagramme indisponible")
     lignes.append("```")
     lignes.append("")
@@ -491,6 +494,20 @@ def _rapport_ia_acceptable(texte: str, erreurs: list[dict]) -> bool:
     return True
 
 
+def _sans_bloc_mermaid_rendu(texte: str) -> str:
+    """Gradio Markdown embarque Mermaid 11 : on lui évite les blocs mermaid.
+
+    Le rendu interactif du diagramme est fait dans un iframe avec Mermaid 13
+    (voir app._iframe_mermaid). Dans le rapport et le bilan, le code Mermaid
+    doit rester un simple bloc de texte, sinon Gradio tente de le redessiner
+    avec sa version 11 et affiche « Syntax error » pour le type `usecase`.
+    """
+    texte = _texte(texte)
+    texte = re.sub(r"```\s*mermaid", "```text", texte, flags=re.IGNORECASE)
+    texte = re.sub(r"~~~\s*mermaid", "~~~text", texte, flags=re.IGNORECASE)
+    return texte
+
+
 def _rediger_rapport(modele: dict, constats: list[dict], diagramme: str,
                      hypotheses: list[str], niveau_etudiant: str,
                      correction_demandee: bool) -> str:
@@ -516,7 +533,7 @@ def _rediger_rapport(modele: dict, constats: list[dict], diagramme: str,
             {"role": "user", "content": message},
         ])
         if _rapport_ia_acceptable(texte, constats):
-            return texte
+            return _sans_bloc_mermaid_rendu(texte)
     except Exception:
         pass
     return reference
@@ -984,7 +1001,9 @@ def _generer_bilan(session: dict) -> str:
         "",
         "### Diagramme final",
         "",
-        "```mermaid",
+        "Le rendu est dans l'onglet **Diagramme**. Code Mermaid de secours :",
+        "",
+        "```text",
     ]
     modele = session.get("modele")
     if modele:
