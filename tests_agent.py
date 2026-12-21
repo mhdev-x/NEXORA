@@ -364,3 +364,31 @@ def test_bilan_apres_une_erreur_resolue_dit_bravo():
     session["essais"] = {"U9|Commande|id_client": 1}  # une erreur a existé et disparu
     bilan = agent._generer_bilan(session)
     assert "Toutes les erreurs détectées ont été corrigées. Bravo !" in bilan
+
+
+def test_apres_bilan_une_question_recoit_une_vraie_explication(monkeypatch):
+    session = agent.nouvelle_session("uml", "L2")
+    session["modele"] = UML_CORRECT
+    session["etat"] = "BILAN"
+    vus = []
+
+    def faux(messages, json_mode=False):
+        vus.append(messages)
+        return "Voici comment lire le modèle : Client passe Commande.", "modele-test"
+
+    monkeypatch.setattr(llm, "appeler_llm", faux)
+    reponse = agent.envoyer_message(session, "Explique-moi comment résoudre l'exercice.")
+    assert "Voici comment lire le modèle" in reponse
+    assert "Le bilan est terminé" not in reponse
+    assert "MODÈLE FINAL" in vus[-1][0]["content"]
+    assert "Explique-moi comment résoudre" in vus[-1][-1]["content"]
+    assert session["etat"] == "BILAN"
+
+
+def test_apres_bilan_si_le_modele_ia_tombe_ne_boucle_pas(monkeypatch):
+    session = agent.nouvelle_session("uml", "L2")
+    session["modele"] = UML_CORRECT
+    session["etat"] = "BILAN"
+    reponse = agent.envoyer_message(session, "Explique-moi.")
+    assert "Le bilan est terminé" not in reponse
+    assert "modèle d'IA" in reponse

@@ -135,6 +135,8 @@ Ce sont des **propositions à vérifier** avec l'étudiant, pas une correction
 automatique. Les remarques de l'agent disent notamment quels choix ont été
 faits pour l'héritage ou les associations un-à-un.
 
+Après le bilan, le chat reste ouvert : tu peux demander « explique-moi comment on résout l'exercice » ou poser une question sur une relation du diagramme. L'agent relit le modèle final et les extraits du cours pour répondre ; il ne redonne pas un simple message de fin de session.
+
 ## 6. Si quelque chose ne marche pas
 
 | Message / symptôme | Que faire |

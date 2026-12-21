@@ -46,6 +46,8 @@ UML est un langage de modélisation ; Merise est une méthode de conception, ens
   complète, déduit les liens implicites et les explique dans « Hypothèses ».
 - **Mode mentor** : dialogue guidé, une erreur à la fois, quatre niveaux
   d'indices, question de compréhension après chaque correction, bilan final.
+  Après le bilan, on peut encore poser une question libre (« explique-moi… ») :
+  l'agent relit le modèle final et le cours pour expliquer la démarche.
 - **Modèle JSON modifiable** avant vérification ; diagramme Mermaid avant/après
   correction (plus un plan B textuel).
 - **Règles de vérification** : 72 codes en Python pur, alignés sur les cours :
@@ -146,7 +148,9 @@ l'interface. Détails et exemples dans `.env.exemple`.
    le cadre.
 5. **Bilan** : notions maîtrisées, notions à revoir, nombre d'indices utilisés,
    diagramme final. Tant que la session n'est pas finie, l'onglet indique l'état
-   actuel et le nombre de problèmes restants.
+   actuel et le nombre de problèmes restants. Après le bilan, le chat reste
+   ouvert : une question comme « Explique-moi comment on résout cet exercice »
+   reçoit une explication basée sur le modèle final et le cours.
 6. **Module B — Tables & SQL** : clique sur « Proposer les tables et le SQL »
    pour obtenir le passage au relationnel (clés étrangères, tables de jonction)
    et un `CREATE TABLE` simple à vérifier.
@@ -224,14 +228,14 @@ NEXORA/
 python -m pytest -q
 ```
 
-**217 tests passent**, sans clé d'API et sans réseau :
+**219 tests passent**, sans clé d'API et sans réseau :
 
 - `tests_rules.py` (70) : règles U1–U11, M1–M9, le format des constats, les
   multiplicités/cardinalités, `hints.json`, Mermaid, `proposer_tables` ;
 - `tests_autres_diagrammes.py` (52) : UC1–UC6, SQ1–SQ8, ET1–ET6, AC1–AC7, hypothèses ;
 - `tests_diagrammes_avances.py` (42) : OBJ1–OBJ5, COM1–COM7, CMP1–CMP6,
   DEP1–DEP7, normalisation et rendu Mermaid des quatre diagrammes avancés ;
-- `tests_agent.py` (30) : boucle d'états, audit autonome, rapport, compréhension,
+- `tests_agent.py` (32) : boucle d'états, audit autonome, rapport, compréhension,
   mémoire de session, extraction avec un modèle simulé ;
 - `tests_acces_niveaux.py` (6) : en L1, UML est refusé et l'interface basculte
   sur Merise — MCD ; en L2/L3, UML est autorisé ;

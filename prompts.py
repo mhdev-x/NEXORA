@@ -6,6 +6,8 @@ Les prompts plus techniques (schéma JSON, clarification, plan de départ)
 sont ajoutés autour, sans modifier ces trois textes de référence.
 """
 
+import json
+
 # ---------------------------------------------------------------------------
 # Textes du cahier v4.0 — à ne pas modifier (section 9)
 # ---------------------------------------------------------------------------
@@ -466,3 +468,18 @@ Nœuds (nom, type) et artefacts qu'ils hébergent (nom, type) : ...
 Communications entre nœuds (source → cible, protocole) : ...
 Ce que je veux : un audit complet de mon diagramme de déploiement.""",
 })
+
+
+CONSIGNE_APRES_BILAN = """Le bilan de l'audit est terminé. Réponds maintenant à la question de l'étudiant en expliquant le modèle final ou la démarche de résolution. C'est une demande explicite : tu peux donner une explication complète et la solution, avec des analogies, en t'appuyant sur le modèle JSON fourni et sur les extraits du cours. Ne prétends pas qu'il reste des erreurs. Sois concret : cite les acteurs, cas d'utilisation, classes, relations ou autres éléments concernés. Si la question porte sur un autre sujet, réponds brièvement puis ramène à la conception."""
+
+
+def prompt_apres_bilan(modele: dict, extraits: str = "") -> str:
+    """Prompt système pour répondre à une question après le bilan."""
+    return "\n\n".join([
+        PROMPT_SYSTEME,
+        CONSIGNE_APRES_BILAN,
+        "MODÈLE FINAL (JSON) :",
+        json.dumps(modele, ensure_ascii=False, indent=2),
+        "EXTRAITS DU COURS UTILES :",
+        extraits or "Aucun extrait supplémentaire trouvé.",
+    ])

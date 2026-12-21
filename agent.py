@@ -29,6 +29,7 @@ import llm
 import outils
 from outils import ErreurExtraction
 from prompts import (
+    CONSIGNE_APRES_BILAN,
     CONSIGNE_CLARIFICATION,
     CONSIGNE_COMPREHENSION,
     CONSIGNE_PLAN_DEPART,
@@ -1002,6 +1003,40 @@ def _generer_bilan(session: dict) -> str:
     return "\n".join(lignes)
 
 
+
+def _repondre_apres_bilan(session: dict, message: str) -> str:
+    """Après le bilan, une question libre reçoit une vraie explication."""
+    modele = session.get("modele")
+    if not isinstance(modele, dict):
+        return ("Le bilan est terminé. Tu peux relancer une nouvelle session avec "
+                "le bouton « Nouvelle session ».")
+    extraits = ""
+    try:
+        trouve = outils.chercher_dans_documents(message)
+        if trouve and trouve != "Rien trouvé dans les documents.":
+            extraits = trouve
+    except Exception:
+        extraits = ""
+
+    systeme = "\n\n".join([
+        PROMPT_SYSTEME, CONSIGNE_APRES_BILAN,
+        "MODÈLE FINAL (JSON) :",
+        json.dumps(modele, ensure_ascii=False, indent=2),
+        "EXTRAITS DU COURS UTILES :", extraits or "Aucun extrait supplémentaire trouvé.",
+    ])
+    historique = [m for m in (session.get("historique") or []) if isinstance(m, dict)]
+    messages = [{"role": "system", "content": systeme}] + historique[-10:]
+    try:
+        reponse, _modele = llm.appeler_llm(messages)
+        if _texte(reponse):
+            return _texte(reponse)
+    except Exception:
+        pass
+    return ("Je n'ai pas pu joindre le modèle d'IA pour détailler cette explication. "
+            "Le modèle final est dans l'onglet « Modèle JSON » et le diagramme dans "
+            "l'onglet « Diagramme » : relis-les, puis réessaie ta question.")
+
+
 def envoyer_message(session: dict, message: str) -> str:
     """Fait avancer la boucle d'états avec un message de l'étudiant (mode mentor)."""
     message = _texte(message)
@@ -1022,8 +1057,7 @@ def envoyer_message(session: dict, message: str) -> str:
     elif etat == "MENTORER":
         reponse = _etape_mentorer(session, message)
     elif etat == "BILAN":
-        reponse = ("Le bilan est terminé. Tu peux relancer une nouvelle session avec "
-                   "le bouton « Nouvelle session ».")
+        reponse = _repondre_apres_bilan(session, message)
     else:
         reponse = "État inconnu. Relance une nouvelle session."
 
