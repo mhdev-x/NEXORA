@@ -102,6 +102,7 @@ donner la réponse.
 - Quand l'erreur disparaît, il demande : « Explique-moi avec tes mots pourquoi
   c'était nécessaire ». C'est cette explication qui permet de ranger la notion
   dans **maîtrisées** ou **à revoir**.
+- Après tes réponses aux questions de clarification, l'application ouvre automatiquement l'onglet **Diagramme** ; le plan B textuel est ouvert sous le cadre.
 - À la fin : onglet **Bilan** (notions, nombre d'indices, diagramme final).
   Tant que la session n'est pas finie, l'onglet Bilan indique l'état actuel et le
   nombre de problèmes restants (il n'est donc plus vide).

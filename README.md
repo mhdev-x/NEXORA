@@ -110,8 +110,9 @@ Le nom du modèle qui a répondu est affiché dans l'interface.
 2. **Mode autonome** : colle un prompt détaillé (le modèle est prérempli) et
    clique sur **Lancer l'audit**. Le journal se remplit, puis le rapport arrive.
 3. **Mode mentor** : décris ton sujet dans le chat. L'agent pose 3 à 5
-   questions, propose un modèle JSON ; corrige-le, clique sur **Valider le
-   modèle et vérifier**, puis réponds aux questions de l'agent.
+   questions, propose un modèle JSON et ouvre automatiquement l'onglet
+   **Diagramme** ; corrige le JSON, clique sur **Valider le modèle et vérifier**,
+   puis réponds aux questions de l'agent.
 4. **Diagramme** : le diagramme Mermaid s'affiche ; le plan B textuel est sous
    le cadre.
 5. **Bilan** : notions maîtrisées, notions à revoir, nombre d'indices utilisés,

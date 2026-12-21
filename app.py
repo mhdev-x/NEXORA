@@ -109,7 +109,7 @@ def _html_diagramme(modele):
     except Exception as erreur:
         return (f"<p>Le diagramme n'a pas pu être fabriqué : {html.escape(str(erreur))}</p>", "")
     bloc_secours = (
-        '<details style="margin-top:8px"><summary>Plan B : liste textuelle '
+        '<details style="margin-top:8px" open><summary>Plan B : liste textuelle '
         '(si Mermaid ne s\'affiche pas)</summary>'
         "<pre style='white-space:pre-wrap'>" + html.escape(plan_b) + "</pre></details>"
     )
@@ -243,6 +243,17 @@ def envoyer_chat(message, chat, session, methode, niveau):
     if session.get("etat") == "BILAN":
         session["_bilan"] = reponse
     return _sorties(session, chat)
+
+
+def envoyer_chat_et_afficher(message, chat, session, methode, niveau):
+    """Envoie un message au mentor et, quand le modèle vient d'être extrait,
+    ouvre l'onglet Diagramme pour que l'étudiant le voie tout de suite."""
+    avant = session.get("etat") if isinstance(session, dict) else None
+    resultat = envoyer_chat(message, chat, session, methode, niveau)
+    apres = resultat[0].get("etat") if resultat[0] else None
+    if avant != "MODELISER" and apres == "MODELISER":
+        return (*resultat, gr.update(selected="diagramme"))
+    return (*resultat, gr.update())
 
 
 def valider_modele_ui(json_text, chat, session, methode, niveau):
@@ -470,14 +481,14 @@ def creer_interface():
         )
 
         bouton_envoyer.click(
-            envoyer_chat,
+            envoyer_chat_et_afficher,
             inputs=[message_box, chatbot, session_state, methode, niveau],
-            outputs=sorties,
+            outputs=sorties + [onglets_principaux],
         )
         message_box.submit(
-            envoyer_chat,
+            envoyer_chat_et_afficher,
             inputs=[message_box, chatbot, session_state, methode, niveau],
-            outputs=sorties,
+            outputs=sorties + [onglets_principaux],
         )
 
         bouton_valider.click(
