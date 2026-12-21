@@ -16,7 +16,7 @@
 
 | Durée | Qui | Ce qui est dit / fait |
 |---|---|---|
-| 30 s | L2 | Le problème : en soutenance, on est recalé sur la conception (UML / base de données), avant même le code |
+| 30 s | L2 | Le problème : en soutenance, on est recalé sur la conception — diagrammes UML, MCD Merise et bases de données — avant même le code |
 | 30 s | L1 | La solution : un mentor UML et Merise ; deux modes — autonome pour aller vite, mentor pour comprendre |
 | 3 min | L3 puis L2 | La démo en direct (ci-dessous) |
 | 30 s | L2 | Ce qui vient ensuite : Module B (MLD/SQL), vrais cours, voix, wolof |

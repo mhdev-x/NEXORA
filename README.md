@@ -12,6 +12,9 @@ diagrammes de classes UML et leurs MCD Merise.
 > Python fiables**, le dessine, puis guide l'étudiant par des questions et des
 > indices progressifs. L'IA extrait et rédige ; le code Python décide.
 
+**Pourquoi « UML et Merise » et pas « UML et bases de données » ?**
+UML est un langage de modélisation ; Merise est une méthode de conception, enseignée dans le cours de bases de données. Le projet couvre deux méthodes de conception — le diagramme de classes UML et le MCD Merise — et garde « bases de données » comme domaine et comme suite : le passage au relationnel (MLD), puis le SQL, est le Module B.
+
 ![Mode autonome après un audit](docs/captures/02_mode_autonome.png)
 
 ## Sommaire
