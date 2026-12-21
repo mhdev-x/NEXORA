@@ -262,9 +262,9 @@ devant le jury. Répartition de travail (cahier §16) :
 
 | Membre | Niveau | Partie principale | Fichiers |
 |---|---|---|---|
+| Mohamed Dièye TINE | L3 | modèle, extraction, mode autonome, bascule | `llm.py`, `agent.py`, `prompts.py` |
 | Mohamed BATHILY | L2 | règles UML, tests des règles UML | `rules.py` (U), `tests_rules.py`, `tests_data/` |
 | El Hadji Mamadou KANE | L2 | indices, diagrammes, exemples | `hints.json`, `outils.py` (dessiner), `exemples/` |
-| Mohamed Dièye TINE | L3 | modèle, extraction, mode autonome, bascule | `llm.py`, `agent.py`, `prompts.py` |
 | Ndeye Arame Seck | L1 | Merise, interface, README, cours | `rules.py` (M), `app.py`, `documents/`, `README.md` |
 
 La répartition par niveau suit le tableau de travail ; la [documentation d'équipe (Word)](docs/NEXORA_documentation_equipe.docx) détaille le tout.
