@@ -90,14 +90,18 @@ Un constat a exactement quatre clés :
 - Les cours emploient indifféremment **propriété** et **attribut**
   (`MODELE-ENTITE-ASSOCIATION-2.docx`), c'est accepté.
 
-## Autres diagrammes UML — 27 règles
+## Autres diagrammes UML — 52 règles
 
 En plus du diagramme de classes, le même moteur vérifie :
 
 - **cas d'utilisation** : UC1–UC6 ;
 - **séquence** : SQ1–SQ8 ;
 - **états-transitions** : ET1–ET6 ;
-- **activité** : AC1–AC7.
+- **activité** : AC1–AC7 ;
+- **objets** : OBJ1–OBJ5 ;
+- **communication** : COM1–COM7 ;
+- **composants** : CMP1–CMP6 ;
+- **déploiement** : DEP1–DEP7.
 
 Le détail des schémas JSON, des règles et du rendu Mermaid est dans
 [autres-diagrammes.md](autres-diagrammes.md). Chaque code a aussi quatre
@@ -105,7 +109,7 @@ niveaux d'indice dans `hints.json`.
 
 ## Les quatre niveaux d'indice (`hints.json`)
 
-Pour chaque code (47 codes : 20 pour les classes/Merise + 27 pour les quatre
+Pour chaque code (72 codes : 20 pour les classes/Merise + 52 pour les huit
 autres diagrammes UML) `hints.json` contient :
 
 ```json
@@ -144,6 +148,7 @@ des modèles faux avec leur champ `attendu`. `tests_rules.py` vérifie :
     `id_client` dans Commande → M7 (+ M8 : la propriété est aussi dupliquée) ;
 - les autres codes U1–U11 et M1–M9 ;
 - les codes UC1–UC6, SQ1–SQ8, ET1–ET6 et AC1–AC7 (dans `tests_autres_diagrammes.py`) ;
+- les codes OBJ1–OBJ5, COM1–COM7, CMP1–CMP6 et DEP1–DEP7 (dans `tests_diagrammes_avances.py`) ;
 - U10 en activant `EXIGER_IDENTIFIANT` ;
 - U4 : absente = avertissement, invalide = erreur ;
 - U9 : id_client, clientId, IDClient, NumCli, CodeCla ;

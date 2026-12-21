@@ -208,7 +208,8 @@ des autres diagrammes, leurs règles UC/SQ/ET/AC et leurs exemples Mermaid sont
 décrits dans [autres-diagrammes.md](autres-diagrammes.md).
 
 `hints.json` a aussi un format imposé : pour chaque code U1–U11, UC1–UC6,
-SQ1–SQ8, ET1–ET6, AC1–AC7 et M1–M9,
+SQ1–SQ8, ET1–ET6, AC1–AC7, OBJ1–OBJ5, COM1–COM7, CMP1–CMP6, DEP1–DEP7
+et M1–M9,
 `message_technique` + `niveau_1`, `niveau_2`, `niveau_3`, `niveau_4`.
 
 ## 7. Données — la mémoire de session

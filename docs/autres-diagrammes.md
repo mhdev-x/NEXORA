@@ -1,6 +1,6 @@
 # Les autres diagrammes UML
 
-En plus du diagramme de classes (U1–U11), NEXORA vérifie quatre autres
+En plus du diagramme de classes (U1–U11), NEXORA vérifie huit autres
 diagrammes UML du cours. Le choix se fait dans l'interface : **Méthode = UML**
 puis **Type de diagramme UML** :
 
@@ -11,6 +11,14 @@ puis **Type de diagramme UML** :
 | `sequence` | séquence | SQ1–SQ8 |
 | `etats` | états-transitions | ET1–ET6 |
 | `activite` | activité | AC1–AC7 |
+| `objets` | objets | OBJ1–OBJ5 |
+| `communication` | communication | COM1–COM7 |
+| `composants` | composants | CMP1–CMP6 |
+| `deploiement` | déploiement | DEP1–DEP7 |
+
+NEXORA couvre ainsi les **neuf types du cours** : classes, cas d'utilisation,
+séquence, états-transitions, activité, objets, communication, composants et
+déploiement.
 
 Le type est noté dans le JSON par `"type_diagramme"`. S'il est absent,
 NEXORA considère que c'est le diagramme de classes : les anciens modèles
@@ -19,9 +27,9 @@ paramètre optionnel `type_diagramme` (défaut `"classes"`), et une session
 garde le type choisi dans `session["type_diagramme"]`.
 
 Le mode mentor, le mode autonome, le JSON modifiable, le diagramme Mermaid,
-les indices à 4 niveaux et le bilan fonctionnent avec ces quatre types.
+les indices à 4 niveaux et le bilan fonctionnent avec ces huit autres types.
 Le **Module B (tables & SQL)** reste réservé au diagramme de classes et au
-MCD Merise : il ne s'applique pas aux diagrammes comportementaux.
+MCD Merise : il ne s'applique pas aux autres diagrammes UML.
 
 ## Cas d'utilisation
 
@@ -171,9 +179,152 @@ MCD Merise : il ne s'applique pas aux diagrammes comportementaux.
 | AC6 | décision sans condition sur une branche | avertissement |
 | AC7 | transition qui part d'un nœud final | erreur |
 
+## Diagramme d'objets
+
+```json
+{
+  "methode": "uml", "type_diagramme": "objets", "nom": "Exemple de bibliothèque",
+  "objets": [
+    {"nom": "client1", "classe": "Client",
+     "attributs": [{"nom": "nom", "valeur": "Awa"}]},
+    {"nom": "livre1", "classe": "Livre",
+     "attributs": [{"nom": "titre", "valeur": "UML"}]}
+  ],
+  "liens": [{"nom": "emprunte", "source": "client1", "cible": "livre1"}]
+}
+```
+
+- Un **objet** est une instance d'une classe : `nom` de l'instance (souligné
+  dans le diagramme) et `classe` dont il est l'instance ; ses attributs portent
+  une `valeur`.
+- Un **lien** est une instance d'association entre deux objets ; son nom est
+  facultatif.
+- Au niveau des objets, on ne représente pas de multiplicités.
+- Si `nom` s'écrit `client1 : Client` et que `classe` est vide, le normaliseur
+  sépare les deux (tolérance).
+- Rendu : `flowchart LR` ; les liens `---` portent leur nom s'il y en a un.
+
+| Code | Ce qui est signalé | Gravité |
+|---|---|---|
+| OBJ1 | objet sans nom ou en double | erreur |
+| OBJ2 | objet sans classe | erreur |
+| OBJ3 | lien vers un objet inconnu | erreur |
+| OBJ4 | attribut d'objet sans nom ou en double dans le même objet | erreur |
+| OBJ5 | même lien (mêmes extrémités et même nom) répété | avertissement |
+
+## Diagramme de communication
+
+```json
+{
+  "methode": "uml", "type_diagramme": "communication", "nom": "Retirer de l'argent",
+  "roles": [
+    {"nom": "Client", "classe": "Client", "type": "acteur"},
+    {"nom": "dab", "classe": "DAB", "type": "objet"}
+  ],
+  "connecteurs": [{"source": "Client", "cible": "dab"}],
+  "messages": [
+    {"numero": "1", "de": "Client", "vers": "dab", "nom": "insererCarte()",
+     "type": "synchrone", "condition": ""}
+  ]
+}
+```
+
+- Un **rôle** correspond à une ligne de vie de séquence ; il a un nom unique
+  et une `classe` (`nomRole : nomClasseur`).
+- Un **connecteur** relie deux rôles.
+- Un **message** porte un numéro de séquence, un émetteur, un destinataire,
+  un nom et un type (`synchrone` ou `asynchrone`) ; `condition` peut contenir
+  une garde ou une itération.
+- Les numéros acceptent les emboîtements : `1`, `1.1`, `2.a.1`, et les
+  messages simultanés `1.a`, `1.b`.
+- Le cours le rappelle : un connecteur sans message est possible, mais un
+  message doit avoir un connecteur entre ses deux rôles.
+- Rendu : `flowchart LR` ; les rôles portent `nom : classe`, les connecteurs
+  sans message sont des traits et les messages des flèches numérotées.
+
+| Code | Ce qui est signalé | Gravité |
+|---|---|---|
+| COM1 | rôle sans nom ou en double | erreur |
+| COM2 | rôle sans classeur | erreur |
+| COM3 | connecteur vers un rôle inconnu | erreur |
+| COM4 | message vers un rôle inconnu ou sans connecteur | erreur |
+| COM5 | message sans nom | avertissement |
+| COM6 | numéro de séquence invalide ou en double | avertissement |
+| COM7 | diagramme sans rôle ou sans message | avertissement |
+
+## Diagramme de composants
+
+```json
+{
+  "methode": "uml", "type_diagramme": "composants", "nom": "Architecture de la bibliothèque",
+  "composants": [
+    {"nom": "IHM", "fournit": [], "requiert": ["IEmprunt"]},
+    {"nom": "ServiceEmprunt", "fournit": ["IEmprunt"], "requiert": []}
+  ],
+  "dependances": [
+    {"source": "IHM", "cible": "ServiceEmprunt", "interface": "IEmprunt"}
+  ]
+}
+```
+
+- Un **composant** est une unité logicielle autonome ; il **fournit** et/ou
+  **requiert** des interfaces.
+- Une **dépendance** relie deux composants différents via une interface :
+  la cible la fournit, la source la requiert.
+- Rendu : `flowchart LR` ; chaque composant est une boîte avec ses interfaces,
+  les dépendances sont des flèches pointillées libellées par l'interface.
+- Limite : les sous-composants et les connecteurs de délégation ne sont pas
+  encore représentés dans le JSON.
+
+| Code | Ce qui est signalé | Gravité |
+|---|---|---|
+| CMP1 | composant sans nom ou en double | erreur |
+| CMP2 | interface sans nom ou en double dans un composant | erreur |
+| CMP3 | dépendance vers un composant inconnu ou vers lui-même | erreur |
+| CMP4 | dépendance sans interface | avertissement |
+| CMP5 | interface de dépendance non fournie par la cible ou non requise par la source | erreur |
+| CMP6 | interface requise sans aucun composant qui la fournit | avertissement |
+
+## Diagramme de déploiement
+
+```json
+{
+  "methode": "uml", "type_diagramme": "deploiement", "nom": "Déploiement de la bibliothèque",
+  "noeuds": [
+    {"nom": "Poste client", "type": "dispositif",
+     "artefacts": [{"nom": "ihm.exe", "type": "executable"}]},
+    {"nom": "Serveur", "type": "serveur",
+     "artefacts": [{"nom": "bibliotheque.jar", "type": "executable"}]}
+  ],
+  "communications": [{"source": "Poste client", "cible": "Serveur", "protocole": "HTTPS"}]
+}
+```
+
+- Un **nœud** est une ressource matérielle ou un environnement d'exécution
+  (type libre : dispositif, serveur…) ; il héberge des **artefacts**.
+- Types d'artefact du cours : `document`, `executable`, `fichier`,
+  `librairie`, `source`.
+- Une **communication** relie deux nœuds et indique son `protocole`.
+- Rendu : `flowchart LR` ; nœuds et artefacts sont des boîtes, les
+  communications des flèches étiquetées par le protocole.
+- Limite : les stéréotypes d'instances et les dépendances d'exécution
+  (« capacité d'un nœud à prendre en charge un composant ») ne sont pas encore
+  modélisés.
+
+| Code | Ce qui est signalé | Gravité |
+|---|---|---|
+| DEP1 | nœud sans nom ou en double | erreur |
+| DEP2 | artefact sans nom ou en double dans un nœud | erreur |
+| DEP3 | type d'artefact inconnu | avertissement |
+| DEP4 | communication vers un nœud inconnu | erreur |
+| DEP5 | communication sans protocole | avertissement |
+| DEP6 | nœud sans artefact | avertissement |
+| DEP7 | déploiement sans nœud | avertissement |
+
 ## Ce qui reste hors de cette extension
 
-Les diagrammes d'**objets**, de **communication**, de **composants** et de
-**déploiement** ne sont pas encore vérifiés. Ils figurent dans les slides du
-cours mais n'avaient pas de schéma JSON défini. Le socle (`type_diagramme`,
-normalisation, rendu Mermaid, règles) permet de les ajouter de la même façon.
+Le **diagramme de timing**, seulement mentionné dans les slides, n'est pas
+couvert. Les sous-composants, connecteurs de délégation et dépendances
+d'exécution ne sont pas encore décrits dans les schémas JSON. Le socle
+(`type_diagramme`, normalisation, rendu Mermaid, règles) permet de les ajouter
+de la même façon.

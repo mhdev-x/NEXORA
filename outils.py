@@ -230,6 +230,11 @@ def _normaliser_type_uml(type_brut) -> str:
         "diagramme_d_etats_transitions": "etats", "machine_a_etats": "etats",
         "activite": "activite", "activites": "activite", "diagramme_d_activite": "activite",
         "diagramme_d_activites": "activite",
+        "objets": "objets", "objet": "objets", "diagramme_d_objets": "objets",
+        "communication": "communication", "diagramme_de_communication": "communication",
+        "composants": "composants", "composant": "composants",
+        "diagramme_de_composants": "composants", "diagramme_de_composant": "composants",
+        "deploiement": "deploiement", "diagramme_de_deploiement": "deploiement",
     }
     return correspondances.get(t, t)
 
@@ -373,6 +378,151 @@ def _normaliser_activite(brut: dict) -> dict:
             "nom": _texte(brut.get("nom") or ""), "noeuds": noeuds,
             "transitions": transitions}
 
+
+def _normaliser_objets(brut: dict) -> dict:
+    objets = []
+    for o in _liste(brut.get("objets") or brut.get("instances")):
+        if isinstance(o, str):
+            o = {"nom": o}
+        if not isinstance(o, dict):
+            continue
+        nom = _texte(o.get("nom") or o.get("name") or "")
+        classe = _texte(o.get("classe") or o.get("classeur") or o.get("type") or "")
+        if not classe and ":" in nom:
+            # Tolérance : « client1 : Client » dans le seul champ nom.
+            avant, _, apres = nom.partition(":")
+            if avant.strip() and apres.strip():
+                nom, classe = avant.strip(), apres.strip()
+        attributs = []
+        for a in _liste(o.get("attributs") or o.get("valeurs")):
+            if not isinstance(a, dict):
+                continue
+            attributs.append({
+                "nom": _texte(a.get("nom") or a.get("name") or ""),
+                "valeur": _texte(a.get("valeur") if "valeur" in a else a.get("value", "")),
+            })
+        objets.append({"nom": nom, "classe": classe, "attributs": attributs})
+
+    liens = []
+    for l in _liste(brut.get("liens")):
+        if not isinstance(l, dict):
+            continue
+        liens.append({
+            "nom": _texte(l.get("nom") or ""),
+            "source": _texte(l.get("source") or l.get("de") or ""),
+            "cible": _texte(l.get("cible") or l.get("vers") or ""),
+        })
+    return {"methode": "uml", "type_diagramme": "objets",
+            "nom": _texte(brut.get("nom") or ""), "objets": objets, "liens": liens}
+
+
+def _normaliser_communication(brut: dict) -> dict:
+    roles = []
+    for r in _liste(brut.get("roles") or brut.get("participants")):
+        if isinstance(r, str):
+            r = {"nom": r}
+        if not isinstance(r, dict):
+            continue
+        type_ = _sans_accents(_texte(r.get("type") or "objet")).lower().strip()
+        type_ = "acteur" if type_ in {"acteur", "actor"} else "objet"
+        roles.append({
+            "nom": _texte(r.get("nom") or r.get("role") or ""),
+            "classe": _texte(r.get("classe") or r.get("classeur") or ""),
+            "type": type_,
+        })
+
+    connecteurs = []
+    for c in _liste(brut.get("connecteurs") or brut.get("liens")):
+        if not isinstance(c, dict):
+            continue
+        connecteurs.append({
+            "source": _texte(c.get("source") or c.get("de") or c.get("role1") or ""),
+            "cible": _texte(c.get("cible") or c.get("vers") or c.get("role2") or ""),
+        })
+
+    messages = []
+    for m in _liste(brut.get("messages")):
+        if not isinstance(m, dict):
+            continue
+        type_ = _sans_accents(_texte(m.get("type") or "synchrone")).lower().strip()
+        type_ = {"sync": "synchrone", "synchronous": "synchrone",
+                 "async": "asynchrone", "asynchronous": "asynchrone",
+                 "signal": "asynchrone"}.get(type_, type_)
+        messages.append({
+            "numero": _texte(m.get("numero") or m.get("num") or ""),
+            "de": _texte(m.get("de") or m.get("source") or ""),
+            "vers": _texte(m.get("vers") or m.get("cible") or ""),
+            "nom": _texte(m.get("nom") or m.get("libelle") or m.get("message") or ""),
+            "type": type_,
+            "condition": _texte(m.get("condition") or m.get("expression") or ""),
+        })
+    return {"methode": "uml", "type_diagramme": "communication",
+            "nom": _texte(brut.get("nom") or ""), "roles": roles,
+            "connecteurs": connecteurs, "messages": messages}
+
+
+def _normaliser_composants(brut: dict) -> dict:
+    composants = []
+    for c in _liste(brut.get("composants")):
+        if isinstance(c, str):
+            c = {"nom": c}
+        if not isinstance(c, dict):
+            continue
+        composants.append({
+            "nom": _texte(c.get("nom") or ""),
+            "fournit": [_texte(x) for x in _liste(c.get("fournit") or c.get("fournies"))],
+            "requiert": [_texte(x) for x in _liste(c.get("requiert") or c.get("requises"))],
+            "description": _texte(c.get("description") or ""),
+        })
+    dependances = []
+    for d in _liste(brut.get("dependances")):
+        if not isinstance(d, dict):
+            continue
+        dependances.append({
+            "source": _texte(d.get("source") or d.get("de") or ""),
+            "cible": _texte(d.get("cible") or d.get("vers") or ""),
+            "interface": _texte(d.get("interface") or d.get("via") or ""),
+        })
+    return {"methode": "uml", "type_diagramme": "composants",
+            "nom": _texte(brut.get("nom") or ""), "composants": composants,
+            "dependances": dependances}
+
+
+def _normaliser_deploiement(brut: dict) -> dict:
+    noeuds = []
+    for n in _liste(brut.get("noeuds")):
+        if isinstance(n, str):
+            n = {"nom": n}
+        if not isinstance(n, dict):
+            continue
+        artefacts = []
+        for a in _liste(n.get("artefacts")):
+            if isinstance(a, str):
+                a = {"nom": a}
+            if not isinstance(a, dict):
+                continue
+            type_ = _sans_accents(_texte(a.get("type") or "")).lower().strip()
+            artefacts.append({"nom": _texte(a.get("nom") or a.get("name") or ""),
+                              "type": type_})
+        noeuds.append({
+            "nom": _texte(n.get("nom") or ""),
+            "type": _texte(n.get("type") or n.get("stereotype") or ""),
+            "artefacts": artefacts,
+        })
+    communications = []
+    for c in _liste(brut.get("communications") or brut.get("liens")):
+        if not isinstance(c, dict):
+            continue
+        communications.append({
+            "source": _texte(c.get("source") or c.get("de") or ""),
+            "cible": _texte(c.get("cible") or c.get("vers") or ""),
+            "protocole": _texte(c.get("protocole") or c.get("protocol") or ""),
+        })
+    return {"methode": "uml", "type_diagramme": "deploiement",
+            "nom": _texte(brut.get("nom") or ""), "noeuds": noeuds,
+            "communications": communications}
+
+
 def normaliser_modele(modele) -> dict:
     """Remet un modèle au format exact de la section 7.
 
@@ -396,6 +546,14 @@ def normaliser_modele(modele) -> dict:
             return _normaliser_etats(modele)
         if type_ == "activite":
             return _normaliser_activite(modele)
+        if type_ == "objets":
+            return _normaliser_objets(modele)
+        if type_ == "communication":
+            return _normaliser_communication(modele)
+        if type_ == "composants":
+            return _normaliser_composants(modele)
+        if type_ == "deploiement":
+            return _normaliser_deploiement(modele)
         raise ModeleInvalide(f"Type de diagramme UML inconnu : {type_!r}.")
     if methode == "merise":
         return _normaliser_modele_merise(modele)
@@ -920,6 +1078,141 @@ def _diagramme_activite(modele: dict) -> str:
     return "\n".join(lignes)
 
 
+
+
+def _diagramme_objets(modele: dict) -> str:
+    lignes = ["flowchart LR"]
+    ids = {}
+    for i, objet in enumerate(modele.get("objets", [])):
+        nom = _texte(objet.get("nom")) or f"objet{i + 1}"
+        classe = _texte(objet.get("classe"))
+        ids.setdefault(_cle_meme_key(nom), f"O{i}")
+        morceaux = [f"<u>{_texte_mermaid(nom)}</u> : {_texte_mermaid(classe or '?')}"]
+        for attribut in objet.get("attributs", []):
+            an = _texte_mermaid(attribut.get("nom")) or "?"
+            av = _texte_mermaid(attribut.get("valeur"))
+            morceaux.append(f"{an} = {av}" if av else an)
+        label = "<br/>".join(morceaux)
+        lignes.append(f'    O{i}["{label}"]')
+    for lien in modele.get("liens", []):
+        source = ids.get(_cle_meme_key(lien.get("source")))
+        cible = ids.get(_cle_meme_key(lien.get("cible")))
+        if not (source and cible):
+            continue
+        nom = _texte(lien.get("nom"))
+        if nom:
+            lignes.append(f'    {source} ---|"{_texte_mermaid(nom)}"| {cible}')
+        else:
+            lignes.append(f"    {source} --- {cible}")
+    return "\n".join(lignes)
+
+
+def _diagramme_communication(modele: dict) -> str:
+    lignes = ["flowchart LR"]
+    ids = {}
+    for i, role in enumerate(modele.get("roles", [])):
+        nom = _texte(role.get("nom")) or f"role{i + 1}"
+        ids.setdefault(_cle_meme_key(nom), f"R{i}")
+        classe = _texte(role.get("classe"))
+        label = f"<b>{_texte_mermaid(nom)}</b>"
+        if classe:
+            label += f"<br/>: {_texte_mermaid(classe)}"
+        lignes.append(f'    R{i}(["{label}"])')
+
+    connecteurs = []
+    for connecteur in modele.get("connecteurs", []):
+        a = ids.get(_cle_meme_key(connecteur.get("source")))
+        b = ids.get(_cle_meme_key(connecteur.get("cible")))
+        if a and b:
+            connecteurs.append((a, b))
+
+    # Un message s'affiche sur le connecteur de sa paire de rôles.
+    par_paire = {}
+    for message in modele.get("messages", []):
+        a = ids.get(_cle_meme_key(message.get("de")))
+        b = ids.get(_cle_meme_key(message.get("vers")))
+        if not (a and b):
+            continue
+        par_paire.setdefault((a, b), []).append(message)
+
+    for a, b in connecteurs:
+        sens = [sens for sens in ((a, b), (b, a)) if par_paire.get(sens)]
+        if not sens:
+            lignes.append(f"    {a} --- {b}")
+            continue
+        for source, cible in sens:
+            morceaux = []
+            for message in par_paire[(source, cible)]:
+                numero = _texte_mermaid(message.get("numero"))
+                nom = _texte_mermaid(message.get("nom")) or "?"
+                condition = _texte_mermaid(message.get("condition"))
+                morceaux.append(f"{numero} [ {condition} ]: {nom}" if condition
+                                  else f"{numero}: {nom}")
+            lignes.append(f'    {source} -->|"{"<br/>".join(morceaux)}"| {cible}')
+
+    # Message signalé par COM4 (connecteur absent) : on le montre quand même s'il a deux rôles.
+    for (source, cible), messages in par_paire.items():
+        if (source, cible) in connecteurs or (cible, source) in connecteurs:
+            continue
+        for message in messages:
+            numero = _texte_mermaid(message.get("numero"))
+            nom = _texte_mermaid(message.get("nom")) or "?"
+            lignes.append(f'    {source} -->|"{numero}: {nom}"| {cible}')
+    return "\n".join(lignes)
+
+
+def _diagramme_composants(modele: dict) -> str:
+    lignes = ["flowchart LR"]
+    ids = {}
+    for i, composant in enumerate(modele.get("composants", [])):
+        nom = _texte(composant.get("nom")) or f"composant{i + 1}"
+        ids.setdefault(_cle_meme_key(nom), f"C{i}")
+        morceaux = ["«composant»", f"<b>{_texte_mermaid(nom)}</b>"]
+        fournit = ", ".join(_texte_mermaid(x) for x in composant.get("fournit", []))
+        requiert = ", ".join(_texte_mermaid(x) for x in composant.get("requiert", []))
+        if fournit:
+            morceaux.append(f"fournit : {fournit}")
+        if requiert:
+            morceaux.append(f"requiert : {requiert}")
+        lignes.append(f'    C{i}[["{"<br/>".join(morceaux)}"]]')
+    for dependance in modele.get("dependances", []):
+        source = ids.get(_cle_meme_key(dependance.get("source")))
+        cible = ids.get(_cle_meme_key(dependance.get("cible")))
+        if not (source and cible):
+            continue
+        interface = _texte(dependance.get("interface"))
+        libelle = f"via {_texte_mermaid(interface)}" if interface else "dépend de"
+        lignes.append(f'    {source} -.->|"{libelle}"| {cible}')
+    return "\n".join(lignes)
+
+
+def _diagramme_deploiement(modele: dict) -> str:
+    lignes = ["flowchart LR"]
+    ids = {}
+    for i, noeud in enumerate(modele.get("noeuds", [])):
+        nom = _texte(noeud.get("nom")) or f"nœud{i + 1}"
+        ids.setdefault(_cle_meme_key(nom), f"D{i}")
+        morceaux = ["«nœud»", f"<b>{_texte_mermaid(nom)}</b>"]
+        type_ = _texte(noeud.get("type"))
+        if type_:
+            morceaux.append(f"({_texte_mermaid(type_)})")
+        for artefact in noeud.get("artefacts", []):
+            an = _texte_mermaid(artefact.get("nom")) or "?"
+            at = _texte_mermaid(artefact.get("type"))
+            morceaux.append(f"▸ {an}" + (f" ({at})" if at else ""))
+        lignes.append(f'    D{i}[["{"<br/>".join(morceaux)}"]]')
+    for communication in modele.get("communications", []):
+        source = ids.get(_cle_meme_key(communication.get("source")))
+        cible = ids.get(_cle_meme_key(communication.get("cible")))
+        if not (source and cible):
+            continue
+        protocole = _texte_mermaid(communication.get("protocole"))
+        if protocole:
+            lignes.append(f'    {source} -->|"{protocole}"| {cible}')
+        else:
+            lignes.append(f"    {source} --> {cible}")
+    return "\n".join(lignes)
+
 def dessiner_diagramme(modele: dict) -> str:
     """Renvoie le code Mermaid du diagramme (UML classes, autres UML, MCD Merise)."""
     propre = normaliser_modele(modele)
@@ -933,6 +1226,14 @@ def dessiner_diagramme(modele: dict) -> str:
             return _diagramme_etats(propre)
         if type_ == "activite":
             return _diagramme_activite(propre)
+        if type_ == "objets":
+            return _diagramme_objets(propre)
+        if type_ == "communication":
+            return _diagramme_communication(propre)
+        if type_ == "composants":
+            return _diagramme_composants(propre)
+        if type_ == "deploiement":
+            return _diagramme_deploiement(propre)
         return _diagramme_uml(propre)
     return _diagramme_merise(propre)
 

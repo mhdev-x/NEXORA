@@ -87,6 +87,18 @@ def _modele_vide(methode: str, type_diagramme: str = "classes") -> dict:
         if type_ == "activite":
             return {"methode": "uml", "type_diagramme": type_, "nom": "",
                     "noeuds": [], "transitions": []}
+        if type_ == "objets":
+            return {"methode": "uml", "type_diagramme": type_, "nom": "",
+                    "objets": [], "liens": []}
+        if type_ == "communication":
+            return {"methode": "uml", "type_diagramme": type_, "nom": "",
+                    "roles": [], "connecteurs": [], "messages": []}
+        if type_ == "composants":
+            return {"methode": "uml", "type_diagramme": type_, "nom": "",
+                    "composants": [], "dependances": []}
+        if type_ == "deploiement":
+            return {"methode": "uml", "type_diagramme": type_, "nom": "",
+                    "noeuds": [], "communications": []}
         return {"methode": "uml", "type_diagramme": "classes",
                 "classes": [], "associations": []}
     return {"methode": "merise", "entites": [], "associations": []}
@@ -112,6 +124,14 @@ def _modele_est_vide(modele: dict) -> bool:
         if type_ == "etats":
             return not _liste(modele.get("etats"))
         if type_ == "activite":
+            return not _liste(modele.get("noeuds"))
+        if type_ == "objets":
+            return not _liste(modele.get("objets"))
+        if type_ == "communication":
+            return not (_liste(modele.get("roles")) or _liste(modele.get("messages")))
+        if type_ == "composants":
+            return not _liste(modele.get("composants"))
+        if type_ == "deploiement":
             return not _liste(modele.get("noeuds"))
         return not _liste(modele.get("classes"))
     return not _liste(modele.get("entites"))
@@ -141,6 +161,19 @@ def _resume_modele(modele: dict) -> str:
         if type_ == "activite":
             return (f"{len(_liste(modele.get('noeuds')))} nœud(s) et "
                     f"{len(_liste(modele.get('transitions')))} transition(s)")
+        if type_ == "objets":
+            return (f"{len(_liste(modele.get('objets')))} objet(s) et "
+                    f"{len(_liste(modele.get('liens')))} lien(s)")
+        if type_ == "communication":
+            return (f"{len(_liste(modele.get('roles')))} rôle(s), "
+                    f"{len(_liste(modele.get('connecteurs')))} connecteur(s) et "
+                    f"{len(_liste(modele.get('messages')))} message(s)")
+        if type_ == "composants":
+            return (f"{len(_liste(modele.get('composants')))} composant(s) et "
+                    f"{len(_liste(modele.get('dependances')))} dépendance(s)")
+        if type_ == "deploiement":
+            return (f"{len(_liste(modele.get('noeuds')))} nœud(s) et "
+                    f"{len(_liste(modele.get('communications')))} communication(s)")
         return (f"{len(modele.get('classes', []))} classe(s) et "
                 f"{len(modele.get('associations', []))} association(s)")
     return (f"{len(modele.get('entites', []))} entité(s) et "
@@ -181,7 +214,8 @@ def nouvelle_session(methode: str = "uml", niveau_etudiant: str = "L2",
     niveau_etudiant = _normaliser_niveau(niveau_etudiant)
     if methode == "uml":
         type_diagramme = outils._normaliser_type_uml(type_diagramme)
-        types_connus = {"classes", "cas_utilisation", "sequence", "etats", "activite"}
+        types_connus = {"classes", "cas_utilisation", "sequence", "etats", "activite",
+                        "objets", "communication", "composants", "deploiement"}
         if type_diagramme not in types_connus:
             raise ValueError("Type de diagramme UML inconnu.")
     else:
@@ -647,6 +681,28 @@ def _questions_repli(type_diagramme: str) -> list[str]:
             "Quelles actions se succèdent, et où commence et finit le flot ?",
             "Quelles décisions ou conditions orientent le flot ?",
             "Y a-t-il des branches parallèles à représenter par une barre ?",
+        ],
+        "objets": [
+            "Quel exemple concret veux-tu montrer avec ce diagramme d'objets ?",
+            "Quels objets (instances) apparaissent, et de quelle classe chacun vient-il ?",
+            "Quelles valeurs d'attributs veux-tu donner à chaque objet ?",
+            "Quels liens relient ces objets ?",
+        ],
+        "communication": [
+            "Quel scénario veux-tu dérouler ?",
+            "Quels rôles participent à l'interaction, et quel classeur chacun représente-t-il ?",
+            "Quels connecteurs relient ces rôles ?",
+            "Quels messages numérotés s'échangent-ils ?",
+        ],
+        "composants": [
+            "Quelles sont les grandes briques logicielles du système ?",
+            "Quelles interfaces chaque composant fournit-il ou requiert-il ?",
+            "Quelles dépendances existent entre ces composants, via quelle interface ?",
+        ],
+        "deploiement": [
+            "Sur quels nœuds (machines, environnements) le système s'exécute-t-il ?",
+            "Quels artefacts chaque nœud héberge-t-il ?",
+            "Quelles communications relient les nœuds, avec quels protocoles ?",
         ],
     }
     return questions.get(type_diagramme, questions["classes"])

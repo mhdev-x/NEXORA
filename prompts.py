@@ -328,3 +328,126 @@ Nœuds : début, actions, décisions, barres, fin.
 Transitions (de → vers [condition]) : ...
 Ce que je veux : un audit complet de mon diagramme d'activité.""",
 }
+
+
+# ---------------------------------------------------------------------------
+# Diagrammes complémentaires du cours : objets, communication, composants, déploiement
+# ---------------------------------------------------------------------------
+
+SCHEMA_OBJETS = """{
+  "methode": "uml", "type_diagramme": "objets",
+  "nom": "Exemple de bibliothèque",
+  "objets": [
+    {"nom": "client1", "classe": "Client",
+     "attributs": [{"nom": "nom", "valeur": "Awa"}, {"nom": "telephone", "valeur": "77..."}]},
+    {"nom": "livre1", "classe": "Livre",
+     "attributs": [{"nom": "titre", "valeur": "UML"}]}
+  ],
+  "liens": [{"nom": "emprunte", "source": "client1", "cible": "livre1"}]
+}"""
+
+REGLES_SCHEMA_OBJETS = """Précisions pour le diagramme d'objets :
+- La racine contient exactement : methode, type_diagramme (« objets »), nom, objets, liens.
+- objets : liste d'objets {"nom": "...", "classe": "...", "attributs": [{"nom": "...", "valeur": "..."}]}. « nom » est le nom de l'instance (souvent souligné dans le diagramme), « classe » le nom de sa classe.
+- liens : liste d'objets {"nom": "...", "source": nom d'objet, "cible": nom d'objet}. Le nom du lien est facultatif ("").
+- Chaque source et cible doit reprendre exactement un nom de la liste objets.
+- N'invente aucun objet ni lien. Un attribut sans valeur peut avoir "valeur": ""."""
+
+SCHEMA_COMMUNICATION = """{
+  "methode": "uml", "type_diagramme": "communication",
+  "nom": "Retirer de l'argent",
+  "roles": [
+    {"nom": "Client", "classe": "Client", "type": "acteur"},
+    {"nom": "dab", "classe": "DAB", "type": "objet"},
+    {"nom": "compte", "classe": "Compte", "type": "objet"}
+  ],
+  "connecteurs": [{"source": "Client", "cible": "dab"}, {"source": "dab", "cible": "compte"}],
+  "messages": [
+    {"numero": "1", "de": "Client", "vers": "dab", "nom": "insererCarte()", "type": "synchrone", "condition": ""},
+    {"numero": "1.1", "de": "dab", "vers": "compte", "nom": "debiter()", "type": "synchrone", "condition": ""}
+  ]
+}"""
+
+REGLES_SCHEMA_COMMUNICATION = """Précisions pour le diagramme de communication :
+- La racine contient exactement : methode, type_diagramme (« communication »), nom, roles, connecteurs, messages.
+- roles : liste d'objets {"nom": rôle court, "classe": nom du classeur, "type": "acteur" ou "objet"}. Le nom du rôle doit être unique et la classe renseignée.
+- connecteurs : liste d'objets {"source": rôle, "cible": rôle}. C'est le lien entre les rôles.
+- messages : liste d'objets {"numero": "1", "de": rôle, "vers": rôle, "nom": "...", "type": "synchrone" ou "asynchrone", "condition": ""}.
+- Numéros de séquence : "1", "2", "3", ou emboîtés "1.1", "2.a.1" ; pour des messages simultanés "1.a", "1.b". Un message doit avoir un connecteur entre ses deux rôles (dans un sens ou dans l'autre).
+- Un connecteur sans message est autorisé ; l'inverse ne l'est pas.
+- Le champ condition peut contenir une garde ou une itération (ex. "x < 0", "i:=1..10"). Laisse "" s'il n'y en a pas.
+- N'invente aucun rôle, connecteur ou message."""
+
+SCHEMA_COMPOSANTS = """{
+  "methode": "uml", "type_diagramme": "composants",
+  "nom": "Architecture de la bibliothèque",
+  "composants": [
+    {"nom": "IHM", "fournit": [], "requiert": ["IEmprunt"]},
+    {"nom": "ServiceEmprunt", "fournit": ["IEmprunt"], "requiert": ["ICompte"]},
+    {"nom": "ServiceCompte", "fournit": ["ICompte"], "requiert": []}
+  ],
+  "dependances": [
+    {"source": "IHM", "cible": "ServiceEmprunt", "interface": "IEmprunt"},
+    {"source": "ServiceEmprunt", "cible": "ServiceCompte", "interface": "ICompte"}
+  ]
+}"""
+
+REGLES_SCHEMA_COMPOSANTS = """Précisions pour le diagramme de composants :
+- La racine contient exactement : methode, type_diagramme (« composants »), nom, composants, dependances.
+- composants : liste d'objets {"nom": "...", "fournit": [noms d'interfaces], "requiert": [noms d'interfaces]}.
+- dependances : liste d'objets {"source": composant, "cible": composant, "interface": nom d'interface}. La source dépend de la cible par cette interface.
+- Les noms de composants sont uniques. Les interfaces fournies/requises doivent avoir un nom. Une dépendance part et arrive vers des composants existants, différents.
+- L'interface d'une dépendance doit être fournie par le composant cible (dans « fournit ») et requise par le composant source (dans « requiert »).
+- N'invente aucun composant, interface ou dépendance."""
+
+SCHEMA_DEPLOIEMENT = """{
+  "methode": "uml", "type_diagramme": "deploiement",
+  "nom": "Déploiement de la bibliothèque",
+  "noeuds": [
+    {"nom": "Poste client", "type": "dispositif",
+     "artefacts": [{"nom": "ihm.exe", "type": "executable"}]},
+    {"nom": "Serveur", "type": "noeud",
+     "artefacts": [{"nom": "bibliotheque.jar", "type": "executable"}, {"nom": "bibliotheque.sql", "type": "fichier"}]}
+  ],
+  "communications": [{"source": "Poste client", "cible": "Serveur", "protocole": "HTTPS"}]
+}"""
+
+REGLES_SCHEMA_DEPLOIEMENT = """Précisions pour le diagramme de déploiement :
+- La racine contient exactement : methode, type_diagramme (« deploiement »), nom, noeuds, communications.
+- noeuds : liste d'objets {"nom": "...", "type": "...", "artefacts": [{"nom": "...", "type": "..."}]}. Le type de nœud est une étiquette libre (dispositif, serveur, environnement d'exécution...).
+- Types d'artefact acceptés : « document », « executable », « fichier », « librairie », « source ».
+- communications : liste d'objets {"source": nœud, "cible": nœud, "protocole": "..."}. Chaque source et cible doit exister.
+- N'invente aucun nœud, artefact ni communication. Un nœud sans artefact ou une communication sans protocole sera signalé par un avertissement."""
+
+SCHEMAS_AUTRES_UML.update({
+    "objets": (SCHEMA_OBJETS, REGLES_SCHEMA_OBJETS),
+    "communication": (SCHEMA_COMMUNICATION, REGLES_SCHEMA_COMMUNICATION),
+    "composants": (SCHEMA_COMPOSANTS, REGLES_SCHEMA_COMPOSANTS),
+    "deploiement": (SCHEMA_DEPLOIEMENT, REGLES_SCHEMA_DEPLOIEMENT),
+})
+TYPES_UML = tuple(["classes"] + list(SCHEMAS_AUTRES_UML))
+
+MODELES_PROMPTS_DETAILLES.update({
+    "objets": """Méthode : UML — diagramme d'objets
+Sujet ou exemple concret : ...
+Objets et leurs classes : ...
+Valeurs des attributs (nom = valeur) : ...
+Liens entre objets (nom du lien, source, cible) : ...
+Ce que je veux : un audit complet de mon diagramme d'objets.""",
+    "communication": """Méthode : UML — diagramme de communication
+Scénario : ...
+Rôles (nom court, classeur, acteur ou objet) : ...
+Connecteurs entre rôles : ...
+Messages numérotés (numéro. de → vers : nom [condition]) : ...
+Ce que je veux : un audit complet de mon diagramme de communication.""",
+    "composants": """Méthode : UML — diagramme de composants
+Architecture logicielle : ...
+Composants et interfaces fournies / requises : ...
+Dépendances entre composants (source → cible via interface) : ...
+Ce que je veux : un audit complet de mon diagramme de composants.""",
+    "deploiement": """Méthode : UML — diagramme de déploiement
+Système déployé : ...
+Nœuds (nom, type) et artefacts qu'ils hébergent (nom, type) : ...
+Communications entre nœuds (source → cible, protocole) : ...
+Ce que je veux : un audit complet de mon diagramme de déploiement.""",
+})

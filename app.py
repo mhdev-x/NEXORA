@@ -393,7 +393,11 @@ def creer_interface():
                          ("Cas d'utilisation", "cas_utilisation"),
                          ("Diagramme de séquence", "sequence"),
                          ("États-transitions", "etats"),
-                         ("Diagramme d'activité", "activite")],
+                         ("Diagramme d'activité", "activite"),
+                         ("Diagramme d'objets", "objets"),
+                         ("Diagramme de communication", "communication"),
+                         ("Diagramme de composants", "composants"),
+                         ("Diagramme de déploiement", "deploiement")],
                 value="classes", label="Type de diagramme UML",
                 info="S'applique à la méthode UML ; ignoré pour Merise.",
             )

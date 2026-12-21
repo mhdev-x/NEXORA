@@ -35,8 +35,9 @@ UML est un langage de modélisation ; Merise est une méthode de conception, ens
 
 ## Ce que l'agent sait faire
 
-- **Deux méthodes** : UML (cinq types : classes, cas d'utilisation, séquence,
-  états-transitions, activité) ou Merise (MCD), au choix.
+- **Deux méthodes** : UML (neuf types : classes, cas d'utilisation, séquence,
+  états-transitions, activité, objets, communication, composants, déploiement)
+  ou Merise (MCD), au choix.
 - **Mode autonome** : un seul prompt détaillé → extraction, vérification,
   diagramme, recherche dans le cours, rapport complet, sans aucune question.
   Le **journal des actions** s'affiche au fur et à mesure.
@@ -44,10 +45,11 @@ UML est un langage de modélisation ; Merise est une méthode de conception, ens
   d'indices, question de compréhension après chaque correction, bilan final.
 - **Modèle JSON modifiable** avant vérification ; diagramme Mermaid avant/après
   correction (plus un plan B textuel).
-- **Règles de vérification** : 47 codes en Python pur, alignés sur les cours :
+- **Règles de vérification** : 72 codes en Python pur, alignés sur les cours :
   U1–U11 pour le diagramme de classes, UC1–UC6 (cas d'utilisation),
   SQ1–SQ8 (séquence), ET1–ET6 (états-transitions), AC1–AC7 (activité),
-  M1–M9 pour Merise.
+  OBJ1–OBJ5 (objets), COM1–COM7 (communication), CMP1–CMP6 (composants),
+  DEP1–DEP7 (déploiement), M1–M9 pour Merise.
 - **Autres diagrammes UML** : sélection du type dans l'interface ; même
   parcours complet (extraction, JSON modifiable, règles, indices, Mermaid,
   rapport, mentor, bilan). Voir [`docs/autres-diagrammes.md`](docs/autres-diagrammes.md).
@@ -178,11 +180,12 @@ NEXORA/
   outils.py           les 6 outils du cahier + FONCTIONS
   llm.py              Groq → Gemini → Ollama, appeler_llm()
   rules.py            règles U1–U11, M1–M9 (+ EXIGER_IDENTIFIANT)
-  regles_autres_uml.py  règles UC1–UC6, SQ1–SQ8, ET1–ET6, AC1–AC7
+  regles_autres_uml.py  règles UC, SQ, ET, AC, OBJ, COM, CMP, DEP
   prompts.py          prompts du cahier (section 9) + schémas par type
-  hints.json          47 codes × 4 niveaux d'indice
+  hints.json          72 codes × 4 niveaux d'indice
   tests_rules.py      tests des règles du diagramme de classes et de Merise
-  tests_autres_diagrammes.py  tests des quatre autres diagrammes UML
+  tests_autres_diagrammes.py  tests UC, SQ, ET, AC
+  tests_diagrammes_avances.py  tests OBJ, COM, CMP, DEP
   tests_data/modeles_tests.json   modèles faux + corrects
   tests_agent.py      tests de l'orchestration (modèle simulé)
   tests_llm.py        tests de la bascule de fournisseurs
@@ -203,12 +206,13 @@ NEXORA/
 python -m pytest -q
 ```
 
-**155 tests passent**, sans clé d'API et sans réseau :
+**197 tests passent**, sans clé d'API et sans réseau :
 
 - `tests_rules.py` (70) : règles U1–U11, M1–M9, le format des constats, les
   multiplicités/cardinalités, `hints.json`, Mermaid, `proposer_tables` ;
-- `tests_autres_diagrammes.py` (48) : UC1–UC6, SQ1–SQ8, ET1–ET6, AC1–AC7,
-  normalisation et rendu Mermaid des quatre autres diagrammes UML ;
+- `tests_autres_diagrammes.py` (48) : UC1–UC6, SQ1–SQ8, ET1–ET6, AC1–AC7 ;
+- `tests_diagrammes_avances.py` (42) : OBJ1–OBJ5, COM1–COM7, CMP1–CMP6,
+  DEP1–DEP7, normalisation et rendu Mermaid des quatre diagrammes avancés ;
 - `tests_agent.py` (27) : boucle d'états, audit autonome, rapport, compréhension,
   mémoire de session, extraction avec un modèle simulé ;
 - `tests_llm.py` (10) : ordre des fournisseurs, `FOURNISSEUR`, bascule, erreurs.

@@ -563,6 +563,395 @@ def _verifier_ac7(modele: dict) -> list[dict]:
     return constats
 
 
+
+
+# ---------------------------------------------------------------------------
+# Diagramme d'objets — OBJ1 à OBJ5
+# ---------------------------------------------------------------------------
+
+CODES_OBJETS = ["OBJ1", "OBJ2", "OBJ3", "OBJ4", "OBJ5"]
+
+
+def _objets_liste(modele: dict) -> list[dict]:
+    return [o for o in _liste(modele.get("objets")) if isinstance(o, dict)]
+
+
+def _verifier_obj1(modele: dict) -> list[dict]:
+    constats = []
+    vus = set()
+    for index, objet in enumerate(_objets_liste(modele)):
+        nom = _texte(objet.get("nom"))
+        etiquette = _etiquette(nom, f"objet #{index + 1}")
+        if not nom:
+            constats.append(_constat("OBJ1", [etiquette]))
+        cle = _cle(nom)
+        if cle and cle in vus:
+            constats.append(_constat("OBJ1", [etiquette]))
+        if cle:
+            vus.add(cle)
+    return constats
+
+
+def _verifier_obj2(modele: dict) -> list[dict]:
+    constats = []
+    for index, objet in enumerate(_objets_liste(modele)):
+        if not _texte(objet.get("classe")):
+            constats.append(_constat("OBJ2", [
+                _etiquette(objet.get("nom"), f"objet #{index + 1}")]))
+    return constats
+
+
+def _verifier_obj3(modele: dict) -> list[dict]:
+    constats = []
+    noms = {_cle(o.get("nom")) for o in _objets_liste(modele) if _cle(o.get("nom"))}
+    for index, lien in enumerate(_liste(modele.get("liens"))):
+        if not isinstance(lien, dict):
+            continue
+        source, cible = _texte(lien.get("source")), _texte(lien.get("cible"))
+        if _cle(source) not in noms or _cle(cible) not in noms:
+            constats.append(_constat("OBJ3", _elements(
+                lien.get("nom") or f"lien #{index + 1}", source, cible)))
+    return constats
+
+
+def _verifier_obj4(modele: dict) -> list[dict]:
+    """Un attribut d'objet a un nom et ne se répète pas dans le même objet."""
+    constats = []
+    for index, objet in enumerate(_objets_liste(modele)):
+        vus = set()
+        for attribut in _liste(objet.get("attributs")):
+            if not isinstance(attribut, dict):
+                continue
+            nom = _texte(attribut.get("nom"))
+            etiquette = _etiquette(nom, f"attribut de l'objet #{index + 1}")
+            cle = _cle(nom)
+            if not nom or (cle and cle in vus):
+                constats.append(_constat("OBJ4", [etiquette]))
+            if cle:
+                vus.add(cle)
+    return constats
+
+
+def _verifier_obj5(modele: dict) -> list[dict]:
+    """Un même lien (mêmes extrémités et même nom) ne doit pas être répété."""
+    constats = []
+    vus = set()
+    for index, lien in enumerate(_liste(modele.get("liens"))):
+        if not isinstance(lien, dict):
+            continue
+        signature = (_cle(lien.get("source")), _cle(lien.get("cible")),
+                     _cle(lien.get("nom")))
+        if signature in vus:
+            constats.append(_constat("OBJ5", _elements(
+                lien.get("nom") or f"lien #{index + 1}",
+                lien.get("source"), lien.get("cible"))))
+        vus.add(signature)
+    return constats
+
+
+# ---------------------------------------------------------------------------
+# Diagramme de communication — COM1 à COM7
+# ---------------------------------------------------------------------------
+
+CODES_COMMUNICATION = ["COM1", "COM2", "COM3", "COM4", "COM5", "COM6", "COM7"]
+_NUMERO_COMMUNICATION = __import__("re").compile(r"^\d+(?:\.[0-9A-Za-z]+)*$")
+
+
+def _roles_liste(modele: dict) -> list[dict]:
+    return [r for r in _liste(modele.get("roles")) if isinstance(r, dict)]
+
+
+def _verifier_com1(modele: dict) -> list[dict]:
+    constats = []
+    vus = set()
+    for index, role in enumerate(_roles_liste(modele)):
+        nom = _texte(role.get("nom"))
+        etiquette = _etiquette(nom, f"rôle #{index + 1}")
+        if not nom:
+            constats.append(_constat("COM1", [etiquette]))
+        cle = _cle(nom)
+        if cle and cle in vus:
+            constats.append(_constat("COM1", [etiquette]))
+        if cle:
+            vus.add(cle)
+    return constats
+
+
+def _verifier_com2(modele: dict) -> list[dict]:
+    return [_constat("COM2", [_etiquette(role.get("nom"), f"rôle #{index + 1}")])
+            for index, role in enumerate(_roles_liste(modele))
+            if not _texte(role.get("classe"))]
+
+
+def _verifier_com3(modele: dict) -> list[dict]:
+    constats = []
+    roles = {_cle(r.get("nom")) for r in _roles_liste(modele) if _cle(r.get("nom"))}
+    for index, connecteur in enumerate(_liste(modele.get("connecteurs"))):
+        if not isinstance(connecteur, dict):
+            continue
+        source, cible = _texte(connecteur.get("source")), _texte(connecteur.get("cible"))
+        if _cle(source) not in roles or _cle(cible) not in roles:
+            constats.append(_constat("COM3", _elements(
+                f"connecteur #{index + 1}", source, cible)))
+    return constats
+
+
+def _verifier_com4(modele: dict) -> list[dict]:
+    """Un message doit citer des rôles connus et être porté par un connecteur."""
+    constats = []
+    roles = {_cle(r.get("nom")) for r in _roles_liste(modele) if _cle(r.get("nom"))}
+    connecteurs = set()
+    for connecteur in _liste(modele.get("connecteurs")):
+        if isinstance(connecteur, dict):
+            a, b = _cle(connecteur.get("source")), _cle(connecteur.get("cible"))
+            connecteurs.add(frozenset((a, b)))
+    for index, message in enumerate(_liste(modele.get("messages"))):
+        if not isinstance(message, dict):
+            continue
+        de, vers = _cle(message.get("de")), _cle(message.get("vers"))
+        ok_roles = de in roles and vers in roles
+        ok_connecteur = frozenset((de, vers)) in connecteurs
+        if not (ok_roles and ok_connecteur):
+            constats.append(_constat("COM4", _elements(
+                f"message {message.get('numero') or index + 1}",
+                _texte(message.get("de")), _texte(message.get("vers")))))
+    return constats
+
+
+def _verifier_com5(modele: dict) -> list[dict]:
+    constats = []
+    for index, message in enumerate(_liste(modele.get("messages"))):
+        if isinstance(message, dict) and not _texte(message.get("nom")):
+            constats.append(_constat("COM5", [
+                f"message {message.get('numero') or index + 1}"]))
+    return constats
+
+
+def _verifier_com6(modele: dict) -> list[dict]:
+    constats = []
+    vus = set()
+    for index, message in enumerate(_liste(modele.get("messages"))):
+        if not isinstance(message, dict):
+            continue
+        numero = _texte(message.get("numero"))
+        if (not _NUMERO_COMMUNICATION.match(numero)) or numero in vus:
+            constats.append(_constat("COM6", [
+                numero or f"message #{index + 1}"]))
+        if numero:
+            vus.add(numero)
+    return constats
+
+
+def _verifier_com7(modele: dict) -> list[dict]:
+    constats = []
+    if not _roles_liste(modele):
+        constats.append(_constat("COM7", ["rôles"]))
+    if not _liste(modele.get("messages")):
+        constats.append(_constat("COM7", ["messages"]))
+    return constats
+
+
+# ---------------------------------------------------------------------------
+# Diagramme de composants — CMP1 à CMP6
+# ---------------------------------------------------------------------------
+
+CODES_COMPOSANTS = ["CMP1", "CMP2", "CMP3", "CMP4", "CMP5", "CMP6"]
+
+
+def _composants_liste(modele: dict) -> list[dict]:
+    return [c for c in _liste(modele.get("composants")) if isinstance(c, dict)]
+
+
+def _noms_interfaces(composant: dict, champ: str) -> list[str]:
+    return [_texte(x) for x in _liste(composant.get(champ))]
+
+
+def _verifier_cmp1(modele: dict) -> list[dict]:
+    constats = []
+    vus = set()
+    for index, composant in enumerate(_composants_liste(modele)):
+        nom = _texte(composant.get("nom"))
+        etiquette = _etiquette(nom, f"composant #{index + 1}")
+        if not nom:
+            constats.append(_constat("CMP1", [etiquette]))
+        cle = _cle(nom)
+        if cle and cle in vus:
+            constats.append(_constat("CMP1", [etiquette]))
+        if cle:
+            vus.add(cle)
+    return constats
+
+
+def _verifier_cmp2(modele: dict) -> list[dict]:
+    """Les noms d'interfaces d'un composant sont non vides et uniques."""
+    constats = []
+    for composant in _composants_liste(modele):
+        vus = set()
+        for champ in ("fournit", "requiert"):
+            for interface in _noms_interfaces(composant, champ):
+                cle = _cle(interface)
+                if not cle or cle in vus:
+                    constats.append(_constat("CMP2", [
+                        _etiquette(composant.get("nom"), "composant"),
+                        interface or "interface sans nom",
+                    ]))
+                if cle:
+                    vus.add(cle)
+    return constats
+
+
+def _verifier_cmp3(modele: dict) -> list[dict]:
+    """Une dépendance relie deux composants existants et différents."""
+    constats = []
+    noms = {_cle(c.get("nom")) for c in _composants_liste(modele) if _cle(c.get("nom"))}
+    for index, dependance in enumerate(_liste(modele.get("dependances"))):
+        if not isinstance(dependance, dict):
+            continue
+        source, cible = _texte(dependance.get("source")), _texte(dependance.get("cible"))
+        if _cle(source) not in noms or _cle(cible) not in noms or _cle(source) == _cle(cible):
+            constats.append(_constat("CMP3", _elements(
+                f"dépendance #{index + 1}", source, cible)))
+    return constats
+
+
+def _verifier_cmp4(modele: dict) -> list[dict]:
+    """Une dépendance doit préciser l'interface par laquelle elle passe."""
+    constats = []
+    for index, dependance in enumerate(_liste(modele.get("dependances"))):
+        if isinstance(dependance, dict) and not _texte(dependance.get("interface")):
+            constats.append(_constat("CMP4", _elements(
+                f"dépendance #{index + 1}",
+                _texte(dependance.get("source")), _texte(dependance.get("cible")))))
+    return constats
+
+
+def _verifier_cmp5(modele: dict) -> list[dict]:
+    """L'interface d'une dépendance est fournie par la cible et requise par la source."""
+    constats = []
+    par_nom = {_cle(c.get("nom")): c for c in _composants_liste(modele)}
+    for index, dependance in enumerate(_liste(modele.get("dependances"))):
+        if not isinstance(dependance, dict):
+            continue
+        interface = _texte(dependance.get("interface"))
+        if not interface:
+            continue
+        source = par_nom.get(_cle(dependance.get("source")))
+        cible = par_nom.get(_cle(dependance.get("cible")))
+        if not source or not cible:
+            continue  # CMP3
+        fournit = {_cle(x) for x in _noms_interfaces(cible, "fournit")}
+        requiert = {_cle(x) for x in _noms_interfaces(source, "requiert")}
+        if _cle(interface) not in fournit or _cle(interface) not in requiert:
+            constats.append(_constat("CMP5", _elements(
+                _texte(dependance.get("source")), _texte(dependance.get("cible")), interface)))
+    return constats
+
+
+def _verifier_cmp6(modele: dict) -> list[dict]:
+    """Une interface requise par un composant doit être fournie par au moins un autre."""
+    constats = []
+    fournies = set()
+    for composant in _composants_liste(modele):
+        fournies.update(_cle(x) for x in _noms_interfaces(composant, "fournit"))
+    for composant in _composants_liste(modele):
+        for interface in _noms_interfaces(composant, "requiert"):
+            if _cle(interface) and _cle(interface) not in fournies:
+                constats.append(_constat("CMP6", _elements(
+                    _texte(composant.get("nom")), interface)))
+    return constats
+
+
+# ---------------------------------------------------------------------------
+# Diagramme de déploiement — DEP1 à DEP7
+# ---------------------------------------------------------------------------
+
+CODES_DEPLOIEMENT = ["DEP1", "DEP2", "DEP3", "DEP4", "DEP5", "DEP6", "DEP7"]
+_TYPES_ARTEFACT = {"document", "executable", "fichier", "librairie", "source"}
+
+
+def _noeuds_liste(modele: dict) -> list[dict]:
+    return [n for n in _liste(modele.get("noeuds")) if isinstance(n, dict)]
+
+
+def _verifier_dep1(modele: dict) -> list[dict]:
+    constats = []
+    vus = set()
+    for index, noeud in enumerate(_noeuds_liste(modele)):
+        nom = _texte(noeud.get("nom"))
+        etiquette = _etiquette(nom, f"nœud #{index + 1}")
+        if not nom:
+            constats.append(_constat("DEP1", [etiquette]))
+        cle = _cle(nom)
+        if cle and cle in vus:
+            constats.append(_constat("DEP1", [etiquette]))
+        if cle:
+            vus.add(cle)
+    return constats
+
+
+def _verifier_dep2(modele: dict) -> list[dict]:
+    """Un artefact porte un nom et ne se répète pas dans le même nœud."""
+    constats = []
+    for noeud in _noeuds_liste(modele):
+        vus = set()
+        for artefact in _liste(noeud.get("artefacts")):
+            if not isinstance(artefact, dict):
+                continue
+            nom = _texte(artefact.get("nom"))
+            etiquette = _etiquette(nom, "artefact sans nom")
+            cle = _cle(nom)
+            if not nom or (cle and cle in vus):
+                constats.append(_constat("DEP2", [etiquette]))
+            if cle:
+                vus.add(cle)
+    return constats
+
+
+def _verifier_dep3(modele: dict) -> list[dict]:
+    constats = []
+    for noeud in _noeuds_liste(modele):
+        for artefact in _liste(noeud.get("artefacts")):
+            if not isinstance(artefact, dict):
+                continue
+            type_ = _texte(artefact.get("type")).lower()
+            if type_ not in _TYPES_ARTEFACT:
+                constats.append(_constat("DEP3", _elements(
+                    _texte(artefact.get("nom")), type_)))
+    return constats
+
+
+def _verifier_dep4(modele: dict) -> list[dict]:
+    constats = []
+    noms = {_cle(n.get("nom")) for n in _noeuds_liste(modele) if _cle(n.get("nom"))}
+    for index, communication in enumerate(_liste(modele.get("communications"))):
+        if not isinstance(communication, dict):
+            continue
+        source, cible = _texte(communication.get("source")), _texte(communication.get("cible"))
+        if _cle(source) not in noms or _cle(cible) not in noms:
+            constats.append(_constat("DEP4", _elements(
+                f"communication #{index + 1}", source, cible)))
+    return constats
+
+
+def _verifier_dep5(modele: dict) -> list[dict]:
+    constats = []
+    for index, communication in enumerate(_liste(modele.get("communications"))):
+        if isinstance(communication, dict) and not _texte(communication.get("protocole")):
+            constats.append(_constat("DEP5", _elements(
+                f"communication #{index + 1}",
+                communication.get("source"), communication.get("cible"))))
+    return constats
+
+
+def _verifier_dep6(modele: dict) -> list[dict]:
+    return [_constat("DEP6", [_etiquette(n.get("nom"), "nœud sans nom")])
+            for n in _noeuds_liste(modele) if not _liste(n.get("artefacts"))]
+
+
+def _verifier_dep7(modele: dict) -> list[dict]:
+    return [] if _noeuds_liste(modele) else [_constat("DEP7", ["nœuds"])]
+
+
 # ---------------------------------------------------------------------------
 # Point d'entrée
 # ---------------------------------------------------------------------------
@@ -587,6 +976,26 @@ VERIFICATEURS = {
         [_verifier_ac1, _verifier_ac2, _verifier_ac3, _verifier_ac4,
          _verifier_ac5, _verifier_ac6, _verifier_ac7],
         CODES_ACTIVITE,
+    ),
+    "objets": (
+        [_verifier_obj1, _verifier_obj2, _verifier_obj3, _verifier_obj4,
+         _verifier_obj5],
+        CODES_OBJETS,
+    ),
+    "communication": (
+        [_verifier_com1, _verifier_com2, _verifier_com3, _verifier_com4,
+         _verifier_com5, _verifier_com6, _verifier_com7],
+        CODES_COMMUNICATION,
+    ),
+    "composants": (
+        [_verifier_cmp1, _verifier_cmp2, _verifier_cmp3, _verifier_cmp4,
+         _verifier_cmp5, _verifier_cmp6],
+        CODES_COMPOSANTS,
+    ),
+    "deploiement": (
+        [_verifier_dep1, _verifier_dep2, _verifier_dep3, _verifier_dep4,
+         _verifier_dep5, _verifier_dep6, _verifier_dep7],
+        CODES_DEPLOIEMENT,
     ),
 }
 

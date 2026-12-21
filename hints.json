@@ -327,5 +327,180 @@
     "niveau_2": "Une transition part d'un nœud de type fin.",
     "niveau_3": "Le nœud final termine le flot : comme la dernière ligne d'un formulaire, il n'a pas de suite.",
     "niveau_4": "Supprime cette transition ou transforme le nœud final en action si l'activité continue."
+  },
+  "OBJ1": {
+    "message_technique": "Objet sans nom ou objet en double",
+    "niveau_1": "Chaque objet du diagramme a-t-il un nom qui lui est propre ?",
+    "niveau_2": "Un objet n'a pas de nom, ou le même nom d'objet apparaît deux fois.",
+    "niveau_3": "Dans un diagramme d'objets, le nom de l'instance est souligné : par exemple client1 : Client. Sur un autre exemple, on aurait commande1, commande2 et pas deux commande1.",
+    "niveau_4": "Donne un nom unique à chaque objet ; ajoute un identifiant si deux objets de la même classe se ressemblent."
+  },
+  "OBJ2": {
+    "message_technique": "Objet sans classe",
+    "niveau_1": "À quelle classe appartient cet objet ?",
+    "niveau_2": "Un objet n'a pas de nom de classe.",
+    "niveau_3": "Un objet est une instance d'une classe : on écrit client1 : Client. Sans le nom de la classe, on ne sait pas quel objet on décrit.",
+    "niveau_4": "Ajoute le nom de la classe de cet objet dans le champ classe."
+  },
+  "OBJ3": {
+    "message_technique": "Lien vers un objet inconnu",
+    "niveau_1": "Les deux objets de ce lien existent-ils dans le diagramme ?",
+    "niveau_2": "Un lien cite un objet source ou cible qui n'est pas dans la liste des objets.",
+    "niveau_3": "Un lien est une instance d'association : comme une chaîne entre deux personnes, il doit relier deux objets présents sur le dessin.",
+    "niveau_4": "Corrige le nom de l'objet concerné ou ajoute l'objet manquant."
+  },
+  "OBJ4": {
+    "message_technique": "Attribut d'objet sans nom ou en double",
+    "niveau_1": "Chaque valeur d'attribut de cet objet a-t-elle un nom distinct ?",
+    "niveau_2": "Un attribut d'objet est sans nom, ou le même nom d'attribut apparaît deux fois dans le même objet.",
+    "niveau_3": "Un objet reprend les attributs de sa classe avec leur valeur : par exemple nom = Awa, telephone = 77.... Deux fois le même nom dans le même objet porte à confusion.",
+    "niveau_4": "Donne un nom unique à chaque attribut de cet objet."
+  },
+  "OBJ5": {
+    "message_technique": "Lien en double",
+    "niveau_1": "Ce lien arrive-t-il deux fois entre les mêmes objets avec le même nom ?",
+    "niveau_2": "Le même lien (mêmes extrémités et même nom) est écrit plusieurs fois.",
+    "niveau_3": "Un lien est une instance d'association. Deux fois le même lien entre client1 et livre1 ne raconte qu'un seul lien : comme écrire deux fois la même adresse sur une enveloppe.",
+    "niveau_4": "Supprime le lien en double ; s'il s'agit de deux liens différents, donne-leur des noms distincts."
+  },
+  "COM1": {
+    "message_technique": "Rôle sans nom ou en double",
+    "niveau_1": "Chaque rôle du diagramme de communication a-t-il un nom unique ?",
+    "niveau_2": "Un rôle a un nom vide, ou le même nom apparaît deux fois.",
+    "niveau_3": "Un rôle correspond à une ligne de vie de séquence : par exemple Client, dab, compte. Deux rôles différents ne peuvent pas porter le même nom.",
+    "niveau_4": "Donne un nom unique à chaque rôle."
+  },
+  "COM2": {
+    "message_technique": "Rôle sans classeur",
+    "niveau_1": "Quel classeur ce rôle représente-t-il ?",
+    "niveau_2": "Un rôle n'a pas de nom de classeur.",
+    "niveau_3": "Le cours écrit un rôle sous la forme nomRole : nomClasseur, par exemple dab : DAB.",
+    "niveau_4": "Ajoute la classe du rôle dans le champ classe."
+  },
+  "COM3": {
+    "message_technique": "Connecteur vers un rôle inconnu",
+    "niveau_1": "Les deux rôles de ce connecteur existent-ils ?",
+    "niveau_2": "Un connecteur cite un rôle source ou cible inconnu.",
+    "niveau_3": "Un connecteur relie deux rôles du diagramme : comme un câble, chaque bout doit être branché sur un rôle présent.",
+    "niveau_4": "Corrige le nom du rôle ou ajoute le rôle manquant."
+  },
+  "COM4": {
+    "message_technique": "Message sans connecteur ou vers un rôle inconnu",
+    "niveau_1": "Ce message a-t-il un connecteur pour porter ses deux extrémités ?",
+    "niveau_2": "Un message cite un rôle inconnu, ou aucune liaison (connecteur) n'existe entre ses deux rôles.",
+    "niveau_3": "Le cours rappelle qu'un connecteur sans message est possible, mais jamais l'inverse : un message doit être porté par un connecteur entre les deux rôles.",
+    "niveau_4": "Ajoute ou corrige le connecteur entre les deux rôles, ou corrige les noms du message."
+  },
+  "COM5": {
+    "message_technique": "Message sans nom",
+    "niveau_1": "Que transmet ce message ?",
+    "niveau_2": "Un message n'a pas de nom.",
+    "niveau_3": "Un message de communication s'écrit numero : nom(), par exemple 1 : insererCarte().",
+    "niveau_4": "Donne un nom au message."
+  },
+  "COM6": {
+    "message_technique": "Numéro de séquence invalide ou en double",
+    "niveau_1": "Les messages sont-ils numérotés dans l'ordre du temps ?",
+    "niveau_2": "Un numéro de message manque, n'utilise pas la bonne forme, ou est répété.",
+    "niveau_3": "Le cours numérote les messages 1, 2, 3… ou avec des emboîtements 1.1, 2.a.1 ; des messages simultanés s'écrivent 1.a, 1.b.",
+    "niveau_4": "Renumérote les messages avec des numéros de séquence uniques et croissants."
+  },
+  "COM7": {
+    "message_technique": "Diagramme de communication vide",
+    "niveau_1": "Ce diagramme a-t-il des rôles et des messages ?",
+    "niveau_2": "Il manque la liste des rôles ou la liste des messages.",
+    "niveau_3": "Un diagramme de communication est une interaction : il lui faut des rôles reliés par des connecteurs et des messages numérotés.",
+    "niveau_4": "Ajoute les rôles et les messages du scénario."
+  },
+  "CMP1": {
+    "message_technique": "Composant sans nom ou en double",
+    "niveau_1": "Chaque composant a-t-il un nom distinct ?",
+    "niveau_2": "Un composant a un nom vide, ou le même nom apparaît deux fois.",
+    "niveau_3": "Un composant est une unité logicielle autonome : par exemple IHM, ServiceEmprunt, ServiceCompte.",
+    "niveau_4": "Donne un nom unique à chaque composant."
+  },
+  "CMP2": {
+    "message_technique": "Interface sans nom ou en double dans un composant",
+    "niveau_1": "Chaque interface fournie ou requise par ce composant porte-t-elle un nom unique ?",
+    "niveau_2": "Un nom d'interface est vide, ou le même nom apparaît deux fois dans les interfaces fournies/requises du même composant.",
+    "niveau_3": "Une interface est un contrat : IEmprunt, ICompte. Un composant la fournit ou la requiert ; il n'a pas besoin de l'écrire deux fois.",
+    "niveau_4": "Donne un nom unique à chaque interface du composant et supprime le doublon."
+  },
+  "CMP3": {
+    "message_technique": "Dépendance invalide entre composants",
+    "niveau_1": "Les deux composants de cette dépendance existent-ils ?",
+    "niveau_2": "Une dépendance cite un composant inconnu ou se relie à elle-même.",
+    "niveau_3": "Une dépendance va d'un composant client vers un autre composant : elle ne peut pas relier un composant à un nom absent ni à lui-même.",
+    "niveau_4": "Corrige les noms source et cible ; ajoute le composant manquant."
+  },
+  "CMP4": {
+    "message_technique": "Dépendance sans interface",
+    "niveau_1": "Par quelle interface passe cette dépendance ?",
+    "niveau_2": "Une dépendance ne précise pas d'interface.",
+    "niveau_3": "Le cours dit que les liens entre composants passent par leurs interfaces : une dépendance doit indiquer l'interface utilisée.",
+    "niveau_4": "Ajoute le nom de l'interface dans la dépendance."
+  },
+  "CMP5": {
+    "message_technique": "Interface de dépendance non fournie ou non requise",
+    "niveau_1": "Le composant cible fournit-il cette interface, et la source la requiert-elle ?",
+    "niveau_2": "L'interface de la dépendance n'est pas dans les interfaces fournies par la cible ou pas dans celles requises par la source.",
+    "niveau_3": "Une dépendance de composant est cohérente si la cible fournit l'interface et si la source la requiert : par exemple IHM requiert IEmprunt et ServiceEmprunt le fournit.",
+    "niveau_4": "Ajoute l'interface dans fournit de la cible et dans requiert de la source, ou corrige la dépendance."
+  },
+  "CMP6": {
+    "message_technique": "Interface requise sans fournisseur",
+    "niveau_1": "Un composant requiert cette interface : qui la fournit ?",
+    "niveau_2": "Une interface requise par un composant n'est fournie par aucun composant.",
+    "niveau_3": "Une interface requise est un service attendu : si aucun composant ne la fournit, personne ne peut répondre à l'appel.",
+    "niveau_4": "Ajoute l'interface dans fournit d'un composant qui l'implémente, ou retire-la des requêtes."
+  },
+  "DEP1": {
+    "message_technique": "Nœud sans nom ou en double",
+    "niveau_1": "Chaque nœud du déploiement a-t-il un nom unique ?",
+    "niveau_2": "Un nœud a un nom vide, ou le même nom apparaît deux fois.",
+    "niveau_3": "Un nœud est une ressource matérielle ou un environnement d'exécution : par exemple Poste client, Serveur.",
+    "niveau_4": "Donne un nom unique à chaque nœud."
+  },
+  "DEP2": {
+    "message_technique": "Artefact sans nom ou en double dans un nœud",
+    "niveau_1": "Chaque artefact de ce nœud porte-t-il un nom unique ?",
+    "niveau_2": "Un artefact a un nom vide, ou le même nom apparaît deux fois dans le même nœud.",
+    "niveau_3": "Un artefact est une entité physique déployée : par exemple un exécutable ou un fichier. Deux artefacts du même nœud ne doivent pas porter le même nom.",
+    "niveau_4": "Donne un nom unique à chaque artefact du nœud."
+  },
+  "DEP3": {
+    "message_technique": "Type d'artefact inconnu",
+    "niveau_1": "Quel type d'artefact est-ce ?",
+    "niveau_2": "Le type de l'artefact ne fait pas partie de la liste du cours.",
+    "niveau_3": "Le cours cite cinq types d'artefact : document, executable, fichier, librairie et source.",
+    "niveau_4": "Choisis un type parmi document, executable, fichier, librairie, source."
+  },
+  "DEP4": {
+    "message_technique": "Communication vers un nœud inconnu",
+    "niveau_1": "Les deux nœuds de cette communication existent-ils ?",
+    "niveau_2": "Une communication cite un nœud source ou cible qui n'est pas dans la liste des nœuds.",
+    "niveau_3": "Une communication relie deux nœuds présents sur le diagramme : comme un câble réseau, chaque bout doit être branché.",
+    "niveau_4": "Corrige le nom du nœud ou ajoute le nœud manquant."
+  },
+  "DEP5": {
+    "message_technique": "Communication sans protocole",
+    "niveau_1": "Par quel protocole ces deux nœuds communiquent-ils ?",
+    "niveau_2": "La communication n'a pas de protocole.",
+    "niveau_3": "Une communication entre nœuds précise souvent le protocole, par exemple HTTPS, TCP/IP ou SQL.",
+    "niveau_4": "Ajoute le protocole de la communication."
+  },
+  "DEP6": {
+    "message_technique": "Nœud sans artefact",
+    "niveau_1": "Qu'est-ce qui s'exécute ou est déployé sur ce nœud ?",
+    "niveau_2": "Le nœud ne contient aucun artefact.",
+    "niveau_3": "Un nœud héberge des artefacts : par exemple le Serveur contient l'exécutable bibliotheque.jar et le fichier bibliotheque.sql.",
+    "niveau_4": "Ajoute un artefact au nœud, ou supprime le nœud s'il ne sert pas."
+  },
+  "DEP7": {
+    "message_technique": "Déploiement sans nœud",
+    "niveau_1": "Quels sont les nœuds du déploiement ?",
+    "niveau_2": "La liste des nœuds est vide.",
+    "niveau_3": "Un diagramme de déploiement montre les ressources matérielles ou d'exécution : il commence par un ou plusieurs nœuds.",
+    "niveau_4": "Ajoute au moins un nœud avec ses artefacts."
   }
 }

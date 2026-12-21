@@ -7,7 +7,7 @@ cd NEXORA
 python -m pytest -q
 ```
 
-Résultat attendu : **155 tests passent** en moins d'une seconde, **sans clé
+Résultat attendu : **197 tests passent** en moins d'une seconde, **sans clé
 d'API et sans réseau**.
 
 | Fichier | Tests | Ce qu'il vérifie |
@@ -16,6 +16,7 @@ d'API et sans réseau**.
 | `tests_agent.py` | 27 | la boucle d'états, `audit_automatique`, le rapport, la compréhension, la mémoire de session, l'extraction (modèle d'IA simulé) |
 | `tests_llm.py` | 10 | l'ordre Groq → Gemini → Ollama, `FOURNISSEUR`, la bascule, les erreurs |
 | `tests_autres_diagrammes.py` | 48 | cas d'utilisation (UC1–UC6), séquence (SQ1–SQ8), états (ET1–ET6), activité (AC1–AC7) : modèles corrects/faux, normalisation, Mermaid, audit |
+| `tests_diagrammes_avances.py` | 42 | objets (OBJ1–OBJ5), communication (COM1–COM7), composants (CMP1–CMP6), déploiement (DEP1–DEP7) : modèles corrects/faux, normalisation, Mermaid, audit |
 
 `pytest.ini` déclare `python_files = tests_*.py test_*.py` : le cahier impose
 le nom `tests_rules.py` (au pluriel), que pytest ne découvrirait pas avec
@@ -80,10 +81,12 @@ le test.
 ## Tests des autres diagrammes UML
 
 `tests_autres_diagrammes.py` vérifie les 27 codes UC1–UC6, SQ1–SQ8, ET1–ET6
-et AC1–AC7. Chaque code a au moins un modèle faux ; les quatre modèles
-corrects ne déclenchent aucun constat. On y teste aussi la normalisation du
-`type_diagramme`, la conservation du type dans l'audit et la session, le
-début du code Mermaid pour chaque type, et le refus du Module B hors classes.
+et AC1–AC7. `tests_diagrammes_avances.py` vérifie les 25 codes OBJ1–OBJ5,
+COM1–COM7, CMP1–CMP6 et DEP1–DEP7. Chaque code a au moins un modèle faux ;
+les huit modèles corrects ne déclenchent aucun constat. On y teste aussi la
+normalisation du `type_diagramme`, la conservation du type dans l'audit et la
+session, le début du code Mermaid pour chaque type, et le refus du Module B
+hors classes.
 Aucun test n'appelle le fournisseur : `llm.appeler_llm` est remplacé par
 une fonction qui refuse.
 

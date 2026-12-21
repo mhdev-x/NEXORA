@@ -21,7 +21,9 @@ app.py (Gradio)  ──►  agent.py (boucle d'états)
 - **`outils.py`** : les cinq outils du cahier (+ `proposer_tables`, Module B).
 - **`rules.py`** : les règles U1–U11 et M1–M9 du diagramme de classes et du MCD, en Python pur.
 - **`regles_autres_uml.py`** : UC1–UC6 (cas d’utilisation), SQ1–SQ8 (séquence),
-  ET1–ET6 (états-transitions), AC1–AC7 (activité), même format de constat.
+  ET1–ET6 (états-transitions), AC1–AC7 (activité), OBJ1–OBJ5 (objets),
+  COM1–COM7 (communication), CMP1–CMP6 (composants), DEP1–DEP7 (déploiement),
+  même format de constat.
 - **`hints.json`** : message technique + 4 niveaux d'indice pour chaque code.
 - **`llm.py`** : un seul endroit qui appelle un fournisseur gratuit ; bascule
   Groq → Gemini → Ollama (ou un seul fournisseur si `FOURNISSEUR` est fixé).

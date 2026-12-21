@@ -22,6 +22,7 @@ import rules
 from rules import CODES_MERISE, CODES_UML
 from regles_autres_uml import (
     CODES_ACTIVITE, CODES_CAS_UTILISATION, CODES_ETATS, CODES_SEQUENCE,
+    CODES_OBJETS, CODES_COMMUNICATION, CODES_COMPOSANTS, CODES_DEPLOIEMENT,
 )
 
 DONNEES = json.loads((ROOT / "tests_data" / "modeles_tests.json").read_text(encoding="utf-8"))
@@ -273,7 +274,9 @@ def test_m5_signale_toujours_date_emprunt_dans_livre():
 def test_hints_contiennent_tous_les_codes_et_les_4_niveaux():
     assert set(rules.HINTS) == (set(CODES_UML) | set(CODES_MERISE)
                                 | set(CODES_CAS_UTILISATION) | set(CODES_SEQUENCE)
-                                | set(CODES_ETATS) | set(CODES_ACTIVITE))
+                                | set(CODES_ETATS) | set(CODES_ACTIVITE)
+                                | set(CODES_OBJETS) | set(CODES_COMMUNICATION)
+                                | set(CODES_COMPOSANTS) | set(CODES_DEPLOIEMENT))
     for code, entree in rules.HINTS.items():
         for cle in ("message_technique", "niveau_1", "niveau_2", "niveau_3", "niveau_4"):
             assert cle in entree, (code, cle)

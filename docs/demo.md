@@ -2,10 +2,10 @@
 
 ## Checklist avant de passer
 
-- [ ] `python -m pytest -q` → 155 tests passent.
+- [ ] `python -m pytest -q` → 197 tests passent.
 - [ ] `python app.py` démarre et la page s'ouvre.
 - [ ] Clé Groq dans `.env` (ou Ollama prêt, testé sur ce portable).
-- [ ] Les dix prompts de `exemples/` et le type UML associé sont prêts.
+- [ ] Les quatorze prompts de `exemples/` et le type UML associé sont prêts.
 - [ ] Le lien `*.gradio.live` du notebook Colab est testé (plan B).
 - [ ] Les captures de l'écran sont dans `docs/captures/`.
 - [ ] Pas de clé, de token ou de `.env` dans le dépôt GitHub.
@@ -68,7 +68,10 @@ Choisir **Type de diagramme UML** = « Cas d'utilisation », coller
 `exemples/uml_cas_utilisation.txt` puis lancer l'audit. Montrer que le code
 **UC3/UC5** sort, que le diagramme s'affiche et que le rapport est le même
 parcours. Les exemples `uml_sequence.txt`, `uml_etats.txt` et
-`uml_activite.txt` montrent respectivement SQ5/SQ6, ET5/ET6 et AC6.
+`uml_activite.txt` montrent respectivement SQ5/SQ6, ET5/ET6 et AC6. Pour
+montrer les quatre derniers types : `uml_objets.txt` (OBJ3),
+`uml_communication.txt` (COM4), `uml_composants.txt` (CMP5) et
+`uml_deploiement.txt` (DEP5).
 
 Le type se change tout en haut ; le prompt détaillé s'adapte tout seul.
 Le Module B (tables & SQL) reste réservé au diagramme de classes et au MCD.
@@ -91,13 +94,13 @@ détaillé** (le modèle de prompt de l'interface est prérempli).
   rapport) et affiche son journal ; il utilise des outils Python (règles) et
   décide. Le chat du mode mentor est l'autre façon de l'utiliser.
 - **« Qu'est-ce qui garantit que l'IA ne se trompe pas ? »** — Elle ne décide
-  pas : `rules.py` est du Python testé (155 tests). L'IA extrait et reformule.
+  pas : `rules.py` est du Python testé (197 tests). L'IA extrait et reformule.
 - **« Et si l'extraction se trompe ? »** — Le JSON est validé, on redemande
   deux fois avec l'erreur, on peut coller/modifier le JSON à la main et le
   modèle extrait est affiché.
 - **« Montrez-nous une erreur. »** — `id_client` dans `Commande` → U9 (UML)
   ou M7 (MCD) : c'est une clé étrangère déguisée.
-- **« Combien de règles ? »** — 47 codes : 11 pour le diagramme de classes
+- **« Combien de règles ? »** — 72 codes : 11 pour le diagramme de classes
   (dont U10 optionnelle), 6 cas d'utilisation, 8 séquence, 6 états-transitions,
   7 activité et 9 Merise ; chacun a 4 niveaux d'indice et ses tests.
   Détail : `docs/regles.md` et `docs/autres-diagrammes.md`.

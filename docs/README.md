@@ -6,10 +6,10 @@
 | [conception.md](conception.md) | cas d'utilisation, architecture, séquence, états, flux autonome |
 | [architecture.md](architecture.md) | détail des modules, contrats, gestion des pannes |
 | [regles.md](regles.md) | les règles du diagramme de classes et de Merise, gravités, heuristiques |
-| [autres-diagrammes.md](autres-diagrammes.md) | cas d'utilisation, séquence, états-transitions, activité : schémas, règles, Mermaid |
+| [autres-diagrammes.md](autres-diagrammes.md) | cas d'utilisation, séquence, états, activité, objets, communication, composants, déploiement : schémas, règles, Mermaid |
 | [guide-utilisation.md](guide-utilisation.md) | installation pas à pas, modes, dépannage |
 | [demo.md](demo.md) | plan de démo de 5 minutes, checklist, sujets de secours |
-| [tests.md](tests.md) | les 155 tests, comment en ajouter |
+| [tests.md](tests.md) | les 197 tests, comment en ajouter |
 | [corrections.md](corrections.md) | ce qui a été corrigé depuis la première ébauche |
 | [cours-verifies.md](cours-verifies.md) | ce que les cours ont fait changer dans les règles |
 | [reference/](reference/) | les documents originaux de l'équipe (cahier v4.0, guide…) |

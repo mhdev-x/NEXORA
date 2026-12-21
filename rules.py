@@ -82,6 +82,8 @@ _CODES_AVERTISSEMENT = {
     "U5", "U6", "U10", "U11", "M5", "M6", "M8", "M9",
     "UC3", "UC5", "SQ3", "SQ5", "SQ7", "SQ8",
     "ET5", "ET6", "AC4", "AC5", "AC6",
+    "OBJ5", "COM5", "COM6", "COM7", "CMP4", "CMP6",
+    "DEP3", "DEP5", "DEP6", "DEP7",
 }
 
 

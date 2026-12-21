@@ -1,0 +1,4 @@
+Méthode : UML — diagramme de déploiement
+Nœuds : Poste client (dispositif) héberge ihm.exe (executable) ; Serveur (serveur) héberge bibliotheque.jar (executable) et bibliotheque.sql (fichier).
+Communications : le Poste client communique avec le Serveur, sans protocole précisé.
+Ce que je veux : un audit complet de mon diagramme de déploiement.

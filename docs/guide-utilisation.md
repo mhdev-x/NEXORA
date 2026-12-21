@@ -42,7 +42,8 @@ En haut :
 
 - **Méthode** : UML ou Merise (MCD). Si tu choisis UML, précise le
   **Type de diagramme UML** : classes, cas d'utilisation, séquence,
-  états-transitions ou activité. Changer de méthode, de type ou de niveau
+  états-transitions, activité, objets, communication, composants ou
+  déploiement. Changer de méthode, de type ou de niveau
   relance une nouvelle session ; le prompt détaillé est adapté au type choisi.
 - **Niveau de l'étudiant** : L1, L2 ou L3. Il change la façon dont l'agent
   parle (plus d'analogies pour un L1).
