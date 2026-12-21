@@ -65,7 +65,10 @@ Six onglets :
 ## 4. Le mode autonome (pour aller vite)
 
 1. Choisis la méthode, le type de diagramme UML et le niveau.
-2. Dans l'onglet **Mode autonome**, remplace les `...` du prompt détaillé :
+2. Tu peux coller **directement l'énoncé d'un exercice** (« Représentez le
+   diagramme de cas d'utilisation… ») : l'agent en déduit les associations et
+   relations manquantes, puis les liste dans la section **Hypothèses** du
+   rapport. Tu peux aussi remplacer les `...` du prompt détaillé :
 
 ```
 Méthode : UML
@@ -80,7 +83,7 @@ Ce que je veux : un audit complet de mon modèle.
 
 3. Clique sur **Lancer l'audit**. Le journal se remplit phrase par phrase :
    lecture, extraction, vérification, diagramme, indices, extraits du cours,
-   rapport.
+   rapport. À la fin, l'onglet **Diagramme** s'ouvre automatiquement.
 4. Lis le **rapport** : modèle compris, diagramme, erreurs classées, pour chacune
    la question (niveau 1) et l'indice (niveau 2), les extraits du cours, les
    hypothèses, l'invitation au mode mentor.

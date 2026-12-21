@@ -282,6 +282,9 @@ def session_depuis_audit(resultat: dict, methode: str, niveau_etudiant: str = "L
 def _hypotheses_modele(modele: dict) -> list[str]:
     """Ce que l'agent a dû supposer faute d'information (liste de phrases)."""
     hypotheses = []
+    for hypothese in _liste(modele.get("hypotheses")):
+        if _texte(hypothese) and _texte(hypothese) not in hypotheses:
+            hypotheses.append(_texte(hypothese))
     if modele.get("methode") == "uml":
         for classe in modele.get("classes", []):
             for attribut in classe.get("attributs", []):

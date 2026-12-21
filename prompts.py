@@ -20,6 +20,9 @@ Tu ne critiques jamais l'étudiant : tu encourages chaque progrès. Tu n'utilise
 
 CONSIGNE_EXTRACTION = """Transforme la description de l'étudiant en JSON valide pour la méthode et le type de diagramme indiqués, en suivant exactement le schéma fourni ci-dessous, clé methode comprise. Réponds uniquement avec le JSON, sans texte autour ni balises. Extrais fidèlement ce que l'étudiant a décrit, même si c'est faux : ne corrige rien, n'ajoute aucune classe, entité ni association non mentionnée. Si une information manque, laisse le champ vide ou null."""
 
+CONSIGNE_SOLUTION_EXERCICE = """Complément — résolution d'énoncé d'exercice :
+Si le texte est un énoncé qui demande de construire un diagramme (par exemple « Représentez… », « Donnez… ») et non la description d'un modèle déjà détaillé, produis une proposition de solution complète et cohérente. Tu peux déduire les éléments de liaison nécessaires (associations, relations, multiplicités, cardinalités, messages, transitions, interfaces, communications) même s'ils ne sont pas explicitement écrits, à condition de ne pas inventer de nouveaux éléments nommés (classes, entités, acteurs, cas, états, participants, nœuds…). Choisis une seule nature de lien entre deux éléments et évite les redondances. Ajoute à la racine du JSON un champ « hypotheses » : une courte liste de phrases qui explique chaque lien ou valeur déduits, pour que l'étudiant puisse les vérifier. Laisse [] si rien n'est déduit."""
+
 CONSIGNE_RAPPORT = """Rédige le rapport d'audit à partir des seuls résultats fournis par le programme : modèle extrait, erreurs, indices de niveaux 1 et 2, extraits du cours, hypothèses. N'ajoute aucune erreur et n'en retire aucune. Pour chaque erreur, reformule la question et l'indice avec une analogie du quotidien, en français simple. Ne donne jamais la correction complète. Termine en invitant l'étudiant à passer en mode mentor."""
 
 # Le champ de l'interface est prérempli avec ce modèle (section 6).
@@ -102,17 +105,19 @@ def prompt_extraction(methode: str, type_diagramme: str = "classes") -> str:
     type_diagramme : « classes » (défaut) ou une clé de SCHEMAS_AUTRES_UML.
     """
     if methode == "merise":
-        return "\n\n".join([CONSIGNE_EXTRACTION, "Schéma Merise attendu :", SCHEMA_MERISE,
-                            REGLES_SCHEMA_MERISE])
-    if type_diagramme in SCHEMAS_AUTRES_UML:
+        base = "\n\n".join([CONSIGNE_EXTRACTION, "Schéma Merise attendu :", SCHEMA_MERISE,
+                             REGLES_SCHEMA_MERISE])
+    elif type_diagramme in SCHEMAS_AUTRES_UML:
         schema, regles = SCHEMAS_AUTRES_UML[type_diagramme]
-        return "\n\n".join([
+        base = "\n\n".join([
             CONSIGNE_EXTRACTION,
             f"Type de diagramme UML attendu : {type_diagramme}.",
             "Schéma attendu :", schema, regles,
         ])
-    return "\n\n".join([CONSIGNE_EXTRACTION, "Schéma UML attendu :", SCHEMA_UML,
-                        REGLES_SCHEMA_UML])
+    else:
+        base = "\n\n".join([CONSIGNE_EXTRACTION, "Schéma UML attendu :", SCHEMA_UML,
+                             REGLES_SCHEMA_UML])
+    return base + "\n\n" + CONSIGNE_SOLUTION_EXERCICE
 
 
 CONSIGNE_CORRECTION = """Tu reçois le modèle JSON courant et une demande de correction de l'étudiant.
@@ -184,18 +189,28 @@ SCHEMA_CAS_UTILISATION = """{
     {"type": "inclusion", "source": "Retirer de l'argent", "cible": "Verifier la carte"},
     {"type": "extension", "source": "Retirer de l'argent", "cible": "Consulter le solde"},
     {"type": "generalisation", "source": "Client de la banque", "cible": "Client"}
-  ]
+  ],
+  "hypotheses": []
 }"""
 
 REGLES_SCHEMA_CAS_UTILISATION = """Précisions pour le diagramme de cas d'utilisation :
-- La racine contient exactement : methode, type_diagramme (« cas_utilisation »), systeme, acteurs, cas_utilisation, associations, relations.
+- La racine contient exactement : methode, type_diagramme (« cas_utilisation »), systeme, acteurs, cas_utilisation, associations, relations, hypotheses.
 - acteurs : liste d'objets {"nom": "..."}.
 - cas_utilisation : liste d'objets {"nom": "..."}. Le nom d'un cas commence par un verbe à l'infinitif (« Retirer de l'argent »).
 - associations : liste d'objets {"acteur": "...", "cas": "..."}. Chaque nom doit exister.
 - relations : liste d'objets {"type": "...", "source": "...", "cible": "..."}. Les types acceptés sont « inclusion », « extension » et « generalisation ». Pour inclusion : la source est le cas de base, la cible le cas inclus. Pour extension : la source est le cas qui étend, la cible le cas étendu. Pour generalisation : les deux sont deux acteurs ou deux cas.
-- N'ajoute aucun acteur, cas ou relation qui n'est pas décrit. Si une information manque, laisse "" ou [].
+- Si le texte décrit simplement un modèle déjà écrit, n'ajoute aucun acteur, cas ou relation qui n'est pas décrit. Si une information manque, laisse "" ou [].
 - Ne mets pas le système lui-même comme acteur.
-- Copie fidèlement les noms, même s'ils sont mal formulés."""
+- Copie fidèlement les noms, même s'ils sont mal formulés.
+- Champ « hypotheses » : liste de phrases courtes. En cas de simple transcription, laisse [].
+
+Cas particulier — exercice à résoudre : si l'énoncé liste des acteurs et des cas d'utilisation sans donner les liens, construis une proposition de modèle complète et minimale qui répond à l'exercice. Tu peux ajouter des associations et des relations, mais aucun nouvel acteur ni cas d'utilisation. Pour éviter les liens redondants :
+- utilise la généralisation du cas spécialisé vers le cas général pour les variantes évidentes (les opérations Ajouter/Consulter/Modifier/Supprimer qui déclinent un cas Gérer ; les variantes Mastère/Doctorat qui déclinent un cas Ajouter un étudiant) ; ne double pas ces liens par des inclusions ;
+- utilise l'inclusion depuis un cas général vers S'authentifier (ou le cas d'authentification évident), une seule fois, sans répéter l'inclusion depuis chaque sous-cas ;
+- utilise l'extension pour un cas optionnel comme la demande de nouveau mot de passe vers S'authentifier ;
+- associe chaque acteur aux cas de premier niveau qu'il utilise. Ne recopie pas les associations vers des sous-cas déjà couverts par une généralisation ou une inclusion ;
+- ne crée pas de relation en double : entre deux mêmes cas, choisis soit généralisation, soit inclusion, soit extension, pas plusieurs.
+- Ajoute dans le JSON le champ « hypotheses » : liste courte de phrases expliquant les associations et relations déduites (à faire valider par l'étudiant). Laisse [] si tu n'as rien déduit."""
 
 SCHEMA_SEQUENCE = """{
   "methode": "uml",

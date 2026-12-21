@@ -41,7 +41,9 @@ UML est un langage de modélisation ; Merise est une méthode de conception, ens
   l'interface ne propose que Merise — MCD.
 - **Mode autonome** : un seul prompt détaillé → extraction, vérification,
   diagramme, recherche dans le cours, rapport complet, sans aucune question.
-  Le **journal des actions** s'affiche au fur et à mesure.
+  Le **journal des actions** s'affiche au fur et à mesure. On peut aussi
+  **coller directement un énoncé d'exercice** : l'IA construit une proposition
+  complète, déduit les liens implicites et les explique dans « Hypothèses ».
 - **Mode mentor** : dialogue guidé, une erreur à la fois, quatre niveaux
   d'indices, question de compréhension après chaque correction, bilan final.
 - **Modèle JSON modifiable** avant vérification ; diagramme Mermaid avant/après
@@ -122,8 +124,10 @@ Le nom du modèle qui a répondu est affiché dans l'interface.
    (L1, L2, L3). Changer l'un des trois relance une nouvelle session.
    **En L1, UML est masqué et la session bascule sur Merise — MCD** : UML
    s'apprend en L2 et L3.
-2. **Mode autonome** : colle un prompt détaillé (le modèle est prérempli) et
-   clique sur **Lancer l'audit**. Le journal se remplit, puis le rapport arrive.
+2. **Mode autonome** : colle un prompt détaillé (le modèle est prérempli) ou
+   directement un énoncé d'exercice, puis clique sur **Lancer l'audit**.
+   Le journal se remplit, le rapport arrive et l'onglet **Diagramme** s'ouvre
+   automatiquement.
 3. **Mode mentor** : décris ton sujet dans le chat. L'agent pose 3 à 5
    questions, propose un modèle JSON et ouvre automatiquement l'onglet
    **Diagramme** ; corrige le JSON, clique sur **Valider le modèle et vérifier**,
@@ -210,11 +214,11 @@ NEXORA/
 python -m pytest -q
 ```
 
-**203 tests passent**, sans clé d'API et sans réseau :
+**206 tests passent**, sans clé d'API et sans réseau :
 
 - `tests_rules.py` (70) : règles U1–U11, M1–M9, le format des constats, les
   multiplicités/cardinalités, `hints.json`, Mermaid, `proposer_tables` ;
-- `tests_autres_diagrammes.py` (48) : UC1–UC6, SQ1–SQ8, ET1–ET6, AC1–AC7 ;
+- `tests_autres_diagrammes.py` (51) : UC1–UC6, SQ1–SQ8, ET1–ET6, AC1–AC7, hypothèses ;
 - `tests_diagrammes_avances.py` (42) : OBJ1–OBJ5, COM1–COM7, CMP1–CMP6,
   DEP1–DEP7, normalisation et rendu Mermaid des quatre diagrammes avancés ;
 - `tests_agent.py` (27) : boucle d'états, audit autonome, rapport, compréhension,

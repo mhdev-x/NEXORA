@@ -31,6 +31,29 @@ les indices à 4 niveaux et le bilan fonctionnent avec ces huit autres types.
 Le **Module B (tables & SQL)** reste réservé au diagramme de classes et au
 MCD Merise : il ne s'applique pas aux autres diagrammes UML.
 
+## Coller un énoncé d'exercice
+
+On peut coller directement un énoncé, sans le transformer en modèle. Pour le
+diagramme de cas d'utilisation, si l'énoncé donne seulement des acteurs et des
+cas d'utilisation, l'agent propose les associations et relations
+vraisemblables :
+
+- il associe les acteurs aux cas de premier niveau qu'ils utilisent ;
+- il met les variantes évidentes en **généralisation** (une opération
+  spécialise un cas « Gérer », Mastère/Doctorat spécialisent « Ajouter un
+  étudiant ») ;
+- il ose une **inclusion** pour l'authentification nécessaire et une
+  **extension** pour le mot de passe oublié ;
+- il ne crée aucun nouvel acteur ni cas d'utilisation ;
+- il évite les liens redondants et les explique dans le champ `hypotheses`
+  du JSON, repris dans la section **Hypothèses faites** du rapport.
+
+L'agent ne prétend pas que ces liens sont dans l'énoncé : ce sont des
+propositions à valider avec l'enseignant. La consigne générique
+`CONSIGNE_SOLUTION_EXERCICE` permet la même déduction prudente pour les autres
+types de diagrammes (par exemple une multiplicité ou une cardinalité implicite)
+et ajoute aussi ses hypothèses.
+
 ## Cas d'utilisation
 
 ```json

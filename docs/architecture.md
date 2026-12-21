@@ -128,7 +128,10 @@ contrat : `_sujet`, `_questions_posees`, `_comprehension`, et dans l'interface
   d'extraction, appelle `llm.appeler_llm(json_mode=True)`, relit le JSON et le
   normalise. En cas de JSON illisible, redemande avec le message d'erreur
   (3 essais au total). Avec `modele_courant`, demande une correction du modèle
-  complet (pour le mode mentor).
+  complet (pour le mode mentor). Le prompt contient le complément
+  `CONSIGNE_SOLUTION_EXERCICE` : pour un énoncé d'exercice, l'IA peut déduire
+  les liens implicites ; ils sont conservés dans le champ `hypotheses` et
+  affichés dans la section « Hypothèses faites » du rapport.
 - `normaliser_modele` (interne) : complète les champs manquants et accepte de
   petites variantes (types `int` → `Integer`, `str` → `String`, etc.), sans
   jamais corriger le fond du modèle. Le champ `type_diagramme` choisit le

@@ -523,6 +523,18 @@ def _normaliser_deploiement(brut: dict) -> dict:
             "communications": communications}
 
 
+def _ajouter_hypotheses(resultat: dict, brut: dict) -> dict:
+    """Conserve les hypothèses que l'IA a jointes au modèle (facultatif)."""
+    hypotheses = []
+    for valeur in _liste(brut.get("hypotheses")):
+        texte = _texte(valeur)
+        if texte and texte not in hypotheses:
+            hypotheses.append(texte)
+    if hypotheses:
+        resultat["hypotheses"] = hypotheses[:10]
+    return resultat
+
+
 def normaliser_modele(modele) -> dict:
     """Remet un modèle au format exact de la section 7.
 
@@ -537,26 +549,27 @@ def normaliser_modele(modele) -> dict:
         if type_ == "classes":
             resultat = _normaliser_modele_uml(modele)
             resultat["type_diagramme"] = "classes"
-            return resultat
-        if type_ == "cas_utilisation":
-            return _normaliser_cas_utilisation(modele)
-        if type_ == "sequence":
-            return _normaliser_sequence(modele)
-        if type_ == "etats":
-            return _normaliser_etats(modele)
-        if type_ == "activite":
-            return _normaliser_activite(modele)
-        if type_ == "objets":
-            return _normaliser_objets(modele)
-        if type_ == "communication":
-            return _normaliser_communication(modele)
-        if type_ == "composants":
-            return _normaliser_composants(modele)
-        if type_ == "deploiement":
-            return _normaliser_deploiement(modele)
-        raise ModeleInvalide(f"Type de diagramme UML inconnu : {type_!r}.")
+        elif type_ == "cas_utilisation":
+            resultat = _normaliser_cas_utilisation(modele)
+        elif type_ == "sequence":
+            resultat = _normaliser_sequence(modele)
+        elif type_ == "etats":
+            resultat = _normaliser_etats(modele)
+        elif type_ == "activite":
+            resultat = _normaliser_activite(modele)
+        elif type_ == "objets":
+            resultat = _normaliser_objets(modele)
+        elif type_ == "communication":
+            resultat = _normaliser_communication(modele)
+        elif type_ == "composants":
+            resultat = _normaliser_composants(modele)
+        elif type_ == "deploiement":
+            resultat = _normaliser_deploiement(modele)
+        else:
+            raise ModeleInvalide(f"Type de diagramme UML inconnu : {type_!r}.")
+        return _ajouter_hypotheses(resultat, modele)
     if methode == "merise":
-        return _normaliser_modele_merise(modele)
+        return _ajouter_hypotheses(_normaliser_modele_merise(modele), modele)
     raise ModeleInvalide(
         "La clé « methode » doit valoir « uml » ou « merise » "
         f"(reçu : {methode or 'vide'})."

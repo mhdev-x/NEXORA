@@ -289,3 +289,31 @@ def test_les_nouveaux_hints_ont_les_quatre_niveaux():
         assert code in outils.rules.HINTS
         for niveau in range(1, 5):
             assert outils.donner_indice(code, niveau).strip()
+
+
+def test_normalisation_conserve_les_hypotheses_deduites():
+    """L'agent peut proposer des liens implicites : ils restent dans le modèle et le rapport."""
+    m = copy.deepcopy(CAS_UTILISATION)
+    m["hypotheses"] = ["Étudiant utilise Consulter un étudiant : association proposée."]
+    propre = outils.normaliser_modele(m)
+    assert propre["hypotheses"] == ["Étudiant utilise Consulter un étudiant : association proposée."]
+    assert agent._hypotheses_modele(propre) == [
+        "Étudiant utilise Consulter un étudiant : association proposée."
+    ]
+    assert outils.verifier_modele(m) == []
+
+
+def test_prompt_use_case_explique_comment_resoudre_un_enonce():
+    import prompts
+    texte = prompts.prompt_extraction("uml", "cas_utilisation")
+    assert "exercice à résoudre" in texte
+    assert "hypotheses" in texte
+    assert "généralisation" in texte
+
+
+def test_prompt_generique_autorise_la_deduction_pour_un_exercice():
+    import prompts
+    texte = prompts.prompt_extraction("uml", "classes")
+    assert "CONSIGNE_SOLUTION_EXERCICE" not in texte  # c'est une constante, pas son nom
+    assert "résolution d'énoncé d'exercice" in texte
+    assert "hypotheses" in texte

@@ -339,12 +339,12 @@ def lancer_audit(description, methode, niveau, session, chat,
     if not (description or "").strip():
         chat = list(chat or []) + [{"role": "assistant", "content":
             "Écris d'abord une description (ou choisis un exemple), puis relance l'audit."}]
-        yield _sorties(session, chat)
+        yield (*_sorties(session, chat), gr.update())
         return
 
     if methode == "uml" and niveau == "L1":
         chat = list(chat or []) + [{"role": "assistant", "content": MESSAGE_UML_L1}]
-        yield _sorties(session, chat)
+        yield (*_sorties(session, chat), gr.update())
         return
 
     journal = []
@@ -369,23 +369,23 @@ def lancer_audit(description, methode, niveau, session, chat,
     fil.start()
 
     # Premier affichage : on vide le rapport précédent et on montre le journal naissant.
-    yield _sorties(session, chat, journal_md=_journal_md([]),
-                   rapport_md="", bilan_md="")
+    yield (*_sorties(session, chat, journal_md=_journal_md([]),
+                      rapport_md="", bilan_md=""), gr.update())
 
     while True:
         genre, contenu = file_attente.get()
         if genre == "journal":
             journal.append(contenu)
-            yield _sorties(session, chat, journal_md=_journal_md(journal),
-                           rapport_md="", bilan_md="")
+            yield (*_sorties(session, chat, journal_md=_journal_md(journal),
+                              rapport_md="", bilan_md=""), gr.update())
         else:
             break
 
     if "erreur" in resultat:
         chat = list(chat or []) + [{"role": "assistant", "content":
             "L'audit s'est arrêté sur une erreur inattendue : " + resultat["erreur"]}]
-        yield _sorties(session, chat, journal_md=_journal_md(journal),
-                       rapport_md="", bilan_md="")
+        yield (*_sorties(session, chat, journal_md=_journal_md(journal),
+                          rapport_md="", bilan_md=""), gr.update())
         return
 
     r = resultat["valeur"]
@@ -399,8 +399,9 @@ def lancer_audit(description, methode, niveau, session, chat,
     chat = [{"role": "assistant", "content":
         "L'audit autonome est terminé. Lis le rapport et le journal. "
         "Clique sur « Passer en mode mentor » pour corriger les erreurs une par une."}]
-    yield _sorties(session, chat, journal_md=_journal_md(r.get("journal") or journal),
-                   rapport_md=r.get("rapport", ""))
+    selection = gr.update(selected="diagramme") if r.get("diagramme") else gr.update()
+    yield (*_sorties(session, chat, journal_md=_journal_md(r.get("journal") or journal),
+                      rapport_md=r.get("rapport", "")), selection)
 
 
 # ---------------------------------------------------------------------------
@@ -546,7 +547,7 @@ def creer_interface():
         bouton_audit.click(
             lancer_audit,
             inputs=[description, methode, niveau, session_state, chatbot, type_uml],
-            outputs=sorties,
+            outputs=sorties + [onglets_principaux],
         )
 
         bouton_envoyer.click(
