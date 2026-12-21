@@ -4,9 +4,10 @@ Agent IA du **Hackathon Agents IA ISI 2026** (Tech Galsen × AMEA).
 Il aide les étudiants en Génie Logiciel à vérifier et comprendre leurs
 diagrammes de classes UML et leurs MCD Merise.
 
-> **Le problème.** En soutenance, les jurys regardent d'abord la base de
-> données et les diagrammes UML ; beaucoup d'étudiants y échouent parce qu'ils
-> recopient la réponse sans la comprendre.
+> **Le problème.** En soutenance, les jurys regardent d'abord la conception :
+> le diagramme de classes UML et la conception de la base de données (Merise :
+> MCD, puis MLD/SQL). Beaucoup d'étudiants y échouent parce qu'ils recopient
+> la réponse sans la comprendre.
 >
 > **La solution.** Un agent mentor qui **vérifie le modèle avec des règles
 > Python fiables**, le dessine, puis guide l'étudiant par des questions et des
@@ -42,6 +43,9 @@ UML est un langage de modélisation ; Merise est une méthode de conception, ens
 - **Modèle JSON modifiable** avant vérification ; diagramme Mermaid avant/après
   correction (plus un plan B textuel).
 - **Règles de vérification** : U1–U10 (UML) et M1–M7 (Merise), en Python pur.
+- **Conception de base de données** : le MCD Merise est vérifié par M1–M7 ; le
+  Module B (`proposer_tables`) donne déjà les tables, clés primaires/étrangères
+  et tables de jonction ; le SQL guidé reste à compléter.
 - **Pannes gérées** : bascule Groq → Gemini → Ollama, JSON invalide redemandé,
   clé absente signalée clairement, question hors sujet ramenée vers le projet.
 - **Valeurs de cours** : les écritures de multiplicités / cardinalités du cours,
