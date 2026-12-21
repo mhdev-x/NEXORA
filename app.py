@@ -216,6 +216,14 @@ def _sorties(session, chat, journal_md=None, rapport_md=None, bilan_md=None):
 # Callbacks
 # ---------------------------------------------------------------------------
 
+CHOIX_METHODES = [("UML", "uml"), ("Merise — MCD", "merise")]
+CHOIX_METHODES_L1 = [("Merise — MCD", "merise")]
+MESSAGE_UML_L1 = (
+    "UML est enseigné en L2 et L3 : en L1, seul Merise (MCD) est accessible. "
+    "Le choix de la méthode a été ramené à Merise — MCD."
+)
+
+
 def description_pour(methode: str, type_uml: str):
     """Le prompt détaillé affiché correspond au type de diagramme UML choisi."""
     if methode == "merise":
@@ -223,7 +231,15 @@ def description_pour(methode: str, type_uml: str):
     return MODELES_PROMPTS_DETAILLES.get(type_uml, MODELE_PROMPT_DETAILLE)
 
 
+def methode_pour_le_niveau(methode: str, niveau: str) -> str:
+    """En L1, UML n'est pas accessible : la méthode retombe sur Merise."""
+    if niveau == "L1" and methode == "uml":
+        return "merise"
+    return methode
+
+
 def nouvelle_session(methode: str, niveau: str, type_uml: str = "classes"):
+    methode = methode_pour_le_niveau(methode, niveau)
     session = agent.nouvelle_session(methode, niveau, type_uml)
     bienvenue = (
         "Bonjour, je suis Mentor. Je t'aide à concevoir en UML ou en Merise, "
@@ -237,7 +253,8 @@ def nouvelle_session(methode: str, niveau: str, type_uml: str = "classes"):
 
 def envoyer_chat(message, chat, session, methode, niveau, type_uml: str = "classes"):
     if session is None:
-        session = agent.nouvelle_session(methode, niveau, type_uml)
+        session = agent.nouvelle_session(
+            methode_pour_le_niveau(methode, niveau), niveau, type_uml)
     message = (message or "").strip()
     if not message:
         return _sorties(session, chat)
@@ -267,7 +284,8 @@ def envoyer_chat_et_afficher(message, chat, session, methode, niveau,
 def valider_modele_ui(json_text, chat, session, methode, niveau,
                       type_uml: str = "classes"):
     if session is None:
-        session = agent.nouvelle_session(methode, niveau, type_uml)
+        session = agent.nouvelle_session(
+            methode_pour_le_niveau(methode, niveau), niveau, type_uml)
     session.pop("_module_b_md", None)
     session.pop("_module_b_sql", None)
     reponse = agent.valider_modele(session, json_text)
@@ -304,12 +322,28 @@ def valider_et_afficher_mentor(json_text, chat, session, methode, niveau,
             gr.update(selected="mentor"))
 
 
+def changer_niveau(methode, niveau, type_uml):
+    """Change de niveau, relance la session et masque UML si l'on passe en L1."""
+    methode = methode_pour_le_niveau(methode, niveau)
+    sortie = nouvelle_session(methode, niveau, type_uml)
+    choix = CHOIX_METHODES_L1 if niveau == "L1" else CHOIX_METHODES
+    return (*sortie,
+            gr.update(choices=choix, value=methode),
+            gr.update(interactive=(niveau != "L1")),
+            gr.update(value=description_pour(methode, type_uml)))
+
+
 def lancer_audit(description, methode, niveau, session, chat,
                  type_uml: str = "classes"):
     """Générateur : lance l'audit dans un fil et affiche le journal au fur et à mesure."""
     if not (description or "").strip():
         chat = list(chat or []) + [{"role": "assistant", "content":
             "Écris d'abord une description (ou choisis un exemple), puis relance l'audit."}]
+        yield _sorties(session, chat)
+        return
+
+    if methode == "uml" and niveau == "L1":
+        chat = list(chat or []) + [{"role": "assistant", "content": MESSAGE_UML_L1}]
         yield _sorties(session, chat)
         return
 
@@ -385,7 +419,7 @@ def creer_interface():
 
         with gr.Row():
             methode = gr.Radio(
-                choices=[("UML", "uml"), ("Merise — MCD", "merise")],
+                choices=CHOIX_METHODES,
                 value="uml", label="Méthode",
             )
             type_uml = gr.Dropdown(
@@ -405,6 +439,10 @@ def creer_interface():
                               label="Niveau de l'étudiant")
             bouton_nouvelle = gr.Button("Nouvelle session", variant="secondary")
 
+        gr.Markdown(
+            "**Accès par niveau :** UML est enseigné en L2 et L3. En L1, le choix "
+            "de la méthode est limité à Merise — MCD (le sélecteur UML est désactivé)."
+        )
         statut = gr.Markdown("**Modèle d'IA :** —")
         gr.Markdown(_alerte_cle())
 
@@ -496,7 +534,8 @@ def creer_interface():
 
         # Changer de méthode relance une nouvelle session (cahier §10).
         methode.change(nouvelle_session, inputs=[methode, niveau, type_uml], outputs=sorties)
-        niveau.change(nouvelle_session, inputs=[methode, niveau, type_uml], outputs=sorties)
+        niveau.change(changer_niveau, inputs=[methode, niveau, type_uml],
+                      outputs=sorties + [methode, type_uml, description])
 
         # Changer de type de diagramme UML relance une session et adapte le prompt.
         type_uml.change(nouvelle_session, inputs=[methode, niveau, type_uml], outputs=sorties)

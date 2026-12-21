@@ -37,7 +37,8 @@ UML est un langage de modélisation ; Merise est une méthode de conception, ens
 
 - **Deux méthodes** : UML (neuf types : classes, cas d'utilisation, séquence,
   états-transitions, activité, objets, communication, composants, déploiement)
-  ou Merise (MCD), au choix.
+  ou Merise (MCD), au choix. **UML est réservé aux L2 et L3** ; en L1,
+  l'interface ne propose que Merise — MCD.
 - **Mode autonome** : un seul prompt détaillé → extraction, vérification,
   diagramme, recherche dans le cours, rapport complet, sans aucune question.
   Le **journal des actions** s'affiche au fur et à mesure.
@@ -115,10 +116,12 @@ Le nom du modèle qui a répondu est affiché dans l'interface.
 
 ## Utilisation
 
-1. Choisis **Méthode** (UML ou Merise), **Type de diagramme UML** (visible
-   uniquement pour UML : classes, cas d'utilisation, séquence, états-transitions,
-   activité) et **Niveau** (L1, L2, L3). Changer l'un des trois relance une
-   nouvelle session.
+1. Choisis **Méthode** (UML ou Merise), **Type de diagramme UML** (utilisé
+   seulement pour UML : classes, cas d'utilisation, séquence, états-transitions,
+   activité, objets, communication, composants, déploiement) et **Niveau**
+   (L1, L2, L3). Changer l'un des trois relance une nouvelle session.
+   **En L1, UML est masqué et la session bascule sur Merise — MCD** : UML
+   s'apprend en L2 et L3.
 2. **Mode autonome** : colle un prompt détaillé (le modèle est prérempli) et
    clique sur **Lancer l'audit**. Le journal se remplit, puis le rapport arrive.
 3. **Mode mentor** : décris ton sujet dans le chat. L'agent pose 3 à 5
@@ -188,6 +191,7 @@ NEXORA/
   tests_diagrammes_avances.py  tests OBJ, COM, CMP, DEP
   tests_data/modeles_tests.json   modèles faux + corrects
   tests_agent.py      tests de l'orchestration (modèle simulé)
+  tests_acces_niveaux.py  restriction L1 (UML interdit, bascule Merise)
   tests_llm.py        tests de la bascule de fournisseurs
   pytest.ini          découvre tests_*.py
   demarrage.ipynb     notebook Colab du kit (plan B)
@@ -206,7 +210,7 @@ NEXORA/
 python -m pytest -q
 ```
 
-**197 tests passent**, sans clé d'API et sans réseau :
+**203 tests passent**, sans clé d'API et sans réseau :
 
 - `tests_rules.py` (70) : règles U1–U11, M1–M9, le format des constats, les
   multiplicités/cardinalités, `hints.json`, Mermaid, `proposer_tables` ;
@@ -215,6 +219,8 @@ python -m pytest -q
   DEP1–DEP7, normalisation et rendu Mermaid des quatre diagrammes avancés ;
 - `tests_agent.py` (27) : boucle d'états, audit autonome, rapport, compréhension,
   mémoire de session, extraction avec un modèle simulé ;
+- `tests_acces_niveaux.py` (6) : en L1, UML est refusé et l'interface basculte
+  sur Merise — MCD ; en L2/L3, UML est autorisé ;
 - `tests_llm.py` (10) : ordre des fournisseurs, `FOURNISSEUR`, bascule, erreurs.
 
 Les modèles de test sont dans `tests_data/modeles_tests.json` (un modèle

@@ -69,6 +69,14 @@ def _normaliser_niveau(niveau) -> str:
     raise ValueError("Le niveau doit valoir « L1 », « L2 » ou « L3 ».")
 
 
+def verifier_acces_niveau(methode: str, niveau_etudiant: str) -> None:
+    """Les cours de UML commencent en L2 : un étudiant de L1 n'y a pas accès."""
+    if methode == "uml" and niveau_etudiant == "L1":
+        raise ValueError(
+            "UML est enseigné en L2 et L3 : en L1, choisis la méthode Merise (MCD)."
+        )
+
+
 def _modele_vide(methode: str, type_diagramme: str = "classes") -> dict:
     """Un modèle vide, au bon format, pour une session qui n'a pas encore de modèle."""
     if methode == "uml":
@@ -212,6 +220,7 @@ def nouvelle_session(methode: str = "uml", niveau_etudiant: str = "L2",
     """
     methode = _normaliser_methode(methode)
     niveau_etudiant = _normaliser_niveau(niveau_etudiant)
+    verifier_acces_niveau(methode, niveau_etudiant)
     if methode == "uml":
         type_diagramme = outils._normaliser_type_uml(type_diagramme)
         types_connus = {"classes", "cas_utilisation", "sequence", "etats", "activite",
@@ -561,6 +570,7 @@ def audit_automatique(description: str, methode: str, niveau: str = "L2",
     """
     methode = _normaliser_methode(methode)
     niveau_etudiant = _normaliser_niveau(niveau)
+    verifier_acces_niveau(methode, niveau_etudiant)
     type_uml = outils._normaliser_type_uml(type_diagramme) if methode == "uml" else "classes"
 
     journal: list[str] = []

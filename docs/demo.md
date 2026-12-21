@@ -2,7 +2,7 @@
 
 ## Checklist avant de passer
 
-- [ ] `python -m pytest -q` → 197 tests passent.
+- [ ] `python -m pytest -q` → 203 tests passent.
 - [ ] `python app.py` démarre et la page s'ouvre.
 - [ ] Clé Groq dans `.env` (ou Ollama prêt, testé sur ce portable).
 - [ ] Les quatorze prompts de `exemples/` et le type UML associé sont prêts.
@@ -94,12 +94,15 @@ détaillé** (le modèle de prompt de l'interface est prérempli).
   rapport) et affiche son journal ; il utilise des outils Python (règles) et
   décide. Le chat du mode mentor est l'autre façon de l'utiliser.
 - **« Qu'est-ce qui garantit que l'IA ne se trompe pas ? »** — Elle ne décide
-  pas : `rules.py` est du Python testé (197 tests). L'IA extrait et reformule.
+  pas : `rules.py` est du Python testé (203 tests). L'IA extrait et reformule.
 - **« Et si l'extraction se trompe ? »** — Le JSON est validé, on redemande
   deux fois avec l'erreur, on peut coller/modifier le JSON à la main et le
   modèle extrait est affiché.
 - **« Montrez-nous une erreur. »** — `id_client` dans `Commande` → U9 (UML)
   ou M7 (MCD) : c'est une clé étrangère déguisée.
+- **« Et un étudiant de L1 ? »** — UML s'apprend en L2 et L3 : en L1,
+  l'interface ne propose que Merise — MCD ; choisir L1 force la méthode
+  Merise et désactive le sélecteur de type UML.
 - **« Combien de règles ? »** — 72 codes : 11 pour le diagramme de classes
   (dont U10 optionnelle), 6 cas d'utilisation, 8 séquence, 6 états-transitions,
   7 activité et 9 Merise ; chacun a 4 niveaux d'indice et ses tests.

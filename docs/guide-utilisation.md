@@ -46,7 +46,9 @@ En haut :
   déploiement. Changer de méthode, de type ou de niveau
   relance une nouvelle session ; le prompt détaillé est adapté au type choisi.
 - **Niveau de l'étudiant** : L1, L2 ou L3. Il change la façon dont l'agent
-  parle (plus d'analogies pour un L1).
+  parle (plus d'analogies pour un L1). **En L1, UML est interdit** : le choix
+  de la méthode est limité à Merise — MCD et le sélecteur de type UML est
+  désactivé, car UML est enseigné en L2 et L3.
 - **Modèle d'IA** : le nom du modèle qui a répondu au dernier appel.
 
 Six onglets :
