@@ -2,6 +2,7 @@
 
 | Document | Ce qu'il contient |
 |---|---|
+| [NEXORA_documentation_equipe.docx](NEXORA_documentation_equipe.docx) | **documentation Word complète pour l’équipe** : parcours, architecture, règles, corrections, soutenance |
 | [../README.md](../README.md) | présentation, installation, lancement, structure, équipe |
 | [conception.md](conception.md) | cas d'utilisation, architecture, séquence, états, flux autonome |
 | [architecture.md](architecture.md) | détail des modules, contrats, gestion des pannes |

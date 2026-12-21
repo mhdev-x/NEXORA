@@ -260,14 +260,14 @@ python app.py
 Équipe de 4 : un L3, deux L2 (dont toi), un L1. Chacun explique sa partie
 devant le jury. Répartition de travail (cahier §16) :
 
-| Membre | Partie principale | Fichiers |
-|---|---|---|
-| L2 | règles UML, tests des règles UML | `rules.py` (U), `tests_rules.py`, `tests_data/` |
-| L2 | indices, diagrammes, exemples | `hints.json`, `outils.py` (dessiner), `exemples/` |
-| L3 | modèle, extraction, mode autonome, bascule | `llm.py`, `agent.py`, `prompts.py` |
-| L1 | Merise, interface, README, cours | `rules.py` (M), `app.py`, `documents/`, `README.md` |
+| Membre | Niveau | Partie principale | Fichiers |
+|---|---|---|---|
+| Mohamed BATHILY | L2 | règles UML, tests des règles UML | `rules.py` (U), `tests_rules.py`, `tests_data/` |
+| El Hadji Mamadou KANE | L2 | indices, diagrammes, exemples | `hints.json`, `outils.py` (dessiner), `exemples/` |
+| Mohamed Dièye TINE | L3 | modèle, extraction, mode autonome, bascule | `llm.py`, `agent.py`, `prompts.py` |
+| Ndeye Arame Seck | L1 | Merise, interface, README, cours | `rules.py` (M), `app.py`, `documents/`, `README.md` |
 
-À compléter : nom de l'équipe, capitaine, noms des membres.
+La répartition par niveau suit le tableau de travail ; la [documentation d'équipe (Word)](docs/NEXORA_documentation_equipe.docx) détaille le tout.
 
 ## Documentation
 
@@ -280,6 +280,7 @@ devant le jury. Répartition de travail (cahier §16) :
 - [Corrections apportées à la première ébauche](docs/corrections.md)
 - [Vérification avec les cours](docs/cours-verifies.md)
 - [Les autres diagrammes UML](docs/autres-diagrammes.md)
+- [Documentation d’équipe (Word)](docs/NEXORA_documentation_equipe.docx)
 
 ## Limites connues et suite
 
