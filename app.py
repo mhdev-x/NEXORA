@@ -424,9 +424,9 @@ def creer_interface():
             )
             type_uml = gr.Dropdown(
                 choices=[("Diagramme de classes", "classes"),
-                         ("Cas d'utilisation", "cas_utilisation"),
+                         ("Diagramme de cas d'utilisation", "cas_utilisation"),
                          ("Diagramme de séquence", "sequence"),
-                         ("États-transitions", "etats"),
+                         ("Diagramme d'états-transitions", "etats"),
                          ("Diagramme d'activité", "activite"),
                          ("Diagramme d'objets", "objets"),
                          ("Diagramme de communication", "communication"),
@@ -452,7 +452,8 @@ def creer_interface():
                     "Colle le **prompt détaillé** ci-dessous (ou ta propre description), "
                     "puis clique sur **Lancer l'audit**. L'agent travaille seul : "
                     "il extrait le modèle, vérifie, dessine, cherche dans le cours et "
-                    "rédige le rapport. Le journal se remplit au fur et à mesure."
+                    "rédige le rapport. Le journal se remplit au fur et à mesure. "
+                    "Le diagramme s'affiche ensuite dans l'onglet **Diagramme**."
                 )
                 description = gr.Textbox(
                     value=MODELE_PROMPT_DETAILLE,
