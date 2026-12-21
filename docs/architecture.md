@@ -139,10 +139,12 @@ contrat : `_sujet`, `_questions_posees`, `_comprehension`, et dans l'interface
 - `verifier_modele` : normalise puis appelle les règles selon `methode` et
   `type_diagramme`.
 - `donner_indice` : lit `hints.json`, `niveau_1` à `niveau_4`.
-- `dessiner_diagramme` : Mermaid `classDiagram` pour les classes, `flowchart`
-  pour Merise et pour les cas d’utilisation/activité, `sequenceDiagram` pour
-  la séquence, `stateDiagram-v2` pour les états ; les noms sont nettoyés pour
-  Mermaid, les guillemets échappés.
+- `dessiner_diagramme` : Mermaid `classDiagram` pour les classes, `usecase`
+  pour les cas d’utilisation (acteurs en stick figures, Mermaid 13),
+  `flowchart` pour Merise, l’activité, les objets, la communication, les
+  composants et le déploiement ; `sequenceDiagram` pour la séquence,
+  `stateDiagram-v2` pour les états ; les noms sont nettoyés pour Mermaid,
+  les guillemets échappés.
 - `diagramme_textuel` : plan B (liste des classes/entités et des associations).
 - `proposer_tables` : Module B. Réservé au diagramme de classes et au MCD ;
   pour les diagrammes comportementaux, il renvoie une liste vide et une remarque.

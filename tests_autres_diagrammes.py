@@ -134,12 +134,24 @@ def test_type_diagramme_est_conserve_et_audit_sans_ia(type_):
 @pytest.mark.parametrize("type_", list(CORRECTS))
 def test_mermaid_utilise_la_syntaxe_du_type(type_):
     debut_attendu = {
-        "cas_utilisation": "flowchart",
+        "cas_utilisation": "usecase",
         "sequence": "sequenceDiagram",
         "etats": "stateDiagram-v2",
         "activite": "flowchart",
     }[type_]
     assert outils.dessiner_diagramme(CORRECTS[type_]).startswith(debut_attendu)
+
+
+def test_le_diagramme_de_cas_utilisation_dessine_des_stick_figures():
+    """Le cours utilise des stick figures : le type Mermaid `usecase` les fournit."""
+    code = outils.dessiner_diagramme(CAS_UTILISATION)
+    assert code.startswith("usecase\n")
+    assert 'actor A0("Client")' in code
+    assert 'systemBoundary SYS[' in code
+
+    import app
+    iframe = app._iframe_mermaid(code)
+    assert "mermaid@13/dist/mermaid.min.js" in iframe
 
 
 @pytest.mark.parametrize("type_", list(CORRECTS))

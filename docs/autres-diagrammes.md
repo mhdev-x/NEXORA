@@ -77,9 +77,11 @@ et ajoute aussi ses hypothèses.
   - `inclusion` : de la source (cas de base) vers la cible (cas inclus) ;
   - `extension` : de la source (cas qui étend) vers la cible (cas étendu) ;
   - `generalisation` : entre deux acteurs ou entre deux cas.
-- Le rendu Mermaid est un `flowchart LR` : acteurs en forme de stade, cas
-  d'utilisation dans un sous-graphe « système », associations en trait,
-  relations en pointillés étiquetés « include » / « extend ».
+- Le rendu utilise le type Mermaid natif `usecase` (Mermaid 13) : les
+  **acteurs y sont dessinés en stick figures**, les cas d'utilisation en
+  ellipses dans une frontière « système », les associations en traits et les
+  relations en pointillés étiquetés « include » / « extend ». Une
+  généralisation est une flèche à triangle creux.
 
 | Code | Ce qui est signalé | Gravité |
 |---|---|---|

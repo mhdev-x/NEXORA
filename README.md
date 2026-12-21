@@ -214,11 +214,11 @@ NEXORA/
 python -m pytest -q
 ```
 
-**208 tests passent**, sans clé d'API et sans réseau :
+**209 tests passent**, sans clé d'API et sans réseau :
 
 - `tests_rules.py` (70) : règles U1–U11, M1–M9, le format des constats, les
   multiplicités/cardinalités, `hints.json`, Mermaid, `proposer_tables` ;
-- `tests_autres_diagrammes.py` (51) : UC1–UC6, SQ1–SQ8, ET1–ET6, AC1–AC7, hypothèses ;
+- `tests_autres_diagrammes.py` (52) : UC1–UC6, SQ1–SQ8, ET1–ET6, AC1–AC7, hypothèses ;
 - `tests_diagrammes_avances.py` (42) : OBJ1–OBJ5, COM1–COM7, CMP1–CMP6,
   DEP1–DEP7, normalisation et rendu Mermaid des quatre diagrammes avancés ;
 - `tests_agent.py` (28) : boucle d'états, audit autonome, rapport, compréhension,

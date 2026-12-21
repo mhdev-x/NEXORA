@@ -85,7 +85,7 @@ def _iframe_mermaid(code: str) -> str:
     """Un iframe srcdoc qui charge Mermaid.js et affiche le code fourni."""
     document = (
         "<!doctype html><html><head><meta charset='utf-8'>"
-        "<script src='https://cdn.jsdelivr.net/npm/mermaid@11/dist/mermaid.min.js'></script>"
+        "<script src='https://cdn.jsdelivr.net/npm/mermaid@13/dist/mermaid.min.js'></script>"
         "<style>body{margin:0;padding:10px;font-family:system-ui,sans-serif;background:#fff}"
         "</style></head><body><pre class='mermaid'>"
         + html.escape(code)

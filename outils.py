@@ -946,45 +946,48 @@ def _indice_entite(entites, nom):
 # ---------------------------------------------------------------------------
 
 def _diagramme_cas_utilisation(modele: dict) -> str:
-    """Diagramme de cas d'utilisation en flowchart (Mermaid n'a pas de type dédié)."""
-    lignes = ["flowchart LR"]
+    """Diagramme de cas d'utilisation natif Mermaid (acteurs en stick figures)."""
+    lignes = ["usecase", "    direction LR"]
     acteurs = modele.get("acteurs", [])
     cas = modele.get("cas_utilisation", [])
     ids_acteurs = {}
+    ids_cas = {}
+
     for i, acteur in enumerate(acteurs):
         nom = _texte(acteur.get("nom")) or f"Acteur {i + 1}"
         ids_acteurs.setdefault(_cle_meme_key(nom), f"A{i}")
-        lignes.append(f'    A{i}(["{_texte_mermaid(nom)}"])')
-    ids_cas = {}
+        lignes.append(f'    actor A{i}("{_texte_mermaid(nom)}")')
+
     systeme = _texte(modele.get("systeme"))
     if systeme:
-        lignes.append(f'    subgraph SYS["{_texte_mermaid(systeme)}"]')
+        lignes.append(f'    systemBoundary SYS["{_texte_mermaid(systeme)}"]')
     for i, u in enumerate(cas):
         nom = _texte(u.get("nom")) or f"Cas {i + 1}"
         ids_cas.setdefault(_cle_meme_key(nom), f"U{i}")
-        lignes.append(f'    {"    " if systeme else ""}U{i}(["{_texte_mermaid(nom)}"])')
+        lignes.append(f'    {"    " if systeme else ""}U{i}("{_texte_mermaid(nom)}")')
     if systeme:
         lignes.append("    end")
+
     for association in modele.get("associations", []):
         a = ids_acteurs.get(_cle_meme_key(association.get("acteur")))
         u = ids_cas.get(_cle_meme_key(association.get("cas")))
         if a and u:
-            lignes.append(f"    {a} --- {u}")
-    libelles = {"inclusion": "«include»", "extension": "«extend»", "generalisation": "généralise"}
+            lignes.append(f"    {a} -- {u}")
+
     for relation in modele.get("relations", []):
         type_ = _texte(relation.get("type")).lower()
-        source = _texte(relation.get("source"))
-        cible = _texte(relation.get("cible"))
-        a = ids_acteurs.get(_cle_meme_key(source)) or ids_cas.get(_cle_meme_key(source))
-        b = ids_acteurs.get(_cle_meme_key(cible)) or ids_cas.get(_cle_meme_key(cible))
-        if not (a and b):
-            continue
-        if type_ == "inclusion":
-            lignes.append(f'    {a} -.->|"{libelles[type_]}"| {b}')
-        elif type_ == "extension":
-            lignes.append(f'    {a} -.->|"{libelles[type_]}"| {b}')
+        source = _cle_meme_key(relation.get("source"))
+        cible = _cle_meme_key(relation.get("cible"))
+        if type_ in {"inclusion", "extension"}:
+            a, b = ids_cas.get(source), ids_cas.get(cible)
+            if a and b:
+                mot = "include" if type_ == "inclusion" else "extend"
+                lignes.append(f"    {a} ..> : {mot} {b}")
         elif type_ == "generalisation":
-            lignes.append(f'    {a} -->|"{libelles[type_]}"| {b}')
+            a = ids_acteurs.get(source) or ids_cas.get(source)
+            b = ids_acteurs.get(cible) or ids_cas.get(cible)
+            if a and b:
+                lignes.append(f"    {a} --|> {b}")
     return "\n".join(lignes)
 
 
