@@ -229,6 +229,20 @@ def test_m5_ne_declenche_pas_sur_le_modele_correct():
     assert "M5" not in codes(verifier(DONNEES["merise"]["correct"]))
 
 
+def test_m5_ne_signale_pas_un_prix_unitaire_ou_une_date_de_l_entite():
+    """Faux positifs corrigés : un prix unitaire de Produit n'est pas une propriété d'association."""
+    modele = copy.deepcopy(DONNEES["merise"]["correct"])
+    livre = next(e for e in modele["entites"] if e["nom"] == "Livre")
+    livre["attributs"].append({"nom": "prixUnitaire"})
+    assert "M5" not in codes(verifier(modele))
+
+
+def test_m5_signale_toujours_date_emprunt_dans_livre():
+    faux = next(f for f in DONNEES["merise"]["faux"]
+                if f["nom"] == "merise_propriete_mal_placee")
+    assert "M5" in codes(verifier(faux["modele"]))
+
+
 # ---------------------------------------------------------------------------
 # hints.json : format imposé, 4 niveaux pour chaque règle
 # ---------------------------------------------------------------------------
@@ -303,3 +317,34 @@ def test_proposer_tables_uml():
     resultat = outils.proposer_tables(DONNEES["uml"]["correct"])
     assert resultat["methode"] == "uml"
     assert any(t["nom"] == "Client" for t in resultat["tables"])
+
+
+def test_proposer_tables_uml_traduit_les_associations():
+    resultat = outils.proposer_tables(DONNEES["uml"]["correct"])
+    tables = {t["nom"]: t for t in resultat["tables"]}
+    # 1 à plusieurs : la clé migre du côté « plusieurs ».
+    assert "id_client" in tables["Commande"]["colonnes"]
+    assert "id_commande" in tables["LigneCommande"]["colonnes"]
+    assert "id_produit" in tables["LigneCommande"]["colonnes"]
+    # Héritage : clé du parent dans la table enfant.
+    assert "id_personne" in tables["Client"]["colonnes"]
+    # Classe d'association : table avec clé composée des clés des classes.
+    assert "Inscription" in tables
+    assert set(tables["Inscription"]["cles"]) == {"id_etudiant", "id_cours"}
+    assert "dateInscription" in tables["Inscription"]["colonnes"]
+
+
+def test_proposer_tables_merise_jonction_et_sql():
+    resultat = outils.proposer_tables(DONNEES["merise"]["correct"])
+    tables = {t["nom"]: t for t in resultat["tables"]}
+    assert set(tables["Emprunter"]["cles"]) == {"id_adherent", "id_livre"}
+    assert "date_emprunt" in tables["Emprunter"]["colonnes"]
+    assert "CREATE TABLE Emprunter" in resultat["sql"]
+    assert "FOREIGN KEY (id_adherent) REFERENCES Adherent (id_adherent)" in resultat["sql"]
+
+
+def test_proposer_tables_sql_types():
+    resultat = outils.proposer_tables(DONNEES["uml"]["correct"])
+    assert "id_client INTEGER" in resultat["sql"]          # clé étrangère -> INTEGER
+    assert "dateCommande TEXT" in resultat["sql"]
+    assert "PRIMARY KEY (id_etudiant, id_cours)" in resultat["sql"]

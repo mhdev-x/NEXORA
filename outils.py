@@ -647,8 +647,11 @@ def proposer_tables(modele: dict) -> dict:
     """
     propre = normaliser_modele(modele)
     if propre["methode"] == "merise":
-        return _tables_merise(propre)
-    return _tables_uml(propre)
+        resultat = _tables_merise(propre)
+    else:
+        resultat = _tables_uml(propre)
+    resultat["sql"] = generer_sql(resultat)
+    return resultat
 
 
 def _tables_merise(modele: dict) -> dict:
@@ -750,39 +753,261 @@ def _uniques(valeurs):
     return sortie
 
 
+def _est_plusieurs_uml(multiplicite) -> bool:
+    """Heuristique : une multiplicité autorise-t-elle « plusieurs » (max > 1) ?"""
+    m = _texte(multiplicite).replace(" ", "")
+    if not m:
+        return False
+    if "*" in m:
+        return True
+    if ".." in m:
+        droite = m.split("..", 1)[1]
+        if droite.isdigit():
+            return int(droite) > 1
+        return droite in {"n", "m"}
+    if m.isdigit():
+        return int(m) > 1
+    return m in {"n", "n..m"}
+
+
+def _colonnes_fk_uniques(table: dict, cles_source: list[str], role: str = "") -> list[str]:
+    """Fabrique des noms de colonnes FK uniques dans la table destination."""
+    deja = set(table.get("cles", [])) | set(table.get("colonnes", []))
+    colonnes = []
+    for pk in cles_source:
+        nom = pk
+        if nom in deja:
+            suffixe = re.sub(r"[^A-Za-z0-9_]", "_", _sans_accents(_texte(role)).strip()) or "2"
+            nom = f"{pk}_{suffixe}"
+            numero = 2
+            while nom in deja:
+                nom = f"{pk}_{suffixe}{numero}"
+                numero += 1
+        deja.add(nom)
+        colonnes.append(nom)
+    return colonnes
+
+
+def _ajouter_cle_etrangere(destination: dict, source: dict, role: str = "") -> list[str]:
+    """Ajoute une clé étrangère (dans « colonnes ») vers la table source."""
+    colonnes = _colonnes_fk_uniques(destination, source.get("cles", []), role)
+    destination.setdefault("colonnes", []).extend(colonnes)
+    destination.setdefault("cles_etrangeres", []).append({
+        "colonnes": colonnes,
+        "table": source.get("nom", ""),
+        "colonnes_table": list(source.get("cles", [])),
+    })
+    return colonnes
+
+
+def _ajouter_colonnes(table: dict, noms) -> None:
+    deja = set(table.get("cles", [])) | set(table.get("colonnes", []))
+    for nom in noms:
+        nom = _texte(nom)
+        if nom and nom not in deja:
+            table.setdefault("colonnes", []).append(nom)
+            deja.add(nom)
+
+
+def _table_jonction(nom: str, participants: list[dict], attributs: list[str],
+                    origine: str = "association") -> dict:
+    """Table de jonction : clé primaire composée des clés des participants."""
+    table = {"nom": nom, "cles": [], "colonnes": [], "cles_etrangeres": [],
+             "origine": origine}
+    for participant in participants:
+        source = participant["table"]
+        role = participant.get("role", "")
+        colonnes = _colonnes_fk_uniques(table, source.get("cles", []), role)
+        table["cles"].extend(colonnes)          # la clé du lien est aussi sa clé primaire
+        table["cles_etrangeres"].append({
+            "colonnes": colonnes,
+            "table": source.get("nom", ""),
+            "colonnes_table": list(source.get("cles", [])),
+        })
+    _ajouter_colonnes(table, attributs)
+    return table
+
+
 def _tables_uml(modele: dict) -> dict:
+    """Passage du diagramme de classes aux tables relationnelles (Module B)."""
     tables = []
     classes = modele["classes"]
-    ids = {}
+    par_classe = {}
+    table_classe = {}
+    remarques = []
 
+    # 1. Une classe -> une table, avec sa clé primaire (heuristique : attribut qui
+    #    commence ou finit par « id »). Sinon on propose une clé technique.
     for classe in classes:
-        nom = classe.get("nom") or "Classe"
+        nom = _texte(classe.get("nom")) or "Classe"
         attributs = [a["nom"] for a in classe.get("attributs", []) if a.get("nom")]
-        # Identifiant heuristique : le premier attribut qui commence ou finit par « id ».
         identifiant = next((a for a in attributs
                             if _cle_meme_key(a).startswith("id")
                             or _cle_meme_key(a).endswith("id")), None)
-        cles = [identifiant] if identifiant else []
-        colonnes = [a for a in attributs if a != identifiant]
-        ids[_cle_meme_key(nom)] = (cles or [f"id_{_nom_table(nom).lower()}"])
-        tables.append({"nom": _nom_table(nom), "cles": cles, "colonnes": colonnes,
-                       "cles_etrangeres": [], "origine": "classe"})
+        if identifiant is None:
+            identifiant = "id_" + _nom_table(nom).lower()
+            if identifiant in attributs:
+                identifiant = "cle_" + _nom_table(nom).lower()
+            remarques.append(
+                f"Classe « {nom} » sans identifiant : clé primaire « {identifiant} » proposée "
+                "(à vérifier avec l'étudiant)."
+            )
+        table = {"nom": _nom_table(nom), "cles": [identifiant],
+                 "colonnes": [a for a in attributs if a != identifiant],
+                 "cles_etrangeres": [], "origine": "classe"}
+        tables.append(table)
+        par_classe[_cle_meme_key(nom)] = table
+        table_classe[_cle_meme_key(nom)] = table
+        if classe.get("abstraite"):
+            remarques.append(
+                f"La classe abstraite « {nom} » est devenue une table ; "
+                "elle n'est normalement pas instanciée directement."
+            )
 
-    # Héritage : option 1 (table par classe avec clé étrangère vers le parent).
+    # 2. Héritage : choix proposé = une table par classe + clé étrangère vers le parent.
     for classe in classes:
-        parent = classe.get("parent")
-        if parent:
-            for t in tables:
-                if t["nom"].lower() == _nom_table(classe.get("nom")).lower():
-                    cle_parent = ids.get(_cle_meme_key(parent), [])
-                    if cle_parent:
-                        t["cles_etrangeres"].append({
-                            "colonnes": cle_parent, "table": _nom_table(parent),
-                            "colonnes_table": cle_parent,
-                        })
-    return {"methode": "uml", "tables": tables,
-            "remarques": ["Héritage : une table par classe, avec la clé du parent en "
-                          "clé étrangère ; d'autres choix sont possibles."]}
+        parent = _texte(classe.get("parent"))
+        if not parent:
+            continue
+        source = par_classe.get(_cle_meme_key(parent))
+        destination = par_classe.get(_cle_meme_key(classe.get("nom")))
+        if source is not None and destination is not None:
+            _ajouter_cle_etrangere(destination, source, role="parent")
+            remarques.append(
+                f"Héritage « {classe.get('nom')} » -> « {parent} » : une table par classe "
+                "avec la clé du parent en clé étrangère. Autres choix possibles : une seule "
+                "table pour la mère et ses filles, ou clé du parent comme clé primaire partagée."
+            )
+
+    # 3. Associations.
+    for numero, association in enumerate(modele["associations"], start=1):
+        nom_assoc = _texte(association.get("nom")) or f"Association{numero}"
+        extremites = association.get("extremites", [])
+        type_assoc = _texte(association.get("type")).lower()
+        attributs_assoc = [a.get("nom") for a in association.get("attributs", []) if a.get("nom")]
+
+        # Les classes citées par les extrémités existent-elles ?
+        participants = []
+        for extremite in extremites:
+            nom_classe = _texte(extremite.get("classe"))
+            table = par_classe.get(_cle_meme_key(nom_classe))
+            if table is None:
+                break
+            participants.append({"table": table, "multiplicite": extremite.get("multiplicite", ""),
+                                 "role": extremite.get("role", ""), "classe": nom_classe})
+        if len(participants) != len(extremites) or not participants:
+            remarques.append(f"Association « {nom_assoc} » ignorée : une classe citée est inconnue.")
+            continue
+
+        # Une classe d'association donne directement une table (ses attributs + les clés).
+        classe_assoc = association.get("classe_association")
+        if isinstance(classe_assoc, dict) and _texte(classe_assoc.get("nom")):
+            table_ca = _table_jonction(
+                _nom_table(classe_assoc.get("nom")),
+                participants,
+                [a.get("nom") for a in classe_assoc.get("attributs", []) if a.get("nom")],
+                origine="classe_association",
+            )
+            tables.append(table_ca)
+            remarques.append(
+                f"Classe d'association « {classe_assoc.get('nom')} » : table avec clé composée "
+                "des clés des classes reliées."
+            )
+            continue
+
+        if len(participants) >= 3:
+            table_j = _table_jonction(_nom_table(nom_assoc), participants, attributs_assoc)
+            tables.append(table_j)
+            remarques.append(
+                f"Association ternaire (ou plus) « {nom_assoc} » : table de jonction avec "
+                "clé composée."
+            )
+            continue
+
+        if len(participants) != 2:
+            remarques.append(f"Association « {nom_assoc} » ignorée : il faut deux extrémités.")
+            continue
+
+        mults = [p["multiplicite"] for p in participants]
+        if not all(_texte(m) for m in mults):
+            remarques.append(
+                f"Association « {nom_assoc} » ignorée : une multiplicité est vide. "
+                "Il faut d'abord corriger le modèle (règle U4)."
+            )
+            continue
+
+        plusieurs = [_est_plusieurs_uml(m) for m in mults]
+        if all(plusieurs):
+            table_j = _table_jonction(_nom_table(nom_assoc), participants, attributs_assoc)
+            tables.append(table_j)
+            remarques.append(
+                f"Association plusieurs-à-plusieurs « {nom_assoc} » : table de jonction, "
+                "clé primaire composée des clés des deux classes."
+            )
+            continue
+
+        if any(plusieurs):
+            idx_many = 0 if plusieurs[0] else 1
+            idx_one = 1 - idx_many
+            source = participants[idx_one]["table"]
+            destination = participants[idx_many]["table"]
+            _ajouter_cle_etrangere(destination, source, role=nom_assoc)
+            _ajouter_colonnes(destination, attributs_assoc)
+            remarques.append(
+                f"Association « {nom_assoc} » (1 à plusieurs) : clé étrangère ajoutée dans "
+                f"« {destination['nom']} » vers « {source['nom']} »."
+            )
+            continue
+
+        # Un à un (ou multiplicité max 1 des deux côtés) : on choisit la table
+        # dont la multiplicité est 0..1 pour recevoir la clé étrangère ; sinon la seconde.
+        if "0..1" in mults:
+            idx_dest = mults.index("0..1")
+        else:
+            idx_dest = 1
+        idx_source = 1 - idx_dest
+        destination = participants[idx_dest]["table"]
+        source = participants[idx_source]["table"]
+        _ajouter_cle_etrangere(destination, source, role=nom_assoc)
+        _ajouter_colonnes(destination, attributs_assoc)
+        remarques.append(
+            f"Association un-à-un « {nom_assoc} » : clé étrangère choisie dans "
+            f"« {destination['nom']} » vers « {source['nom']} ». L'autre choix est possible."
+        )
+
+    return {"methode": "uml", "tables": tables, "remarques": remarques}
+
+
+def generer_sql(resultat: dict) -> str:
+    """SQL simple (CREATE TABLE) déduit des tables proposées par Module B.
+
+    Types : INTEGER pour clés, TEXT pour le reste. Ce SQL est une aide à
+    vérifier avec l'étudiant, pas une vérité automatique.
+    """
+    blocs = []
+    for table in resultat.get("tables", []):
+        cles = list(table.get("cles", []))
+        colonnes = [c for c in table.get("colonnes", []) if c not in cles]
+        colonnes_fk = {c for fk in table.get("cles_etrangeres", [])
+                       for c in fk.get("colonnes", [])}
+        lignes = []
+        for colonne in cles:
+            lignes.append(f"    {colonne} INTEGER NOT NULL")
+        for colonne in colonnes:
+            type_sql = "INTEGER" if colonne in colonnes_fk else "TEXT"
+            lignes.append(f"    {colonne} {type_sql}")
+        if cles:
+            lignes.append(f"    PRIMARY KEY ({', '.join(cles)})")
+        for fk in table.get("cles_etrangeres", []):
+            if fk.get("colonnes") and fk.get("table"):
+                lignes.append(
+                    "    FOREIGN KEY (" + ", ".join(fk["colonnes"]) + ") REFERENCES "
+                    + fk["table"] + " (" + ", ".join(fk.get("colonnes_table", [])) + ")"
+                )
+        if not lignes:
+            lignes.append("    -- aucune colonne")
+        blocs.append("CREATE TABLE " + table["nom"] + " (\n" + ",\n".join(lignes) + "\n);")
+    return "\n\n".join(blocs)
 
 
 # ---------------------------------------------------------------------------

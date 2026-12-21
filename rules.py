@@ -499,8 +499,53 @@ def _verifier_m4(modele: dict) -> list[dict]:
     return constats
 
 
+def _pattes_toutes_plusieurs(association: dict) -> bool:
+    """Vrai si toutes les pattes de l'association ont un maximum N (0,N ou 1,N)."""
+    pattes = _liste(association.get("pattes"))
+    if len(pattes) < 2:
+        return False
+    for patte in pattes:
+        cardinalite = _texte(patte.get("cardinalite") if isinstance(patte, dict) else "")
+        if not cardinalite.replace(" ", "").upper().endswith("N"):
+            return False
+    return True
+
+
+def _attribut_semble_venir_de_l_association(nom_attribut: str,
+                                             associations) -> bool:
+    """Regroupe les indices heuristiques de M5 (sans crier au loup trop fort).
+
+    Un attribut « date_emprunt » dans Livre, avec une association Emprunter :
+    la racine « emprunt » se retrouve dans le nom de l'association. En revanche
+    un « prixUnitaire » dans Produit ou un « date_commande » dans Commande ne
+    partagent rien avec le nom de leur association : on ne les signale pas.
+    Une quantité dans une association plusieurs-à-plusieurs reste signalée.
+    """
+    n = _cle(nom_attribut)
+    if not n:
+        return False
+    for association in associations:
+        nom_assoc = _cle(association.get("nom"))
+        for mot in _MOTS_ATTRIBUT_ASSOCIATION:
+            if mot not in n:
+                continue
+            reste = n.replace(mot, "", 1)
+            if len(reste) >= 4 and nom_assoc and (
+                    nom_assoc.startswith(reste) or reste.startswith(nom_assoc)):
+                return True
+            if reste == "" and mot == "quantite" and _pattes_toutes_plusieurs(association):
+                return True
+    return False
+
+
 def _verifier_m5(modele: dict) -> list[dict]:
-    """Heuristique : une propriété qui dépend de plusieurs entités irait dans l'association."""
+    """Heuristique : une propriété qui dépend de plusieurs entités irait dans l'association.
+
+    On ne signale que si le nom de l'attribut partage une racine avec
+    l'association concernée (date_emprunt / Emprunter), ou une quantité dans une
+    association plusieurs-à-plusieurs. C'est volontairement prudent : M5 est un
+    avertissement et ne doit pas crier au loup sur un prix unitaire de Produit.
+    """
     constats = []
     entites = [e for e in _liste(modele.get("entites")) if isinstance(e, dict)]
     associations = [a for a in _liste(modele.get("associations")) if isinstance(a, dict)]
@@ -508,21 +553,22 @@ def _verifier_m5(modele: dict) -> list[dict]:
     for entite in entites:
         nom_entite = _texte(entite.get("nom"))
         cle_entite = _cle(nom_entite)
-        participe = False
+        assoc_entite = []
         for association in associations:
             pattes = _liste(association.get("pattes"))
-            if len(pattes) < 2:
-                continue
-            if any(isinstance(p, dict) and _cle(p.get("entite")) == cle_entite for p in pattes):
-                participe = True
-                break
-        if not participe:
+            if len(pattes) >= 2 and any(
+                    isinstance(p, dict) and _cle(p.get("entite")) == cle_entite
+                    for p in pattes):
+                assoc_entite.append(association)
+        if not assoc_entite:
             continue
         for attribut in _liste(entite.get("attributs")):
             if not isinstance(attribut, dict):
                 continue
             nom_attribut = _texte(attribut.get("nom"))
-            if _attribut_association_typique(nom_attribut) and not _est_vrai(attribut.get("identifiant")):
+            if _est_vrai(attribut.get("identifiant")):
+                continue
+            if _attribut_semble_venir_de_l_association(nom_attribut, assoc_entite):
                 constats.append(_constat("M5", _elements(nom_entite, nom_attribut)))
     return constats
 

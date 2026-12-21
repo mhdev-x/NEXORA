@@ -43,9 +43,9 @@ UML est un langage de modélisation ; Merise est une méthode de conception, ens
 - **Modèle JSON modifiable** avant vérification ; diagramme Mermaid avant/après
   correction (plus un plan B textuel).
 - **Règles de vérification** : U1–U10 (UML) et M1–M7 (Merise), en Python pur.
-- **Conception de base de données** : le MCD Merise est vérifié par M1–M7 ; le
-  Module B (`proposer_tables`) donne déjà les tables, clés primaires/étrangères
-  et tables de jonction ; le SQL guidé reste à compléter.
+- **Conception de base de données** : le MCD Merise est vérifié par M1–M7 ;
+  l'onglet **Module B — Tables & SQL** propose les tables, clés primaires/étrangères,
+  tables de jonction et un SQL simple à vérifier avec l'étudiant.
 - **Pannes gérées** : bascule Groq → Gemini → Ollama, JSON invalide redemandé,
   clé absente signalée clairement, question hors sujet ramenée vers le projet.
 - **Valeurs de cours** : les écritures de multiplicités / cardinalités du cours,
@@ -116,6 +116,9 @@ Le nom du modèle qui a répondu est affiché dans l'interface.
    le cadre.
 5. **Bilan** : notions maîtrisées, notions à revoir, nombre d'indices utilisés,
    diagramme final.
+6. **Module B — Tables & SQL** : clique sur « Proposer les tables et le SQL »
+   pour obtenir le passage au relationnel (clés étrangères, tables de jonction)
+   et un `CREATE TABLE` simple à vérifier.
 
 Six prompts prêts à coller (3 sujets × 2 méthodes) sont dans `exemples/`.
 Guide complet : [`docs/guide-utilisation.md`](docs/guide-utilisation.md).
@@ -179,9 +182,9 @@ NEXORA/
 python -m pytest -q
 ```
 
-**98 tests passent**, sans clé d'API et sans réseau :
+**103 tests passent**, sans clé d'API et sans réseau :
 
-- `tests_rules.py` (61) : règles U1–U9, M1–M7, le format des constats, les
+- `tests_rules.py` (66) : règles U1–U9, M1–M7, le format des constats, les
   multiplicités/cardinalités, `hints.json`, Mermaid, `proposer_tables` ;
 - `tests_agent.py` (27) : boucle d'états, audit autonome, rapport, compréhension,
   mémoire de session, extraction avec un modèle simulé ;
@@ -227,16 +230,17 @@ devant le jury. Répartition de travail (cahier §16) :
 
 ## Limites connues et suite
 
-- Les prompts n'ont pas encore été testés avec une vraie clé (aucun appel réel
-  n'a été fait ici) ; les tests remplacent le modèle par une fonction simulée.
+- Les prompts ont été testés avec une vraie clé Groq sur les six exemples de
+  `exemples/` ; d'autres formulations restent à essayer. Les tests automatiques
+  remplacent le modèle par une fonction simulée.
 - Les heuristiques (U6, M5, M6, « nom explicite » de U1) sont à confirmer avec
   le professeur : ce sont des avertissements, pas des erreurs.
 - `documents/` contient des fiches de révision alignées sur le cours ; à
   remplacer par les vrais cours de l'équipe.
-- `proposer_tables` (Module B) est une première version ; le MLD/SQL détaillé
-  reste à vérifier avec l'étudiant.
+- Le Module B propose les tables et un SQL `CREATE TABLE` simple : c'est une aide
+  à vérifier avec l'étudiant (pas de vérification automatique du SQL).
 - Pas encore de recherche sémantique (Chroma) ni de voix (Whisper) : après le MVP.
-- Le dépôt GitHub commun et la page de présentation sont à publier.
+- Le dépôt est sur GitHub ; la page de présentation reste à préparer.
 
 ## Sécurité et vie privée
 

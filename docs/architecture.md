@@ -126,8 +126,10 @@ contrat : `_sujet`, `_questions_posees`, `_comprehension`, et dans l'interface
 - `dessiner_diagramme` : Mermaid `classDiagram` (UML) ou `flowchart` (Merise) ;
   les noms sont nettoyés pour Mermaid, les guillemets échappés.
 - `diagramme_textuel` : plan B (liste des classes/entités et des associations).
-- `proposer_tables` : prototype du Module B (entités → tables, clés étrangères,
-  table de jonction). C'est une aide à vérifier avec l'étudiant.
+- `proposer_tables` : Module B. Traduit le modèle validé en tables (clés
+  primaires, clés étrangères, tables de jonction, classe d'association,
+  héritage) et ajoute un `sql` simple (`CREATE TABLE`, `PRIMARY KEY`,
+  `FOREIGN KEY`) à vérifier avec l'étudiant.
 
 ### `agent.py`
 

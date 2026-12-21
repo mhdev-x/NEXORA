@@ -8,7 +8,7 @@
 | [regles.md](regles.md) | les 17 règles, gravités, heuristiques, exemples |
 | [guide-utilisation.md](guide-utilisation.md) | installation pas à pas, modes, dépannage |
 | [demo.md](demo.md) | plan de démo de 5 minutes, checklist, sujets de secours |
-| [tests.md](tests.md) | les 98 tests, comment en ajouter |
+| [tests.md](tests.md) | les 103 tests, comment en ajouter |
 | [corrections.md](corrections.md) | ce qui a été corrigé depuis la première ébauche |
 | [reference/](reference/) | les documents originaux de l'équipe (cahier v4.0, guide…) |
 

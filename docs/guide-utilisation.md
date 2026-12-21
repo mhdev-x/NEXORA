@@ -55,6 +55,7 @@ Cinq onglets :
 | Modèle JSON | voir et corriger le modèle pivot avant de cliquer sur « Valider le modèle et vérifier » |
 | Diagramme | le diagramme Mermaid, + le plan B textuel |
 | Bilan | notions maîtrisées, notions à revoir, nombre d'indices utilisés |
+| Module B — Tables & SQL | passage au relationnel : tables, clés étrangères, SQL simple à vérifier |
 
 ## 4. Le mode autonome (pour aller vite)
 
@@ -105,6 +106,23 @@ donner la réponse.
 
 Tu peux aussi écrire un modèle JSON entier dans l'onglet **Modèle JSON** et
 cliquer sur **Valider le modèle et vérifier** sans passer par le chat.
+
+### L'onglet Module B — Tables & SQL
+
+Quand un modèle existe dans la session (après un audit ou une validation), ouvre
+l'onglet **Module B — Tables & SQL** et clique sur **Proposer les tables et le
+SQL (Module B)**. L'agent propose :
+
+- une table par classe/entité, avec sa clé primaire ;
+- les clés étrangères (une association 1 à plusieurs, la classe du côté
+  « plusieurs » reçoit la clé de l'autre) ;
+- une table de jonction pour les associations plusieurs-à-plusieurs ;
+- une table pour une classe d'association (clé composée des classes reliées) ;
+- un `CREATE TABLE` simple, avec `PRIMARY KEY` et `FOREIGN KEY`.
+
+Ce sont des **propositions à vérifier** avec l'étudiant, pas une correction
+automatique. Les remarques de l'agent disent notamment quels choix ont été
+faits pour l'héritage ou les associations un-à-un.
 
 ## 6. Si quelque chose ne marche pas
 

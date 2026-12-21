@@ -116,11 +116,54 @@ def _html_diagramme(modele):
     return (_iframe_mermaid(code) + bloc_secours, code)
 
 
+def _markdown_tables(resultat: dict) -> str:
+    """Rend la proposition de tables (Module B) en Markdown lisible."""
+    lignes = ["### Proposition de tables (Module B)", ""]
+    for table in resultat.get("tables", []):
+        cles = ", ".join(table.get("cles") or []) or "aucune"
+        colonnes = ", ".join(table.get("colonnes") or []) or "aucune"
+        lignes.append(f"**{table.get('nom', '?')}** — clé primaire : {cles} ; colonnes : {colonnes}")
+        for fk in table.get("cles_etrangeres", []):
+            lignes.append(
+                "  - clé étrangère " + ", ".join(fk.get("colonnes", []))
+                + " → " + fk.get("table", "?")
+                + " (" + ", ".join(fk.get("colonnes_table", [])) + ")"
+            )
+    lignes.append("")
+    remarques = resultat.get("remarques") or []
+    if remarques:
+        lignes.append("**Remarques (à vérifier avec l'étudiant) :**")
+        lignes.extend(f"- {r}" for r in remarques)
+    lignes.append("")
+    lignes.append("Ce ne sont que des **propositions** : vérifie chaque clé étrangère avec le cours.")
+    return "\n".join(lignes)
+
+
+def proposer_tables_ui(session, chat):
+    """Bouton de l'onglet Module B : propose tables + SQL à partir du modèle courant."""
+    if session is None:
+        return _sorties(session, chat)
+    if not session.get("modele"):
+        session["_module_b_md"] = ("Lance d'abord un audit (ou décris ton modèle en mode mentor) : "
+                                   "il n'y a pas encore de modèle pour le Module B.")
+        session["_module_b_sql"] = ""
+        return _sorties(session, chat)
+    try:
+        resultat = outils.proposer_tables(session["modele"])
+        session["_module_b_md"] = _markdown_tables(resultat)
+        session["_module_b_sql"] = resultat.get("sql", "")
+    except Exception as erreur:
+        session["_module_b_md"] = ("Module B impossible : " + type(erreur).__name__
+                                   + " — " + str(erreur))
+        session["_module_b_sql"] = ""
+    return _sorties(session, chat)
+
+
 def _sorties(session, chat, journal_md=None, rapport_md=None, bilan_md=None):
-    """Le tuple standard des 9 sorties partagées par tous les callbacks."""
+    """Le tuple standard des 11 sorties partagées par tous les callbacks."""
     if session is None:
         return (None, chat or [], "", _html_diagramme(None)[0], "",
-                journal_md or "", rapport_md or "", bilan_md or "", _statut_md())
+                journal_md or "", rapport_md or "", bilan_md or "", _statut_md(), "", "")
 
     diagramme_html, diagramme_code = _html_diagramme(session.get("modele"))
     if journal_md is None:
@@ -139,6 +182,8 @@ def _sorties(session, chat, journal_md=None, rapport_md=None, bilan_md=None):
         rapport_md,
         bilan_md,
         _statut_md(),
+        session.get("_module_b_md", ""),
+        session.get("_module_b_sql", ""),
     )
 
 
@@ -164,6 +209,8 @@ def envoyer_chat(message, chat, session, methode, niveau):
     message = (message or "").strip()
     if not message:
         return _sorties(session, chat)
+    session.pop("_module_b_md", None)
+    session.pop("_module_b_sql", None)
     reponse = agent.envoyer_message(session, message)
     chat = list(chat or [])
     chat.append({"role": "user", "content": message})
@@ -176,6 +223,8 @@ def envoyer_chat(message, chat, session, methode, niveau):
 def valider_modele_ui(json_text, chat, session, methode, niveau):
     if session is None:
         session = agent.nouvelle_session(methode, niveau)
+    session.pop("_module_b_md", None)
+    session.pop("_module_b_sql", None)
     reponse = agent.valider_modele(session, json_text)
     chat = list(chat or [])
     chat.append({"role": "user", "content": "Je valide ce modèle JSON."})
@@ -362,10 +411,23 @@ def creer_interface():
             with gr.Tab("Bilan", id="bilan"):
                 bilan_md = gr.Markdown()
 
+            with gr.Tab("Module B — Tables & SQL", id="module-b"):
+                gr.Markdown(
+                    "Module B (souhaitable) : propose les tables relationnelles et le SQL "
+                    "à partir du modèle courant. Ce sont des **propositions à vérifier** "
+                    "avec l'étudiant, pas une correction automatique."
+                )
+                bouton_moduleb = gr.Button("Proposer les tables et le SQL (Module B)",
+                                           variant="primary")
+                moduleb_md = gr.Markdown()
+                moduleb_sql = gr.Code(value="", language="sql", lines=18,
+                                      label="SQL proposé (à vérifier)", interactive=False)
+
         session_state = gr.State(None)
 
         sorties = [session_state, chatbot, modele_json, diagramme_html,
-                   diagramme_code, journal_md, rapport_md, bilan_md, statut]
+                   diagramme_code, journal_md, rapport_md, bilan_md, statut,
+                   moduleb_md, moduleb_sql]
 
         # Au chargement de la page : une session prête à l'emploi.
         demo.load(nouvelle_session, inputs=[methode, niveau], outputs=sorties)
@@ -403,6 +465,12 @@ def creer_interface():
             passer_en_mentor_et_afficher,
             inputs=[session_state, chatbot],
             outputs=sorties + [onglets_principaux],
+        )
+
+        bouton_moduleb.click(
+            proposer_tables_ui,
+            inputs=[session_state, chatbot],
+            outputs=sorties,
         )
 
     demo.queue()

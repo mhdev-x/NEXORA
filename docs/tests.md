@@ -7,12 +7,12 @@ cd NEXORA
 python -m pytest -q
 ```
 
-Résultat attendu : **98 tests passent** en moins d'une seconde, **sans clé
+Résultat attendu : **103 tests passent** en moins d'une seconde, **sans clé
 d'API et sans réseau**.
 
 | Fichier | Tests | Ce qu'il vérifie |
 |---|---:|---|
-| `tests_rules.py` | 61 | les règles U1–U10 / M1–M7, le format des constats, les multiplicités et cardinalités, `hints.json`, Mermaid, `proposer_tables` |
+| `tests_rules.py` | 66 | les règles U1–U10 / M1–M7, le format des constats, les multiplicités et cardinalités, `hints.json`, Mermaid, Module B (`proposer_tables` + SQL) |
 | `tests_agent.py` | 27 | la boucle d'états, `audit_automatique`, le rapport, la compréhension, la mémoire de session, l'extraction (modèle d'IA simulé) |
 | `tests_llm.py` | 10 | l'ordre Groq → Gemini → Ollama, `FOURNISSEUR`, la bascule, les erreurs |
 
