@@ -26,7 +26,8 @@ app.py (Gradio)  ──►  agent.py (boucle d'états)
   même format de constat.
 - **`hints.json`** : message technique + 4 niveaux d'indice pour chaque code.
 - **`llm.py`** : un seul endroit qui appelle un fournisseur gratuit ; bascule
-  Groq → Gemini → Ollama (ou un seul fournisseur si `FOURNISSEUR` est fixé).
+  Groq → Gemini → OpenRouter → Mistral → DeepSeek → OpenAI → Ollama
+  (ou un seul fournisseur si `FOURNISSEUR` est fixé).
 - **`prompts.py`** : les prompts du cahier (section 9) et les prompts techniques.
 - **`documents/`** : les cours en `.md` pour `chercher_dans_documents`.
 
@@ -60,14 +61,17 @@ appeler_llm(messages: list[dict], json_mode: bool = False) -> tuple[str, str]
 ```
 
 Rend `(texte, nom_du_modèle)`. Ordre d'essai sans `FOURNISSEUR` :
-Groq (si `GROQ_API_KEY`), Gemini (si clé + `MODELE_GEMINI`), puis Ollama.
-Avec `FOURNISSEUR=groq|gemini|ollama`, un seul fournisseur est utilisé.
-Une panne ou un quota fait passer au suivant ; si tout échoue, l'erreur
-contient le détail des essais et un message clair (pas de traceback à l'écran).
+Groq ; Gemini, OpenRouter, Mistral, DeepSeek et OpenAI **si leur clé et leur
+modèle sont renseignés** ; puis Ollama. Avec
+`FOURNISSEUR=groq|gemini|openrouter|mistral|deepseek|openai|ollama`, un seul
+fournisseur est utilisé. Une panne ou un quota fait passer au suivant ; si
+tout échoue, l'erreur contient le détail des essais et un message clair (pas
+de traceback à l'écran).
 
 Les adresses de base sont dans `llm.py` (conformément à la section 11) :
 `api.groq.com/openai/v1`, `generativelanguage.googleapis.com/v1beta/openai/`,
-`localhost:11434/v1`.
+`openrouter.ai/api/v1`, `api.mistral.ai/v1`, `api.deepseek.com/v1`,
+`api.openai.com/v1`, `localhost:11434/v1`.
 
 ### Mode autonome (`agent.py`)
 
@@ -195,7 +199,7 @@ méthode ou de niveau relance une session** (cahier §10).
 | Situation | Comportement |
 |---|---|
 | Pas d'internet | `llm.py` essaie le fournisseur suivant, puis Ollama ; si rien ne répond : message clair |
-| Limite journalière | bascule vers Gemini puis Ollama (ou un seul fournisseur si `FOURNISSEUR` est fixé) |
+| Limite journalière | bascule vers le fournisseur configuré suivant puis Ollama (ou un seul si `FOURNISSEUR` est fixé) |
 | JSON invalide du modèle | 2 nouvelles tentatives (3 essais), puis demande de reformuler |
 | Extraction impossible | `Audit impossible` dans le rapport, journal explicite, aucune exception |
 | Question hors sujet | le prompt système dit de ramener gentiment vers la conception |

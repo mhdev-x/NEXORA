@@ -20,7 +20,10 @@ import llm
 @pytest.fixture(autouse=True)
 def environnement_propre(monkeypatch):
     for nom in ("FOURNISSEUR", "GROQ_API_KEY", "GEMINI_API_KEY", "MODELE",
-                "MODELE_GEMINI", "MODELE_OLLAMA"):
+                "MODELE_GEMINI", "MODELE_OLLAMA", "OPENROUTER_API_KEY",
+                "MODELE_OPENROUTER", "MISTRAL_API_KEY", "MODELE_MISTRAL",
+                "DEEPSEEK_API_KEY", "MODELE_DEEPSEEK", "OPENAI_API_KEY",
+                "MODELE_OPENAI"):
         monkeypatch.delenv(nom, raising=False)
     llm.reinitialiser()
     yield
@@ -170,3 +173,52 @@ def test_json_mode_retente_sans_response_format_apres_validation_json(monkeypatc
     assert len(appels) == 2
     assert "response_format" in appels[0]
     assert "response_format" not in appels[1]
+
+
+def test_les_nouveaux_fournisseurs_sont_optionnels(monkeypatch):
+    monkeypatch.setenv("OPENROUTER_API_KEY", "or")
+    monkeypatch.setenv("MISTRAL_API_KEY", "mi")
+    monkeypatch.setenv("DEEPSEEK_API_KEY", "ds")
+    monkeypatch.setenv("OPENAI_API_KEY", "oa")
+    # Les clés seules ne suffisent pas : il faut aussi un modèle.
+    assert [f["nom"] for f in llm.lister_fournisseurs()] == ["ollama"]
+
+    for suffixe, modele in (("OPENROUTER", "openrouter/auto"),
+                            ("MISTRAL", "mistral-small-latest"),
+                            ("DEEPSEEK", "deepseek-chat"),
+                            ("OPENAI", "gpt-4o-mini")):
+        monkeypatch.setenv("MODELE_" + suffixe, modele)
+    noms = [f["nom"] for f in llm.lister_fournisseurs()]
+    assert noms == ["openrouter", "mistral", "deepseek", "openai", "ollama"]
+    modeles = {f["nom"]: f["modele"] for f in llm.lister_fournisseurs()}
+    assert modeles["deepseek"] == "deepseek-chat"
+
+
+def test_ordre_complet_des_fournisseurs(monkeypatch):
+    for variable in ("GROQ_API_KEY", "GEMINI_API_KEY", "OPENROUTER_API_KEY",
+                     "MISTRAL_API_KEY", "DEEPSEEK_API_KEY", "OPENAI_API_KEY"):
+        monkeypatch.setenv(variable, "cle-test")
+    monkeypatch.setenv("MODELE_GEMINI", "gemini-test")
+    monkeypatch.setenv("MODELE_OPENROUTER", "openrouter/auto")
+    monkeypatch.setenv("MODELE_MISTRAL", "mistral-small-latest")
+    monkeypatch.setenv("MODELE_DEEPSEEK", "deepseek-chat")
+    monkeypatch.setenv("MODELE_OPENAI", "gpt-4o-mini")
+    noms = [f["nom"] for f in llm.lister_fournisseurs()]
+    assert noms == ["groq", "gemini", "openrouter", "mistral", "deepseek",
+                    "openai", "ollama"]
+
+
+@pytest.mark.parametrize("nom,variable_modele", [
+    ("openrouter", "MODELE_OPENROUTER"),
+    ("mistral", "MODELE_MISTRAL"),
+    ("deepseek", "MODELE_DEEPSEEK"),
+    ("openai", "MODELE_OPENAI"),
+])
+def test_fournisseur_force_parmi_les_nouveaux(monkeypatch, nom, variable_modele):
+    monkeypatch.setenv("FOURNISSEUR", nom)
+    monkeypatch.setenv(nom.upper() + "_API_KEY", "cle-test")
+    monkeypatch.setenv(variable_modele, "modele-test")
+    fournisseurs = llm.lister_fournisseurs()
+    assert [f["nom"] for f in fournisseurs] == [nom]
+    assert fournisseurs[0]["modele"] == "modele-test"
+    assert fournisseurs[0]["base_url"].startswith("https://")

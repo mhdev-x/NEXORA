@@ -59,7 +59,7 @@ UML est un langage de modélisation ; Merise est une méthode de conception, ens
 - **Conception de base de données** : le MCD Merise est vérifié par M1–M9 ;
   l'onglet **Module B — Tables & SQL** propose les tables, clés primaires/étrangères,
   tables de jonction et un SQL simple à vérifier avec l'étudiant.
-- **Pannes gérées** : bascule Groq → Gemini → Ollama, JSON invalide redemandé,
+- **Pannes gérées** : bascule auto Groq → Gemini → OpenRouter → Mistral → DeepSeek → OpenAI → Ollama, JSON invalide redemandé,
   clé absente signalée clairement, question hors sujet ramenée vers le projet.
 - **Valeurs de cours** : les écritures de multiplicités / cardinalités du cours,
   la clé étrangère déguisée (`id_client` dans Commande), l'héritage,
@@ -72,7 +72,7 @@ flowchart TD
     E["Étudiant"] --> UI["app.py — interface Gradio"]
     UI --> AG["agent.py — boucle d'états<br/>CLARIFIER → MODELISER → VERIFIER → MENTORER → BILAN"]
     AG --> OUT["outils.py<br/>extraire_modele, verifier_modele, donner_indice,<br/>chercher_dans_documents, dessiner_diagramme"]
-    OUT --> LLM["llm.py — Groq → Gemini → Ollama"]
+    OUT --> LLM["llm.py — fournisseurs LLM avec bascule"]
     OUT --> R["rules.py + regles_autres_uml.py<br/>U1–U11, M1–M9, UC, SQ, ET, AC"]
     OUT --> H["hints.json — 4 niveaux par règle"]
     OUT --> DOC["documents/ — cours .md"]
@@ -109,12 +109,22 @@ MODELE=openai/gpt-oss-20b
 # FOURNISSEUR=ollama
 GEMINI_API_KEY=
 MODELE_GEMINI=
+OPENROUTER_API_KEY=
+MODELE_OPENROUTER=
+MISTRAL_API_KEY=
+MODELE_MISTRAL=
+DEEPSEEK_API_KEY=
+MODELE_DEEPSEEK=
+OPENAI_API_KEY=
+MODELE_OPENAI=
 MODELE_OLLAMA=qwen2.5:3b
 ```
 
-Sans `FOURNISSEUR`, `llm.py` essaie Groq, puis Gemini (si clé et modèle),
-puis Ollama. Avec `FOURNISSEUR=groq|gemini|ollama`, il n'utilise que celui-là.
-Le nom du modèle qui a répondu est affiché dans l'interface.
+Sans `FOURNISSEUR`, `llm.py` essaie Groq ; puis Gemini, OpenRouter, Mistral,
+DeepSeek et OpenAI **si leur clé et leur modèle sont renseignés** ; puis
+Ollama. Avec `FOURNISSEUR=groq|gemini|openrouter|mistral|deepseek|openai|ollama`,
+il n'utilise que celui-là. Le nom du modèle qui a répondu est affiché dans
+l'interface. Détails et exemples dans `.env.exemple`.
 
 ## Utilisation
 
@@ -185,7 +195,7 @@ NEXORA/
   app.py              interface Gradio (garder demo, texte)
   agent.py            boucle d'états, audit_automatique, repondre
   outils.py           les 6 outils du cahier + FONCTIONS
-  llm.py              Groq → Gemini → Ollama, appeler_llm()
+  llm.py              fournisseurs LLM + bascule, appeler_llm()
   rules.py            règles U1–U11, M1–M9 (+ EXIGER_IDENTIFIANT)
   regles_autres_uml.py  règles UC, SQ, ET, AC, OBJ, COM, CMP, DEP
   prompts.py          prompts du cahier (section 9) + schémas par type
@@ -214,7 +224,7 @@ NEXORA/
 python -m pytest -q
 ```
 
-**209 tests passent**, sans clé d'API et sans réseau :
+**215 tests passent**, sans clé d'API et sans réseau :
 
 - `tests_rules.py` (70) : règles U1–U11, M1–M9, le format des constats, les
   multiplicités/cardinalités, `hints.json`, Mermaid, `proposer_tables` ;
@@ -225,7 +235,7 @@ python -m pytest -q
   mémoire de session, extraction avec un modèle simulé ;
 - `tests_acces_niveaux.py` (6) : en L1, UML est refusé et l'interface basculte
   sur Merise — MCD ; en L2/L3, UML est autorisé ;
-- `tests_llm.py` (11) : ordre des fournisseurs, `FOURNISSEUR`, bascule, erreurs, repli JSON.
+- `tests_llm.py` (17) : fournisseurs (Groq, Gemini, OpenRouter, Mistral, DeepSeek, OpenAI, Ollama), `FOURNISSEUR`, bascule, erreurs, repli JSON.
 
 Les modèles de test sont dans `tests_data/modeles_tests.json` (un modèle
 correct par méthode + les trois cas faux imposés par le cahier : U4/U9/U6 et

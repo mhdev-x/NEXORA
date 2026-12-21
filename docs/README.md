@@ -9,7 +9,7 @@
 | [autres-diagrammes.md](autres-diagrammes.md) | cas d'utilisation, séquence, états, activité, objets, communication, composants, déploiement : schémas, règles, Mermaid |
 | [guide-utilisation.md](guide-utilisation.md) | installation pas à pas, modes, dépannage |
 | [demo.md](demo.md) | plan de démo de 5 minutes, checklist, sujets de secours |
-| [tests.md](tests.md) | les 209 tests, comment en ajouter |
+| [tests.md](tests.md) | les 215 tests, comment en ajouter |
 | [corrections.md](corrections.md) | ce qui a été corrigé depuis la première ébauche |
 | [cours-verifies.md](cours-verifies.md) | ce que les cours ont fait changer dans les règles |
 | [reference/](reference/) | les documents originaux de l'équipe (cahier v4.0, guide…) |

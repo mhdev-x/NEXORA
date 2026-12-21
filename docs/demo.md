@@ -2,7 +2,7 @@
 
 ## Checklist avant de passer
 
-- [ ] `python -m pytest -q` → 209 tests passent.
+- [ ] `python -m pytest -q` → 215 tests passent.
 - [ ] `python app.py` démarre et la page s'ouvre.
 - [ ] Clé Groq dans `.env` (ou Ollama prêt, testé sur ce portable).
 - [ ] Les quatorze prompts de `exemples/` et le type UML associé sont prêts.
@@ -94,7 +94,7 @@ détaillé** (le modèle de prompt de l'interface est prérempli).
   rapport) et affiche son journal ; il utilise des outils Python (règles) et
   décide. Le chat du mode mentor est l'autre façon de l'utiliser.
 - **« Qu'est-ce qui garantit que l'IA ne se trompe pas ? »** — Elle ne décide
-  pas : `rules.py` est du Python testé (209 tests). L'IA extrait et reformule.
+  pas : `rules.py` est du Python testé (215 tests). L'IA extrait et reformule.
 - **« Et si l'extraction se trompe ? »** — Le JSON est validé, on redemande
   deux fois avec l'erreur, on peut coller/modifier le JSON à la main et le
   modèle extrait est affiché.
@@ -107,5 +107,5 @@ détaillé** (le modèle de prompt de l'interface est prérempli).
   (dont U10 optionnelle), 6 cas d'utilisation, 8 séquence, 6 états-transitions,
   7 activité et 9 Merise ; chacun a 4 niveaux d'indice et ses tests.
   Détail : `docs/regles.md` et `docs/autres-diagrammes.md`.
-- **« Que se passe-t-il sans internet ? »** — Bascule Groq → Gemini → Ollama ;
+- **« Que se passe-t-il sans internet ? »** — Bascule Groq → Gemini → OpenRouter → Mistral → DeepSeek → OpenAI → Ollama ;
   message clair si rien ne répond ; le plan B textuel du diagramme est toujours là.

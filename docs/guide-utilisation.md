@@ -146,6 +146,32 @@ faits pour l'héritage ou les associations un-à-un.
 | L'extraction n'y arrive pas | reformule en nommant les classes/entités, leurs attributs, les associations et les multiplicités |
 | Tu veux la solution tout de suite | écris « donne-moi la solution » ou « correction complète » (niveau 4) |
 
+### Ajouter un autre fournisseur LLM
+
+Dans `.env`, renseigne une clé **et** le modèle correspondant, par exemple :
+
+```dotenv
+# OpenRouter (plusieurs modèles derrière une seule clé)
+OPENROUTER_API_KEY=...
+MODELE_OPENROUTER=openrouter/auto
+
+# Mistral
+MISTRAL_API_KEY=...
+MODELE_MISTRAL=mistral-small-latest
+
+# DeepSeek
+DEEPSEEK_API_KEY=...
+MODELE_DEEPSEEK=deepseek-chat
+
+# OpenAI
+OPENAI_API_KEY=...
+MODELE_OPENAI=gpt-4o-mini
+```
+
+Tous passent par l'API compatible OpenAI déjà utilisée par `llm.py`. Pour
+n'utiliser qu'un seul fournisseur, ajoute par exemple `FOURNISSEUR=mistral`.
+Un fournisseur sans clé ou sans modèle est simplement ignoré.
+
 ### Passer en Ollama (sans internet)
 
 1. Installe Ollama (<https://ollama.com>) puis : `ollama pull qwen2.5:3b`
@@ -153,8 +179,9 @@ faits pour l'héritage ou les associations un-à-un.
 3. Relance l'application.
 
 Avec `FOURNISSEUR` renseigné, seul ce fournisseur est utilisé. Sans
-`FOURNISSEUR`, l'agent essaie Groq, puis Gemini (si `GEMINI_API_KEY` et
-`MODELE_GEMINI` sont remplis), puis Ollama.
+`FOURNISSEUR`, l'agent essaie Groq, puis Gemini, OpenRouter, Mistral,
+DeepSeek et OpenAI **si leur clé et leur modèle respectifs sont remplis**,
+puis Ollama. Les variables sont dans `.env.exemple`.
 
 ## 7. Les exemples fournis
 

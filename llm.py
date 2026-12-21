@@ -6,15 +6,18 @@ Contrat (cahier v4.0, section 11) :
 
 Elle renvoie (texte_de_la_réponse, nom_du_modèle_qui_a_répondu).
 
-Trois fournisseurs au format compatible OpenAI, essayés dans l'ordre :
-  1. Groq       (GROQ_API_KEY)   — premier choix, très rapide ;
+Fournisseurs au format compatible OpenAI, essayés dans l'ordre :
+  1. Groq       (GROQ_API_KEY) ;
   2. Gemini     (GEMINI_API_KEY + MODELE_GEMINI) ;
-  3. Ollama     (local, http://localhost:11434/v1, sans internet).
+  3. OpenRouter (OPENROUTER_API_KEY + MODELE_OPENROUTER) ;
+  4. Mistral    (MISTRAL_API_KEY + MODELE_MISTRAL) ;
+  5. DeepSeek   (DEEPSEEK_API_KEY + MODELE_DEEPSEEK) ;
+  6. OpenAI     (OPENAI_API_KEY + MODELE_OPENAI) ;
+  7. Ollama     (local, http://localhost:11434/v1, sans internet).
 
-Si la variable FOURNISSEUR vaut « groq », « gemini » ou « ollama », on
-n'utilise QUE ce fournisseur (comportement du kit de départ).
-Sinon on essaie les autres dans l'ordre et on passe au suivant en cas de
-panne, de quota ou de clé absente.
+Un fournisseur sans clé (ou sans modèle pour Gemini/OpenRouter/Mistral/
+DeepSeek/OpenAI) est simplement ignoré. FOURNISSEUR peut forcer un seul
+fournisseur : groq, gemini, openrouter, mistral, deepseek, openai ou ollama.
 
 Les adresses de base sont écrites ici, pas dans le .env (section 11).
 La clé reste dans le .env : aucune clé ne doit apparaître dans le code.
@@ -33,6 +36,10 @@ load_dotenv(Path(__file__).resolve().parent / ".env")
 # Adresses imposées par le cahier (section 11)
 BASE_GROQ = "https://api.groq.com/openai/v1"
 BASE_GEMINI = "https://generativelanguage.googleapis.com/v1beta/openai/"
+BASE_OPENROUTER = "https://openrouter.ai/api/v1"
+BASE_MISTRAL = "https://api.mistral.ai/v1"
+BASE_DEEPSEEK = "https://api.deepseek.com/v1"
+BASE_OPENAI = "https://api.openai.com/v1"
 BASE_OLLAMA = "http://localhost:11434/v1"
 
 MODELE_GROQ_DEFAUT = "openai/gpt-oss-20b"
@@ -62,31 +69,55 @@ def reinitialiser() -> None:
 # Construire la liste des fournisseurs à essayer
 # ---------------------------------------------------------------------------
 
-def _fournisseur_groq(modele_defaut: str) -> dict:
+def _fournisseur_env(nom: str, base_url: str, variable_cle: str,
+                     variable_modele: str, modele_defaut: str = "",
+                     modele: str | None = None) -> dict:
+    """Un fournisseur compatible OpenAI décrit par ses variables d'environnement."""
+    if modele is None:
+        modele = os.getenv(variable_modele, "").strip() or modele_defaut
     return {
-        "nom": "groq",
-        "base_url": BASE_GROQ,
-        "cle": os.getenv("GROQ_API_KEY", "").strip(),
-        "modele": os.getenv("MODELE", "").strip() or modele_defaut,
-    }
-
-
-def _fournisseur_gemini(modele: str) -> dict:
-    return {
-        "nom": "gemini",
-        "base_url": BASE_GEMINI,
-        "cle": os.getenv("GEMINI_API_KEY", "").strip(),
+        "nom": nom,
+        "base_url": base_url,
+        "cle": os.getenv(variable_cle, "").strip(),
         "modele": modele,
+        "variable_cle": variable_cle,
+        "variable_modele": variable_modele,
     }
+
+
+def _fournisseur_groq(modele_defaut: str) -> dict:
+    return _fournisseur_env("groq", BASE_GROQ, "GROQ_API_KEY", "MODELE",
+                            modele_defaut)
+
+
+def _fournisseur_gemini(modele: str = "") -> dict:
+    return _fournisseur_env("gemini", BASE_GEMINI, "GEMINI_API_KEY",
+                            "MODELE_GEMINI", modele=modele)
+
+
+def _fournisseur_openrouter(modele: str = "") -> dict:
+    return _fournisseur_env("openrouter", BASE_OPENROUTER, "OPENROUTER_API_KEY",
+                            "MODELE_OPENROUTER", modele=modele)
+
+
+def _fournisseur_mistral(modele: str = "") -> dict:
+    return _fournisseur_env("mistral", BASE_MISTRAL, "MISTRAL_API_KEY",
+                            "MODELE_MISTRAL", modele=modele)
+
+
+def _fournisseur_deepseek(modele: str = "") -> dict:
+    return _fournisseur_env("deepseek", BASE_DEEPSEEK, "DEEPSEEK_API_KEY",
+                            "MODELE_DEEPSEEK", modele=modele)
+
+
+def _fournisseur_openai(modele: str = "") -> dict:
+    return _fournisseur_env("openai", BASE_OPENAI, "OPENAI_API_KEY",
+                            "MODELE_OPENAI", modele=modele)
 
 
 def _fournisseur_ollama(modele: str) -> dict:
-    return {
-        "nom": "ollama",
-        "base_url": BASE_OLLAMA,
-        "cle": "ollama",  # Ollama n'utilise pas de vraie clé
-        "modele": modele,
-    }
+    return _fournisseur_env("ollama", BASE_OLLAMA, "OLLAMA_SANS_CLE",
+                            "MODELE_OLLAMA", modele=modele) | {"cle": "ollama"}
 
 
 def lister_fournisseurs() -> list[dict]:
@@ -100,17 +131,30 @@ def lister_fournisseurs() -> list[dict]:
     modele_gemini = os.getenv("MODELE_GEMINI", "").strip()
     modele_ollama = os.getenv("MODELE_OLLAMA", "").strip() or MODELE_OLLAMA_DEFAUT
 
+    modele_openrouter = os.getenv("MODELE_OPENROUTER", "").strip()
+    modele_mistral = os.getenv("MODELE_MISTRAL", "").strip()
+    modele_deepseek = os.getenv("MODELE_DEEPSEEK", "").strip()
+    modele_openai = os.getenv("MODELE_OPENAI", "").strip()
+    modele_force = os.getenv("MODELE", "").strip()
+
     if force:
         if force == "groq":
             return [_fournisseur_groq(modele_groq)]
         if force == "gemini":
-            # MODELE s'applique au fournisseur forcé (section 11) ;
-            # sinon on prend MODELE_GEMINI.
-            return [_fournisseur_gemini(os.getenv("MODELE", "").strip() or modele_gemini)]
+            return [_fournisseur_gemini(modele_force or modele_gemini)]
+        if force == "openrouter":
+            return [_fournisseur_openrouter(modele_force or modele_openrouter)]
+        if force == "mistral":
+            return [_fournisseur_mistral(modele_force or modele_mistral)]
+        if force == "deepseek":
+            return [_fournisseur_deepseek(modele_force or modele_deepseek)]
+        if force == "openai":
+            return [_fournisseur_openai(modele_force or modele_openai)]
         if force == "ollama":
-            return [_fournisseur_ollama(os.getenv("MODELE", "").strip() or modele_ollama)]
+            return [_fournisseur_ollama(modele_force or modele_ollama)]
         raise ErreurConfiguration(
-            "FOURNISSEUR doit valoir « groq », « gemini » ou « ollama » "
+            "FOURNISSEUR doit valoir « groq », « gemini », « openrouter », "
+            "« mistral », « deepseek », « openai » ou « ollama » "
             f"(reçu : {force!r}). Corrige le .env."
         )
 
@@ -119,6 +163,14 @@ def lister_fournisseurs() -> list[dict]:
         liste.append(_fournisseur_groq(modele_groq))
     if os.getenv("GEMINI_API_KEY", "").strip() and modele_gemini:
         liste.append(_fournisseur_gemini(modele_gemini))
+    if os.getenv("OPENROUTER_API_KEY", "").strip() and modele_openrouter:
+        liste.append(_fournisseur_openrouter(modele_openrouter))
+    if os.getenv("MISTRAL_API_KEY", "").strip() and modele_mistral:
+        liste.append(_fournisseur_mistral(modele_mistral))
+    if os.getenv("DEEPSEEK_API_KEY", "").strip() and modele_deepseek:
+        liste.append(_fournisseur_deepseek(modele_deepseek))
+    if os.getenv("OPENAI_API_KEY", "").strip() and modele_openai:
+        liste.append(_fournisseur_openai(modele_openai))
     liste.append(_fournisseur_ollama(modele_ollama))
     return liste
 
@@ -191,11 +243,12 @@ def appeler_llm(messages: list[dict], json_mode: bool = False) -> tuple[str, str
     for fournisseur in fournisseurs:
         nom = fournisseur["nom"]
         if not fournisseur["cle"]:
-            variable = "GROQ_API_KEY" if nom == "groq" else "GEMINI_API_KEY"
+            variable = fournisseur.get("variable_cle", "la clé")
             erreurs.append(f"{nom} : {variable} est vide")
             continue
         if not fournisseur["modele"]:
-            erreurs.append(f"{nom} : modèle non défini (MODELE_GEMINI ?)")
+            variable = fournisseur.get("variable_modele", "le modèle")
+            erreurs.append(f"{nom} : modèle non défini ({variable} ?)")
             continue
         try:
             texte = _appeler_un_fournisseur(fournisseur, messages, json_mode)
