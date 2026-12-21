@@ -159,6 +159,31 @@ def proposer_tables_ui(session, chat):
     return _sorties(session, chat)
 
 
+def _bilan_affichage(session) -> str:
+    """Contenu de l'onglet Bilan : un message d'attente tant que ce n'est pas fini."""
+    if session is None:
+        return "Aucun bilan pour le moment. Commence par une session et un audit."
+    if session.get("etat") == "BILAN":
+        contenu = session.get("_bilan") or ""
+        if not contenu:
+            try:
+                contenu = agent._generer_bilan(session)
+                session["_bilan"] = contenu
+            except Exception as erreur:
+                contenu = ("Le bilan n'a pas pu être fabriqué : "
+                           + type(erreur).__name__ + " — " + str(erreur))
+        return contenu
+    restants = len(session.get("erreurs") or [])
+    phrase = ("Le bilan final n'est pas encore prêt. État actuel : **"
+              + str(session.get("etat", "?")) + "**.")
+    if restants:
+        phrase += f" Il reste {restants} problème(s) à corriger en mode mentor."
+    phrase += ("\n\nQuand tu auras audité ton modèle et corrigé ses erreurs, "
+               "ce panneau affichera les notions maîtrisées, les notions à revoir, "
+               "le nombre d'indices utilisés et le diagramme final.")
+    return "### Bilan\n\n" + phrase
+
+
 def _sorties(session, chat, journal_md=None, rapport_md=None, bilan_md=None):
     """Le tuple standard des 11 sorties partagées par tous les callbacks."""
     if session is None:
@@ -171,7 +196,7 @@ def _sorties(session, chat, journal_md=None, rapport_md=None, bilan_md=None):
     if rapport_md is None:
         rapport_md = session.get("_rapport_audit", "")
     if bilan_md is None:
-        bilan_md = session.get("_bilan", "")
+        bilan_md = _bilan_affichage(session)
     return (
         session,
         chat or [],
@@ -200,7 +225,7 @@ def nouvelle_session(methode: str, niveau: str):
         "Je te poserai d'abord quelques questions pour clarifier ton sujet."
     )
     chat = [{"role": "assistant", "content": bienvenue}]
-    return _sorties(session, chat, journal_md="", rapport_md="", bilan_md="")
+    return _sorties(session, chat, journal_md="", rapport_md="")
 
 
 def envoyer_chat(message, chat, session, methode, niveau):
@@ -318,7 +343,7 @@ def lancer_audit(description, methode, niveau, session, chat):
         "L'audit autonome est terminé. Lis le rapport et le journal. "
         "Clique sur « Passer en mode mentor » pour corriger les erreurs une par une."}]
     yield _sorties(session, chat, journal_md=_journal_md(r.get("journal") or journal),
-                   rapport_md=r.get("rapport", ""), bilan_md="")
+                   rapport_md=r.get("rapport", ""))
 
 
 # ---------------------------------------------------------------------------

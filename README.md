@@ -115,7 +115,8 @@ Le nom du modèle qui a répondu est affiché dans l'interface.
 4. **Diagramme** : le diagramme Mermaid s'affiche ; le plan B textuel est sous
    le cadre.
 5. **Bilan** : notions maîtrisées, notions à revoir, nombre d'indices utilisés,
-   diagramme final.
+   diagramme final. Tant que la session n'est pas finie, l'onglet indique l'état
+   actuel et le nombre de problèmes restants.
 6. **Module B — Tables & SQL** : clique sur « Proposer les tables et le SQL »
    pour obtenir le passage au relationnel (clés étrangères, tables de jonction)
    et un `CREATE TABLE` simple à vérifier.

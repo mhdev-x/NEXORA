@@ -103,6 +103,8 @@ donner la réponse.
   c'était nécessaire ». C'est cette explication qui permet de ranger la notion
   dans **maîtrisées** ou **à revoir**.
 - À la fin : onglet **Bilan** (notions, nombre d'indices, diagramme final).
+  Tant que la session n'est pas finie, l'onglet Bilan indique l'état actuel et le
+  nombre de problèmes restants (il n'est donc plus vide).
 
 Tu peux aussi écrire un modèle JSON entier dans l'onglet **Modèle JSON** et
 cliquer sur **Valider le modèle et vérifier** sans passer par le chat.
