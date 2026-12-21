@@ -4,3 +4,5 @@ __pycache__/
 .venv/
 .gradio/
 .pytest_cache/
+documents/sources/*
+!documents/sources/README.md
