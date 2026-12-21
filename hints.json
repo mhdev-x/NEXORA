@@ -1,0 +1,121 @@
+{
+  "U1": {
+    "message_technique": "Nom de classe invalide : majuscule initiale, singulier, sans doublon, explicite",
+    "niveau_1": "Regarde le nom de cette classe : est-ce un nom clair, au singulier, qui commence par une majuscule ?",
+    "niveau_2": "Un nom de classe ne respecte pas la convention : majuscule initiale, singulier, explicite, sans espace ni accent, et unique dans le diagramme.",
+    "niveau_3": "Sur un autre modèle, on écrit « Client » plutôt que « clients » ou « Client1 ». C'est comme l'étiquette d'une boîte de rangement : courte, précise, écrite une seule fois.",
+    "niveau_4": "Renomme la classe avec un nom au singulier, qui commence par une majuscule, sans doublon et assez explicite pour qu'on comprenne ce qu'elle représente."
+  },
+  "U2": {
+    "message_technique": "Classe non abstraite sans aucun attribut",
+    "niveau_1": "Que faut-il retenir pour décrire un objet de cette classe ?",
+    "niveau_2": "Cette classe n'est pas abstraite et pourtant sa liste d'attributs est vide.",
+    "niveau_3": "Une classe sans attribut, c'est comme un formulaire sans aucune case à remplir : à quoi sert-il ? Une classe abstraite, elle, peut rester vide car on ne l'instancie pas.",
+    "niveau_4": "Ajoute au moins un attribut à cette classe, ou déclare-la abstraite si elle ne doit pas être instanciée."
+  },
+  "U3": {
+    "message_technique": "Association invalide : moins de deux extrémités ou classe inconnue",
+    "niveau_1": "Cette association relie-t-elle bien au moins deux classes de ton diagramme ?",
+    "niveau_2": "Une association a moins de deux extrémités, ou l'une de ses extrémités cite une classe qui n'existe pas dans le modèle.",
+    "niveau_3": "Un câble entre deux formulaires doit être branché à deux formulaires qui existent. Une classe peut se relier à elle-même : cela utilise deux extrémités.",
+    "niveau_4": "Ajoute l'extrémité manquante ou corrige le nom de la classe citée. Une association relie au moins deux extrémités, vers des classes existantes."
+  },
+  "U4": {
+    "message_technique": "Multiplicité absente ou invalide sur une extrémité",
+    "niveau_1": "Combien d'objets de cette classe peuvent être liés à un objet de l'autre classe ?",
+    "niveau_2": "Regarde l'extrémité signalée : sa multiplicité manque ou ne suit pas une écriture acceptée. Les écritures du cours : 1, 0..1, *, 0..*, 1..*, n ou n..m.",
+    "niveau_3": "Entre un Client et ses Commandes, on écrit 1 côté Client et 0..* côté Commande. La multiplicité se lit à côté de la classe qu'elle concerne : c'est le nombre de formulaires de ce côté pour un seul formulaire de l'autre.",
+    "niveau_4": "Écris une multiplicité valide à côté de cette classe : 1, 0..1, *, 0..*, 1..*, n ou n..m (par exemple 0..* pour « zéro ou plusieurs »)."
+  },
+  "U5": {
+    "message_technique": "Association sans nom ou nom d'association en double",
+    "niveau_1": "Que fait une classe à l'autre ? Peux-tu le dire en un mot ou une courte expression ?",
+    "niveau_2": "Une association n'a pas de nom, ou deux associations portent exactement le même nom.",
+    "niveau_3": "On nomme une association par un verbe ou un rôle : « passe », « contient », « suit ». Deux liens différents doivent pouvoir se distinguer, comme deux livres de la même collection ont besoin de titres différents.",
+    "niveau_4": "Donne à chaque association un nom différent, par exemple un verbe à l'infinitif (passer, contenir) ou un rôle explicite."
+  },
+  "U6": {
+    "message_technique": "Attribut d'association placé dans une classe (plusieurs-à-plusieurs)",
+    "niveau_1": "Cet attribut appartient-il vraiment à une seule classe ? À quoi dépend-il ?",
+    "niveau_2": "Association plusieurs-à-plusieurs sans classe d'association, alors qu'une classe porte un attribut qui ressemble à une donnée d'association : date, quantité, prix, montant, note, heure ou statut.",
+    "niveau_3": "Un élève suit plusieurs cours et un cours a plusieurs élèves : la note dépend du couple élève-cours, pas de l'élève seul. C'est comme un carnet de présence : la date et la note s'écrivent dans le carnet, pas sur la fiche de l'élève.",
+    "niveau_4": "Crée une classe d'association (par exemple Inscription) qui porte cet attribut, et relie-la à l'association. Alternative : ajoute une classe intermédiaire si elle a ses propres attributs."
+  },
+  "U7": {
+    "message_technique": "Héritage invalide : parent inconnu ou cycle",
+    "niveau_1": "Cette classe est-elle vraiment une « sorte de » sa classe mère ? Et cette classe mère existe-t-elle ?",
+    "niveau_2": "Un parent déclaré n'existe pas dans le modèle, une classe hérite d'elle-même, ou une chaîne d'héritage tourne en boucle.",
+    "niveau_3": "Un Élève est une Personne : l'héritage se dessine du parent vers l'enfant. Une classe ne peut pas être sa propre ancêtre, comme on ne peut pas être son propre grand-père.",
+    "niveau_4": "Corrige le nom du parent pour qu'il désigne une classe existante, ou supprime le lien qui crée une boucle. Une classe ne peut pas hériter d'elle-même."
+  },
+  "U8": {
+    "message_technique": "Composition ou agrégation invalide",
+    "niveau_1": "Dans cette relation, quel est le tout et quelle est la partie ? Sont-ils différents ?",
+    "niveau_2": "Composition ou agrégation : le tout et la partie doivent être deux classes différentes. En composition, la multiplicité côté tout doit être 1 ou 0..1.",
+    "niveau_3": "Une Maison est composée de Pièces : le tout (Maison) est différent de la partie (Pièce). Si la maison disparaît, ses pièces disparaissent aussi — c'est ça, la composition.",
+    "niveau_4": "Corrige la relation : deux classes différentes, et côté tout de la composition écris 1 ou 0..1."
+  },
+  "U9": {
+    "message_technique": "Clé étrangère déguisée dans une classe UML",
+    "niveau_1": "À qui appartient cette information : à cette classe, ou à une autre classe ?",
+    "niveau_2": "Un attribut ressemble à l'identifiant d'une autre classe (id_client, clientId...) alors que cette classe existe.",
+    "niveau_3": "En UML, on ne recopie pas la clé de l'autre classe : on trace un trait. C'est comme relier deux fiches par un trombone plutôt que d'écrire le numéro de l'une sur l'autre.",
+    "niveau_4": "Enlève l'attribut en double et utilise une association entre les deux classes, avec les multiplicités."
+  },
+  "U10": {
+    "message_technique": "Classe sans attribut identifiant (règle optionnelle)",
+    "niveau_1": "Comment reconnaît-on un objet précis de cette classe parmi tous les autres ?",
+    "niveau_2": "Cette classe n'a aucun attribut identifiant (un attribut comme id_client).",
+    "niveau_3": "Un identifiant, c'est comme la carte d'identité d'une personne : elle permet de la reconnaître sans ambiguïté. Une classe Client a souvent id_client.",
+    "niveau_4": "Ajoute un attribut identifiant, par exemple id_client, ou confirme dans ton cours que ce n'est pas exigé pour cette classe."
+  },
+  "M1": {
+    "message_technique": "Entité sans identifiant",
+    "niveau_1": "Comment reconnaît-on une occurrence précise de cette entité ?",
+    "niveau_2": "Aucun attribut de cette entité n'est marqué identifiant.",
+    "niveau_3": "L'identifiant est la propriété soulignée : comme le numéro de carte d'identité, il désigne une fiche et une seule dans le classeur.",
+    "niveau_4": "Souligne l'attribut qui identifie l'entité, souvent id_... (par exemple id_client), en mettant identifiant: true dans le JSON."
+  },
+  "M2": {
+    "message_technique": "Entité sans attribut en plus de l'identifiant",
+    "niveau_1": "Quelle information la fiche de cette entité contient-elle en plus de son numéro ?",
+    "niveau_2": "Cette entité n'a aucun attribut en dehors de son identifiant.",
+    "niveau_3": "Une fiche de classeur ne contient pas seulement un numéro : elle donne aussi le nom, le téléphone... Une entité doit porter au moins une autre propriété.",
+    "niveau_4": "Ajoute au moins un attribut décrivant l'entité en plus de l'identifiant."
+  },
+  "M3": {
+    "message_technique": "Association invalide : moins de deux pattes ou entité inconnue",
+    "niveau_1": "Cette association relie-t-elle bien deux entités de ton MCD ?",
+    "niveau_2": "Une association a moins de deux pattes, ou une patte cite une entité qui n'existe pas dans le modèle.",
+    "niveau_3": "Un lien doit partir de deux fiches qui existent dans le classeur. Une entité peut se relier à elle-même : elle apparaît alors une fois par patte.",
+    "niveau_4": "Ajoute la patte manquante ou corrige le nom de l'entité citée."
+  },
+  "M4": {
+    "message_technique": "Cardinalité absente ou invalide sur une patte",
+    "niveau_1": "Au minimum et au maximum, combien de fois cette entité participe-t-elle au lien ?",
+    "niveau_2": "Une patte n'a pas de cardinalité, ou elle n'est pas écrite comme 0,1 ; 1,1 ; 0,N ; 1,N.",
+    "niveau_3": "Sur la fiche d'un Adherent lié à la fiche Livre par Emprunter, on écrit 0,N : un adhérent peut emprunter zéro ou plusieurs livres. La cardinalité se met sur la patte de l'entité qu'elle décrit.",
+    "niveau_4": "Écris une cardinalité valide sur cette patte : 0,1 ; 1,1 ; 0,N ou 1,N."
+  },
+  "M5": {
+    "message_technique": "Propriété d'association placée dans une entité (heuristique)",
+    "niveau_1": "Cette propriété dépend-elle d'une seule entité, ou de plusieurs à la fois ?",
+    "niveau_2": "Cette entité porte une propriété de type date, quantité, prix, montant, note, heure ou statut alors qu'elle participe à une association.",
+    "niveau_3": "La date d'un emprunt dépend à la fois de l'adhérent et du livre : elle s'écrit dans le carnet de la bibliothèque, pas sur la fiche d'un seul des deux.",
+    "niveau_4": "Déplace cette propriété dans l'association qui relie les entités concernées : elle dépend de plusieurs entités à la fois."
+  },
+  "M6": {
+    "message_technique": "Nom d'entité pas au singulier, d'association sans verbe, ou doublon",
+    "niveau_1": "Le nom de cette entité est-il bien au singulier ? Et celui de l'association se lit-il comme un verbe ?",
+    "niveau_2": "Un nom d'entité semble au pluriel, un nom d'association ne ressemble pas à un verbe, ou deux noms sont en double.",
+    "niveau_3": "On dit « Client », pas « Clients », et « passer », pas « passage » : chaque nom doit être clair et unique, comme l'étiquette d'une fiche.",
+    "niveau_4": "Mets les entités au singulier, nomme l'association par un verbe à l'infinitif et supprime les doublons."
+  },
+  "M7": {
+    "message_technique": "Clé étrangère dans le MCD",
+    "niveau_1": "Cette propriété appartient-elle vraiment à cette entité ?",
+    "niveau_2": "Un attribut ressemble à l'identifiant d'une autre entité (id_client...) alors que cette entité existe.",
+    "niveau_3": "Dans un MCD on ne recopie pas la clé de l'autre fiche : un trait (l'association) suffit. La clé étrangère, c'est pour plus tard, au MLD.",
+    "niveau_4": "Enlève cet attribut et relie les deux entités par une association avec ses cardinalités."
+  }
+}

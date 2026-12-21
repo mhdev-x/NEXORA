@@ -1,0 +1,401 @@
+{
+  "uml": {
+    "correct": {
+      "methode": "uml",
+      "classes": [
+        {"nom": "Personne", "abstraite": false, "parent": null,
+         "attributs": [{"nom": "id_personne", "type": "Integer"}, {"nom": "nom", "type": "String"}]},
+        {"nom": "Client", "abstraite": false, "parent": "Personne",
+         "attributs": [{"nom": "id_client", "type": "Integer"}, {"nom": "telephone", "type": "String"}]},
+        {"nom": "Commande", "abstraite": false, "parent": null,
+         "attributs": [{"nom": "id_commande", "type": "Integer"}, {"nom": "dateCommande", "type": "Date"}]},
+        {"nom": "LigneCommande", "abstraite": false, "parent": null,
+         "attributs": [{"nom": "id_ligne", "type": "Integer"}, {"nom": "quantite", "type": "Integer"}]},
+        {"nom": "Produit", "abstraite": false, "parent": null,
+         "attributs": [{"nom": "id_produit", "type": "Integer"}, {"nom": "libelle", "type": "String"}, {"nom": "prixUnitaire", "type": "Float"}]},
+        {"nom": "Etudiant", "abstraite": false, "parent": null,
+         "attributs": [{"nom": "id_etudiant", "type": "Integer"}, {"nom": "nomEtudiant", "type": "String"}]},
+        {"nom": "Cours", "abstraite": false, "parent": null,
+         "attributs": [{"nom": "id_cours", "type": "Integer"}, {"nom": "titre", "type": "String"}]}
+      ],
+      "associations": [
+        {"nom": "passe", "type": "association",
+         "extremites": [
+           {"classe": "Client", "multiplicite": "1", "role": "client"},
+           {"classe": "Commande", "multiplicite": "0..*", "role": "commandes"}
+         ],
+         "classe_association": null},
+        {"nom": "contenir", "type": "composition",
+         "extremites": [
+           {"classe": "Commande", "multiplicite": "1", "role": "commande"},
+           {"classe": "LigneCommande", "multiplicite": "1..*", "role": "lignes"}
+         ],
+         "classe_association": null},
+        {"nom": "porter", "type": "association",
+         "extremites": [
+           {"classe": "LigneCommande", "multiplicite": "0..*", "role": "lignes"},
+           {"classe": "Produit", "multiplicite": "1", "role": "produit"}
+         ],
+         "classe_association": null},
+        {"nom": "suit", "type": "association",
+         "extremites": [
+           {"classe": "Etudiant", "multiplicite": "0..*", "role": "etudiants"},
+           {"classe": "Cours", "multiplicite": "0..*", "role": "cours"}
+         ],
+         "classe_association": {"nom": "Inscription",
+           "attributs": [{"nom": "dateInscription", "type": "Date"}]}}
+      ]
+    },
+    "faux": [
+      {
+        "nom": "uml_sans_multiplicite",
+        "attendu": ["U4"],
+        "modele": {
+          "methode": "uml",
+          "classes": [
+            {"nom": "Client", "abstraite": false, "parent": null,
+             "attributs": [{"nom": "id_client", "type": "Integer"}, {"nom": "nom", "type": "String"}]},
+            {"nom": "Commande", "abstraite": false, "parent": null,
+             "attributs": [{"nom": "id_commande", "type": "Integer"}, {"nom": "reference", "type": "String"}]}
+          ],
+          "associations": [
+            {"nom": "passe", "type": "association",
+             "extremites": [
+               {"classe": "Client", "multiplicite": "", "role": "client"},
+               {"classe": "Commande", "multiplicite": "0..*", "role": "commandes"}
+             ],
+             "classe_association": null}
+          ]
+        }
+      },
+      {
+        "nom": "uml_cle_etrangere",
+        "attendu": ["U9"],
+        "modele": {
+          "methode": "uml",
+          "classes": [
+            {"nom": "Client", "abstraite": false, "parent": null,
+             "attributs": [{"nom": "id_client", "type": "Integer"}, {"nom": "nom", "type": "String"}]},
+            {"nom": "Commande", "abstraite": false, "parent": null,
+             "attributs": [{"nom": "id_commande", "type": "Integer"}, {"nom": "id_client", "type": "Integer"}]}
+          ],
+          "associations": [
+            {"nom": "passe", "type": "association",
+             "extremites": [
+               {"classe": "Client", "multiplicite": "1", "role": "client"},
+               {"classe": "Commande", "multiplicite": "0..*", "role": "commandes"}
+             ],
+             "classe_association": null}
+          ]
+        }
+      },
+      {
+        "nom": "uml_date_emprunt_dans_livre",
+        "attendu": ["U6"],
+        "modele": {
+          "methode": "uml",
+          "classes": [
+            {"nom": "Livre", "abstraite": false, "parent": null,
+             "attributs": [{"nom": "id_livre", "type": "Integer"}, {"nom": "titre", "type": "String"}, {"nom": "date_emprunt", "type": "Date"}]},
+            {"nom": "Adherent", "abstraite": false, "parent": null,
+             "attributs": [{"nom": "id_adherent", "type": "Integer"}, {"nom": "nom", "type": "String"}]}
+          ],
+          "associations": [
+            {"nom": "emprunter", "type": "association",
+             "extremites": [
+               {"classe": "Livre", "multiplicite": "0..*", "role": "livres"},
+               {"classe": "Adherent", "multiplicite": "0..*", "role": "adherents"}
+             ],
+             "classe_association": null}
+          ]
+        }
+      },
+      {
+        "nom": "uml_nom_classe_invalide",
+        "attendu": ["U1"],
+        "modele": {
+          "methode": "uml",
+          "classes": [
+            {"nom": "clients", "abstraite": false, "parent": null,
+             "attributs": [{"nom": "id_client", "type": "Integer"}]},
+            {"nom": "Commande", "abstraite": false, "parent": null,
+             "attributs": [{"nom": "id_commande", "type": "Integer"}]}
+          ],
+          "associations": [
+            {"nom": "passe", "type": "association",
+             "extremites": [
+               {"classe": "clients", "multiplicite": "1", "role": "client"},
+               {"classe": "Commande", "multiplicite": "0..*", "role": "commandes"}
+             ],
+             "classe_association": null}
+          ]
+        }
+      },
+      {
+        "nom": "uml_classe_vide",
+        "attendu": ["U2"],
+        "modele": {
+          "methode": "uml",
+          "classes": [
+            {"nom": "Client", "abstraite": false, "parent": null,
+             "attributs": [{"nom": "id_client", "type": "Integer"}]},
+            {"nom": "Produit", "abstraite": false, "parent": null, "attributs": []}
+          ],
+          "associations": []
+        }
+      },
+      {
+        "nom": "uml_association_classe_inconnue",
+        "attendu": ["U3"],
+        "modele": {
+          "methode": "uml",
+          "classes": [
+            {"nom": "Client", "abstraite": false, "parent": null,
+             "attributs": [{"nom": "id_client", "type": "Integer"}]},
+            {"nom": "Commande", "abstraite": false, "parent": null,
+             "attributs": [{"nom": "id_commande", "type": "Integer"}]}
+          ],
+          "associations": [
+            {"nom": "passe", "type": "association",
+             "extremites": [
+               {"classe": "Client", "multiplicite": "1", "role": "client"},
+               {"classe": "Inconnue", "multiplicite": "0..*", "role": "x"}
+             ],
+             "classe_association": null}
+          ]
+        }
+      },
+      {
+        "nom": "uml_association_sans_nom",
+        "attendu": ["U5"],
+        "modele": {
+          "methode": "uml",
+          "classes": [
+            {"nom": "Client", "abstraite": false, "parent": null,
+             "attributs": [{"nom": "id_client", "type": "Integer"}]},
+            {"nom": "Commande", "abstraite": false, "parent": null,
+             "attributs": [{"nom": "id_commande", "type": "Integer"}]}
+          ],
+          "associations": [
+            {"nom": "", "type": "association",
+             "extremites": [
+               {"classe": "Client", "multiplicite": "1", "role": "client"},
+               {"classe": "Commande", "multiplicite": "0..*", "role": "commandes"}
+             ],
+             "classe_association": null}
+          ]
+        }
+      },
+      {
+        "nom": "uml_heritage_invalide",
+        "attendu": ["U7"],
+        "modele": {
+          "methode": "uml",
+          "classes": [
+            {"nom": "Chien", "abstraite": false, "parent": "Animal",
+             "attributs": [{"nom": "id_chien", "type": "Integer"}]},
+            {"nom": "Animal", "abstraite": false, "parent": "Chien",
+             "attributs": [{"nom": "id_animal", "type": "Integer"}]}
+          ],
+          "associations": []
+        }
+      },
+      {
+        "nom": "uml_composition_invalide",
+        "attendu": ["U8"],
+        "modele": {
+          "methode": "uml",
+          "classes": [
+            {"nom": "Commande", "abstraite": false, "parent": null,
+             "attributs": [{"nom": "id_commande", "type": "Integer"}]},
+            {"nom": "LigneCommande", "abstraite": false, "parent": null,
+             "attributs": [{"nom": "id_ligne", "type": "Integer"}, {"nom": "libelle", "type": "String"}]}
+          ],
+          "associations": [
+            {"nom": "contenir", "type": "composition",
+             "extremites": [
+               {"classe": "Commande", "multiplicite": "0..*", "role": "commande"},
+               {"classe": "LigneCommande", "multiplicite": "1..*", "role": "lignes"}
+             ],
+             "classe_association": null}
+          ]
+        }
+      }
+    ]
+  },
+
+  "merise": {
+    "correct": {
+      "methode": "merise",
+      "entites": [
+        {"nom": "Adherent", "attributs": [
+          {"nom": "id_adherent", "identifiant": true},
+          {"nom": "nom"}, {"nom": "telephone"}
+        ]},
+        {"nom": "Livre", "attributs": [
+          {"nom": "id_livre", "identifiant": true},
+          {"nom": "titre"}
+        ]}
+      ],
+      "associations": [
+        {"nom": "Emprunter", "attributs": [{"nom": "date_emprunt"}],
+         "pattes": [
+           {"entite": "Adherent", "cardinalite": "0,N"},
+           {"entite": "Livre", "cardinalite": "0,N"}
+         ]}
+      ]
+    },
+    "faux": [
+      {
+        "nom": "merise_entite_sans_identifiant",
+        "attendu": ["M1"],
+        "modele": {
+          "methode": "merise",
+          "entites": [
+            {"nom": "Client", "attributs": [{"nom": "nom"}, {"nom": "telephone"}]},
+            {"nom": "Commande", "attributs": [
+              {"nom": "id_commande", "identifiant": true}, {"nom": "reference"}
+            ]}
+          ],
+          "associations": [
+            {"nom": "passer", "attributs": [], "pattes": [
+              {"entite": "Client", "cardinalite": "1,1"},
+              {"entite": "Commande", "cardinalite": "0,N"}
+            ]}
+          ]
+        }
+      },
+      {
+        "nom": "merise_patte_sans_cardinalite",
+        "attendu": ["M4"],
+        "modele": {
+          "methode": "merise",
+          "entites": [
+            {"nom": "Adherent", "attributs": [
+              {"nom": "id_adherent", "identifiant": true}, {"nom": "nom"}
+            ]},
+            {"nom": "Livre", "attributs": [
+              {"nom": "id_livre", "identifiant": true}, {"nom": "titre"}
+            ]}
+          ],
+          "associations": [
+            {"nom": "Emprunter", "attributs": [{"nom": "date_emprunt"}],
+             "pattes": [
+               {"entite": "Adherent", "cardinalite": "0,N"},
+               {"entite": "Livre", "cardinalite": ""}
+             ]}
+          ]
+        }
+      },
+      {
+        "nom": "merise_cle_etrangere",
+        "attendu": ["M7"],
+        "modele": {
+          "methode": "merise",
+          "entites": [
+            {"nom": "Client", "attributs": [
+              {"nom": "id_client", "identifiant": true}, {"nom": "nom"}
+            ]},
+            {"nom": "Commande", "attributs": [
+              {"nom": "id_commande", "identifiant": true},
+              {"nom": "reference"},
+              {"nom": "id_client"}
+            ]}
+          ],
+          "associations": [
+            {"nom": "passer", "attributs": [], "pattes": [
+              {"entite": "Client", "cardinalite": "1,1"},
+              {"entite": "Commande", "cardinalite": "0,N"}
+            ]}
+          ]
+        }
+      },
+      {
+        "nom": "merise_entite_sans_autre_attribut",
+        "attendu": ["M2"],
+        "modele": {
+          "methode": "merise",
+          "entites": [
+            {"nom": "Client", "attributs": [
+              {"nom": "id_client", "identifiant": true}
+            ]},
+            {"nom": "Commande", "attributs": [
+              {"nom": "id_commande", "identifiant": true}, {"nom": "reference"}
+            ]}
+          ],
+          "associations": [
+            {"nom": "passer", "attributs": [], "pattes": [
+              {"entite": "Client", "cardinalite": "1,1"},
+              {"entite": "Commande", "cardinalite": "0,N"}
+            ]}
+          ]
+        }
+      },
+      {
+        "nom": "merise_association_entite_inconnue",
+        "attendu": ["M3"],
+        "modele": {
+          "methode": "merise",
+          "entites": [
+            {"nom": "Client", "attributs": [
+              {"nom": "id_client", "identifiant": true}, {"nom": "nom"}
+            ]},
+            {"nom": "Commande", "attributs": [
+              {"nom": "id_commande", "identifiant": true}, {"nom": "reference"}
+            ]}
+          ],
+          "associations": [
+            {"nom": "passer", "attributs": [], "pattes": [
+              {"entite": "Client", "cardinalite": "1,1"},
+              {"entite": "Inconnue", "cardinalite": "0,N"}
+            ]}
+          ]
+        }
+      },
+      {
+        "nom": "merise_propriete_mal_placee",
+        "attendu": ["M5"],
+        "modele": {
+          "methode": "merise",
+          "entites": [
+            {"nom": "Adherent", "attributs": [
+              {"nom": "id_adherent", "identifiant": true}, {"nom": "nom"}
+            ]},
+            {"nom": "Livre", "attributs": [
+              {"nom": "id_livre", "identifiant": true},
+              {"nom": "titre"},
+              {"nom": "date_emprunt"}
+            ]}
+          ],
+          "associations": [
+            {"nom": "Emprunter", "attributs": [], "pattes": [
+              {"entite": "Adherent", "cardinalite": "0,N"},
+              {"entite": "Livre", "cardinalite": "0,N"}
+            ]}
+          ]
+        }
+      },
+      {
+        "nom": "merise_noms_invalides",
+        "attendu": ["M6"],
+        "modele": {
+          "methode": "merise",
+          "entites": [
+            {"nom": "Clients", "attributs": [
+              {"nom": "id_client", "identifiant": true}, {"nom": "nom"}
+            ]},
+            {"nom": "Commande", "attributs": [
+              {"nom": "id_commande", "identifiant": true}, {"nom": "reference"}
+            ]}
+          ],
+          "associations": [
+            {"nom": "passage", "attributs": [], "pattes": [
+              {"entite": "Clients", "cardinalite": "1,1"},
+              {"entite": "Commande", "cardinalite": "0,N"}
+            ]}
+          ]
+        }
+      }
+    ]
+  }
+}

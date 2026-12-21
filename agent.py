@@ -1,0 +1,884 @@
+"""L'Agent Mentor de Conception : orchestration en Python (cahier v4.0, §10).
+
+Deux modes, un seul code :
+
+  * Mode autonome : audit_automatique(description, methode, niveau, on_etape)
+    enchaîne tout seul extraction -> vérification -> diagramme -> indices ->
+    recherche dans les cours -> rapport. Il ne pose aucune question.
+
+  * Mode mentor : la mémoire de session (dictionnaire) traverse les états
+    CLARIFIER -> MODELISER -> VERIFIER -> MENTORER -> BILAN.
+    envoyer_message(session, texte) fait avancer la boucle.
+
+La mémoire de session contient les clés FIGÉES de la section 6 :
+    methode, niveau_etudiant, etat, modele, erreurs, niveau_indice, essais,
+    notions_maitrisees, notions_a_revoir, nb_indices_utilises, historique, journal
+Elle contient aussi quelques clés internes préfixées « _ » (sujet, questions
+posées, compréhension en attente) : elles ne changent aucun contrat.
+
+La fonction repondre() de l'agent de départ est conservée (le notebook
+demarrage.ipynb l'importe).
+"""
+
+from __future__ import annotations
+
+import json
+import re
+
+import llm
+import outils
+from outils import ErreurExtraction
+from prompts import (
+    CONSIGNE_CLARIFICATION,
+    CONSIGNE_COMPREHENSION,
+    CONSIGNE_PLAN_DEPART,
+    CONSIGNE_RAPPORT,
+    PROMPT_SYSTEME,
+    prompt_systeme_mentor,
+)
+
+ETATS = ("CLARIFIER", "MODELISER", "VERIFIER", "MENTORER", "BILAN")
+NIVEAUX = ("L1", "L2", "L3")
+
+
+# ---------------------------------------------------------------------------
+# Petits utilitaires
+# ---------------------------------------------------------------------------
+
+def _texte(valeur) -> str:
+    return "" if valeur is None else str(valeur).strip()
+
+
+def _normaliser_methode(methode) -> str:
+    m = _texte(methode).lower()
+    if m in {"mcd", "merise", "merise (mcd)"}:
+        return "merise"
+    if m == "uml":
+        return "uml"
+    raise ValueError("La méthode doit valoir « uml » ou « merise ».")
+
+
+def _normaliser_niveau(niveau) -> str:
+    n = _texte(niveau).upper()
+    if n in {"1", "L1"}:
+        return "L1"
+    if n in {"2", "L2"}:
+        return "L2"
+    if n in {"3", "L3"}:
+        return "L3"
+    raise ValueError("Le niveau doit valoir « L1 », « L2 » ou « L3 ».")
+
+
+def _modele_vide(methode: str) -> dict:
+    """Un modèle vide, au bon format, pour une session qui n'a pas encore de modèle."""
+    if methode == "uml":
+        return {"methode": "uml", "classes": [], "associations": []}
+    return {"methode": "merise", "entites": [], "associations": []}
+
+
+def _modele_est_vide(modele: dict) -> bool:
+    if not isinstance(modele, dict):
+        return True
+    if modele.get("methode") == "uml":
+        return not _liste(modele.get("classes"))
+    return not _liste(modele.get("entites"))
+
+
+def _liste(valeur) -> list:
+    if valeur is None:
+        return []
+    return valeur if isinstance(valeur, list) else [valeur]
+
+
+def _resume_modele(modele: dict) -> str:
+    if modele.get("methode") == "uml":
+        return (f"{len(modele.get('classes', []))} classe(s) et "
+                f"{len(modele.get('associations', []))} association(s)")
+    return (f"{len(modele.get('entites', []))} entité(s) et "
+            f"{len(modele.get('associations', []))} association(s)")
+
+
+def _compter(erreurs: list[dict]) -> tuple[int, int]:
+    erreurs_reelles = sum(1 for e in erreurs if e.get("gravite") == "erreur")
+    avertissements = sum(1 for e in erreurs if e.get("gravite") != "erreur")
+    return erreurs_reelles, avertissements
+
+
+def _cle_erreur(erreur: dict) -> str:
+    """Clé stable d'une erreur : code + éléments concernés."""
+    elements = erreur.get("elements") or []
+    if isinstance(elements, str):
+        elements = [elements]
+    return "|".join([_texte(erreur.get("code"))] + [_texte(x) for x in elements])
+
+
+def _ajouter_historique(session: dict, role: str, contenu: str) -> None:
+    session.setdefault("historique", []).append({"role": role, "content": contenu[:2000]})
+    session["historique"] = session["historique"][-10:]  # dix derniers messages
+
+
+# ---------------------------------------------------------------------------
+# Mémoire de session (clés figées par le cahier, + quelques clés _ internes)
+# ---------------------------------------------------------------------------
+
+def nouvelle_session(methode: str = "uml", niveau_etudiant: str = "L2") -> dict:
+    """Crée le dictionnaire de mémoire d'une session, avec les clés du contrat."""
+    methode = _normaliser_methode(methode)
+    niveau_etudiant = _normaliser_niveau(niveau_etudiant)
+    return {
+        # --- clés figées (section 6) ---
+        "methode": methode,
+        "niveau_etudiant": niveau_etudiant,
+        "etat": "CLARIFIER",
+        "modele": None,
+        "erreurs": [],
+        "niveau_indice": {},       # clé d'erreur -> niveau courant (1 à 4)
+        "essais": {},              # clé d'erreur -> nombre d'échecs
+        "notions_maitrisees": [],
+        "notions_a_revoir": [],
+        "nb_indices_utilises": 0,
+        "historique": [],          # dix derniers messages
+        "journal": [],             # actions de l'agent (mode autonome)
+        # --- clés internes (préfixées _) ---
+        "_sujet": "",
+        "_questions_posees": False,
+        "_comprehension": None,    # {"code", "notion", "cle"} quand on attend une explication
+    }
+
+
+def initialiser_suivi_erreurs(session: dict) -> None:
+    """Donne un niveau 1 et 0 essai aux nouvelles erreurs de la session."""
+    for erreur in session.get("erreurs") or []:
+        cle = _cle_erreur(erreur)
+        session.setdefault("niveau_indice", {}).setdefault(cle, 1)
+        session.setdefault("essais", {}).setdefault(cle, 0)
+
+
+def session_depuis_audit(resultat: dict, methode: str, niveau_etudiant: str = "L2") -> dict:
+    """Après un audit autonome, prépare la session pour continuer en mode mentor."""
+    session = nouvelle_session(methode, niveau_etudiant)
+    session["modele"] = resultat.get("modele")
+    session["erreurs"] = list(resultat.get("erreurs") or [])
+    session["journal"] = list(resultat.get("journal") or [])
+    initialiser_suivi_erreurs(session)
+    if session["erreurs"]:
+        session["etat"] = "MENTORER"
+    else:
+        session["etat"] = "BILAN"
+    return session
+
+
+# ---------------------------------------------------------------------------
+# Les hypothèses de l'agent
+# ---------------------------------------------------------------------------
+
+def _hypotheses_modele(modele: dict) -> list[str]:
+    """Ce que l'agent a dû supposer faute d'information (liste de phrases)."""
+    hypotheses = []
+    if modele.get("methode") == "uml":
+        for classe in modele.get("classes", []):
+            for attribut in classe.get("attributs", []):
+                if not _texte(attribut.get("type")):
+                    hypotheses.append(
+                        f"Le type de l'attribut « {_texte(attribut.get('nom'))} » de la "
+                        f"classe « {_texte(classe.get('nom'))} » n'était pas précisé : "
+                        "String a été supposé pour l'affichage."
+                    )
+        for association in modele.get("associations", []):
+            classe_association = association.get("classe_association")
+            if isinstance(classe_association, dict):
+                for attribut in classe_association.get("attributs", []):
+                    if not _texte(attribut.get("type")):
+                        hypotheses.append(
+                            f"Le type de l'attribut « {_texte(attribut.get('nom'))} » de la "
+                            f"classe d'association « {_texte(classe_association.get('nom'))} » "
+                            "n'était pas précisé : String a été supposé pour l'affichage."
+                        )
+    return hypotheses
+
+
+# ---------------------------------------------------------------------------
+# Mode autonome : audit_automatique
+# ---------------------------------------------------------------------------
+
+def _demande_correction_complete(texte: str) -> bool:
+    """Vrai si l'étudiant demande explicitement la solution complète (niveau 4)."""
+    t = _texte(texte).lower()
+    if not t:
+        return False
+    motifs = (
+        r"correction\s+(complète|complete|finale)",
+        r"solution\s+(complète|complete|finale)",
+        r"donne[- ]?moi\s+(la\s+)?(solution|réponse|reponse|correction)",
+        r"je\s+veux\s+(la\s+)?(solution|réponse|reponse|correction)",
+        r"explique[- ]?moi\s+(la\s+)?(solution|réponse|reponse)",
+        r"corrige[- ]?(le|mon|ce)\s+(modèle|modele|diagramme)(\s+pour\s+moi)?",
+        r"niveau\s*4",
+    )
+    return any(re.search(motif, t) for motif in motifs)
+
+
+def _message_erreur_extraction(erreur: Exception) -> str:
+    """Message clair quand l'extraction (ou le fournisseur) n'a pas marché."""
+    if isinstance(erreur, ErreurExtraction):
+        detail = str(erreur)
+    elif isinstance(erreur, Exception):
+        detail = str(erreur)
+    else:
+        detail = ""
+    detail = detail[:800]
+    return ("Je n'ai pas réussi à transformer ta description en modèle après trois essais. "
+            "Reformule ta description (classes ou entités, attributs, associations, "
+            "multiplicités ou cardinalités), puis réessaie.\n\n"
+            f"Détail : {detail}")
+
+
+def _rapport_impossible(message: str) -> str:
+    return ("# Audit impossible\n\n" + message + "\n\n"
+            "Vérifie ta clé dans le fichier .env et ta connexion. "
+            "En dernier recours, démarre Ollama et mets FOURNISSEUR=ollama dans .env.")
+
+
+def _preparer_constats(erreurs: list[dict]) -> list[dict]:
+    """Ajoute à chaque constat la question (niveau 1), l'indice (niveau 2) et l'extrait."""
+    enrichis = []
+    for erreur in erreurs:
+        code = erreur.get("code", "")
+        enrichi = dict(erreur)
+        enrichi["question"] = outils.donner_indice(code, 1)
+        enrichi["indice"] = outils.donner_indice(code, 2)
+        enrichi["extrait"] = outils.chercher_dans_documents(
+            erreur.get("message_technique") or code
+        )
+        enrichis.append(enrichi)
+    return enrichis
+
+
+def _trier_erreurs(erreurs: list[dict]) -> list[dict]:
+    """Les « erreur » d'abord, puis par code (l'ordre de outils.verifier_modele)."""
+    return sorted(erreurs, key=lambda e: 0 if e.get("gravite") == "erreur" else 1)
+
+
+def composer_rapport(modele: dict, constats: list[dict], diagramme: str,
+                     hypotheses: list[str], niveau_etudiant: str = "L2",
+                     correction_demandee: bool = False) -> str:
+    """Rapport Markdown déterministe (sert aussi de repli si le modèle d'IA tombe).
+
+    Ordre imposé par la section 6 : modèle compris, diagramme, erreurs classées
+    (gravité erreur d'abord) avec question niveau 1 + indice niveau 2, extraits
+    du cours, hypothèses, invitation au mode mentor.
+    La correction complète (niveau 4) n'est ajoutée que si explicitement demandée.
+    """
+    methode = _texte(modele.get("methode", "?")).upper()
+    lignes = [f"# Rapport d'audit — {methode}", ""]
+    lignes.append(f"**Niveau de l'étudiant :** {niveau_etudiant}")
+    lignes.append("")
+
+    lignes.append("## 1. Le modèle compris par l'agent")
+    lignes.append("")
+    lignes.append("```json")
+    lignes.append(json.dumps(modele, ensure_ascii=False, indent=2))
+    lignes.append("```")
+    lignes.append("")
+
+    lignes.append("## 2. Le diagramme")
+    lignes.append("")
+    lignes.append("```mermaid")
+    lignes.append(diagramme or "%% diagramme indisponible")
+    lignes.append("```")
+    lignes.append("")
+
+    lignes.append("## 3. Les erreurs trouvées")
+    lignes.append("")
+    if not constats:
+        lignes.append("Aucune erreur détectée par les règles vérifiées. "
+                      "Ce n'est pas une preuve que ton modèle est parfait : "
+                      "relis-le aussi avec ton cours.")
+        lignes.append("")
+    else:
+        for numero, constat in enumerate(constats, start=1):
+            lignes.append(
+                f"### 3.{numero} [{constat.get('gravite', 'erreur')}] "
+                f"{constat.get('code', '?')} — {constat.get('message_technique', '')}"
+            )
+            lignes.append("")
+            elements = ", ".join(str(x) for x in (constat.get("elements") or []))
+            lignes.append(f"**Éléments concernés :** {elements or '—'}")
+            lignes.append("")
+            lignes.append(f"**Question (niveau 1) :** {constat.get('question', '')}")
+            lignes.append("")
+            lignes.append(f"**Indice (niveau 2) :** {constat.get('indice', '')}")
+            lignes.append("")
+            if correction_demandee:
+                lignes.append("**Explication complète (niveau 4, demandée) :** "
+                              + outils.donner_indice(constat.get("code", ""), 4))
+                lignes.append("")
+
+    lignes.append("## 4. Extraits utiles du cours")
+    lignes.append("")
+    vus = set()
+    if constats:
+        for constat in constats:
+            extrait = constat.get("extrait", "")
+            if constat.get("code") in vus:
+                continue
+            vus.add(constat.get("code"))
+            lignes.append(f"**{constat.get('code', '?')}** — {extrait or 'Aucun extrait trouvé.'}")
+            lignes.append("")
+    else:
+        lignes.append("Aucun extrait nécessaire : aucune erreur détectée.")
+        lignes.append("")
+
+    lignes.append("## 5. Hypothèses faites")
+    lignes.append("")
+    if hypotheses:
+        for hypothese in hypotheses:
+            lignes.append(f"- {hypothese}")
+    else:
+        lignes.append("- Aucune hypothèse : toutes les informations nécessaires étaient présentes.")
+    lignes.append("")
+
+    lignes.append("## 6. Et maintenant ?")
+    lignes.append("")
+    lignes.append("Tu peux passer en **mode mentor** : on traitera les erreurs une par une, "
+                  "avec des questions et des indices, jusqu'à ce que tu saches expliquer "
+                  "pourquoi c'était nécessaire.")
+    lignes.append("")
+    return "\n".join(lignes)
+
+
+def _rapport_ia_acceptable(texte: str, erreurs: list[dict]) -> bool:
+    """Vérifie que le modèle d'IA n'a pas oublié de section ni inventé d'étape."""
+    if not texte or len(texte.strip()) < 200:
+        return False
+    bas = texte.lower()
+    if "mentor" not in bas:
+        return False
+    if erreurs:
+        if "question" not in bas or "indice" not in bas:
+            return False
+        for erreur in erreurs:
+            if _texte(erreur.get("code")).lower() not in bas:
+                return False
+    return True
+
+
+def _rediger_rapport(modele: dict, constats: list[dict], diagramme: str,
+                     hypotheses: list[str], niveau_etudiant: str,
+                     correction_demandee: bool) -> str:
+    """Demande au modèle d'IA de reformuler le rapport ; repli déterministe sinon.
+
+    Le rapport de référence est construit par le programme. Le modèle d'IA ne
+    fait que le reformuler à partir des seuls résultats (consigne de la section 9).
+    S'il manque quelque chose, on renvoie le rapport de référence (plus sûr).
+    """
+    reference = composer_rapport(modele, constats, diagramme, hypotheses,
+                                 niveau_etudiant, correction_demandee)
+    try:
+        systeme = PROMPT_SYSTEME + "\n\n" + CONSIGNE_RAPPORT
+        message = (
+            "Voici le rapport de référence produit par le programme, avec tous les faits :\n\n"
+            + reference
+            + "\n\nReformule-le selon la consigne. Garde les mêmes codes d'erreur, "
+              "les mêmes questions et les mêmes indices : ne les remplace pas. "
+              "N'ajoute aucune erreur et n'en retire aucune."
+        )
+        texte, _modele = llm.appeler_llm([
+            {"role": "system", "content": systeme},
+            {"role": "user", "content": message},
+        ])
+        if _rapport_ia_acceptable(texte, constats):
+            return texte
+    except Exception:
+        pass
+    return reference
+
+
+def _plan_de_depart_texte(methode: str) -> str:
+    """Plan de départ de repli : des questions, sans donner les classes/entités."""
+    if methode == "uml":
+        questions = [
+            "Quels sont les objets importants de ton sujet, et quel nom leur donnerais-tu ?",
+            "Quelles informations faut-il retenir pour chacun de ces objets ?",
+            "Quels liens existent entre eux ? Combien de fois de chaque côté ?",
+            "L'un de ces objets est-il une sorte d'un autre ?",
+            "Comment reconnaît-on un objet précis parmi tous ceux de la même sorte ?",
+        ]
+    else:
+        questions = [
+            "Quels sont les types de fiches (entités) dont ton sujet a besoin ?",
+            "Quelles informations faut-il retenir sur chaque fiche ?",
+            "Laquelle sert à identifier une fiche de façon unique ?",
+            "Quels verbes relient les fiches, et combien de fois au minimum et au maximum ?",
+            "Certaines informations dépendent-elles de plusieurs fiches à la fois ?",
+        ]
+    lignes = ["# Plan de départ", "",
+              "Tu n'as pas encore décrit de modèle. Réponds à ces questions pour le construire :", ""]
+    lignes.extend(f"{i}. {q}" for i, q in enumerate(questions, start=1))
+    lignes += ["", "Quand tu as tes premiers éléments, reviens avec ton modèle : "
+                   "je le vérifierai avec les règles."]
+    return "\n".join(lignes)
+
+
+def _plan_de_depart(description: str, methode: str, niveau_etudiant: str) -> str:
+    """Plan de départ : un appel court au modèle, sinon les cinq questions de repli."""
+    try:
+        texte, _modele = llm.appeler_llm([
+            {"role": "system", "content": PROMPT_SYSTEME + "\n\n" + CONSIGNE_PLAN_DEPART},
+            {"role": "user", "content": (
+                f"Méthode : {methode}. Niveau de l'étudiant : {niveau_etudiant}.\n"
+                f"Sujet décrit par l'étudiant :\n{description}"
+            )},
+        ])
+        if _texte(texte):
+            return texte
+    except Exception:
+        pass
+    return _plan_de_depart_texte(methode)
+
+
+def audit_automatique(description: str, methode: str, niveau: str = "L2",
+                      on_etape=None) -> dict:
+    """Mode autonome : un seul prompt, aucun retour vers l'étudiant.
+
+    Signature et retour (cahier §6) :
+        audit_automatique(description, methode, niveau, on_etape=None) -> dict
+        clés : modele, erreurs, diagramme, rapport, journal, hypotheses
+
+    on_etape(phrase) est appelé à chaque phrase ajoutée au journal, dès que
+    l'action correspondante est faite.
+    """
+    methode = _normaliser_methode(methode)
+    niveau_etudiant = _normaliser_niveau(niveau)
+
+    journal: list[str] = []
+    hypotheses: list[str] = []
+
+    def dire(phrase: str):
+        journal.append(phrase)
+        if on_etape is not None:
+            on_etape(phrase)
+
+    dire("Lecture de la description de l'étudiant.")
+
+    # 1) Extraction -----------------------------------------------------------
+    try:
+        modele = outils.extraire_modele(_texte(description), methode)
+    except Exception as erreur:
+        message = _message_erreur_extraction(erreur)
+        dire(message)
+        vide = _modele_vide(methode)
+        return {"modele": vide, "erreurs": [], "diagramme": "",
+                "rapport": _rapport_impossible(message),
+                "journal": journal, "hypotheses": []}
+
+    hypotheses = _hypotheses_modele(modele)
+
+    if _modele_est_vide(modele):
+        dire("Aucun modèle n'a été décrit : je prépare un plan de départ.")
+        rapport = _plan_de_depart(description, methode, niveau_etudiant)
+        dire("Plan de départ rédigé.")
+        return {"modele": modele, "erreurs": [], "diagramme": "",
+                "rapport": rapport, "journal": journal, "hypotheses": hypotheses}
+
+    dire(f"Modèle extrait : {_resume_modele(modele)}.")
+
+    # 2) Vérification ---------------------------------------------------------
+    dire(f"Vérification avec les règles {methode.upper()}.")
+    try:
+        erreurs = outils.verifier_modele(modele)
+    except Exception as erreur:
+        message = ("Je n'ai pas réussi à vérifier ce modèle : "
+                   f"{type(erreur).__name__} — {erreur}")
+        dire(message)
+        return {"modele": modele, "erreurs": [], "diagramme": "",
+                "rapport": _rapport_impossible(message),
+                "journal": journal, "hypotheses": hypotheses}
+    erreurs = _trier_erreurs(erreurs)
+    nb_erreurs, nb_avertissements = _compter(erreurs)
+    dire(f"{nb_erreurs} erreur(s) et {nb_avertissements} avertissement(s) trouvés.")
+
+    # 3) Diagramme ------------------------------------------------------------
+    try:
+        diagramme = outils.dessiner_diagramme(modele)
+        dire("Diagramme Mermaid dessiné.")
+    except Exception as erreur:
+        diagramme = ""
+        dire(f"Le diagramme n'a pas pu être dessiné ({type(erreur).__name__}).")
+
+    # 4) Pour chaque erreur : indice niveau 1, indice niveau 2, extrait du cours
+    constats = _preparer_constats(erreurs)
+    for constat in constats:
+        dire(f"Indice niveau 1 prêt pour {constat['code']}.")
+        dire(f"Indice niveau 2 prêt pour {constat['code']}.")
+        dire(f"Extrait du cours cherché pour {constat['code']}.")
+
+    # 5) Rédaction du rapport ------------------------------------------------
+    correction_demandee = _demande_correction_complete(description)
+    rapport = _rediger_rapport(modele, constats, diagramme, hypotheses,
+                               niveau_etudiant, correction_demandee)
+    dire("Rapport rédigé.")
+
+    # 6) Retour du contrat ----------------------------------------------------
+    return {
+        "modele": modele,
+        "erreurs": erreurs,
+        "diagramme": diagramme,
+        "rapport": rapport,
+        "journal": journal,
+        "hypotheses": hypotheses,
+    }
+
+
+# ---------------------------------------------------------------------------
+# Mode mentor : la boucle d'états
+# ---------------------------------------------------------------------------
+
+def _questions_clarification(session: dict, sujet: str) -> str:
+    """Trois à cinq questions pour clarifier le sujet (repli : questions types)."""
+    try:
+        texte, _modele = llm.appeler_llm([
+            {"role": "system", "content": PROMPT_SYSTEME + "\n\n" + CONSIGNE_CLARIFICATION},
+            {"role": "user", "content": (
+                f"Méthode : {session['methode']}. Niveau : {session['niveau_etudiant']}.\n"
+                f"Ce que l'étudiant a écrit :\n{sujet}"
+            )},
+        ])
+        if _texte(texte):
+            return texte
+    except Exception:
+        pass
+    questions = [
+        "Quels sont les objets importants de ton sujet ?",
+        "Quelles informations faut-il retenir sur chacun ?",
+        "Quels liens existent entre eux, et combien de fois de chaque côté ?",
+        "L'un de ces objets est-il une sorte d'un autre ?",
+        "Comment reconnaît-on un objet précis parmi ceux de la même sorte ?",
+    ]
+    return ("Je n'ai pas pu appeler le modèle d'IA pour préparer mes questions. "
+            "En attendant, réponds à celles-ci :\n\n"
+            + "\n".join(f"{i}. {q}" for i, q in enumerate(questions, start=1)))
+
+
+def _etape_clarifier(session: dict, message: str) -> str:
+    """CLARIFIER : 3 à 5 questions, puis passage à MODELISER sur la réponse."""
+    if not session.get("_questions_posees"):
+        session["_sujet"] = message
+        session["_questions_posees"] = True
+        return _questions_clarification(session, message)
+
+    session["_sujet"] = (session.get("_sujet") or "") + "\n\n" + message
+    try:
+        modele = outils.extraire_modele(session["_sujet"], session["methode"])
+    except Exception as erreur:
+        return ("Je n'ai pas réussi à transformer tes réponses en modèle "
+                f"({_texte(erreur)[:400]}). Tu peux préciser les classes ou entités, "
+                "leurs attributs et leurs associations, ou corriger ta réponse.")
+
+    if _modele_est_vide(modele):
+        return ("Je n'ai pas encore assez d'éléments pour construire un modèle. "
+                "Ajoute les classes/entités, leurs attributs et les associations.")
+
+    session["modele"] = modele
+    session["etat"] = "MODELISER"
+    return ("Voici le modèle que j'ai compris : "
+            f"{_resume_modele(modele)}.\n\n"
+            "Ouvre l'onglet « Modèle JSON » : tu peux le corriger, puis clique sur "
+            "« Valider le modèle et vérifier ». Le diagramme s'affiche aussi dans "
+            "l'onglet « Diagramme ».")
+
+
+def valider_modele(session: dict, modele_ou_texte) -> str:
+    """L'étudiant a corrigé/validé le JSON : on passe à VERIFIER puis MENTORER/BILAN."""
+    try:
+        if isinstance(modele_ou_texte, str):
+            modele = json.loads(modele_ou_texte)
+        else:
+            modele = modele_ou_texte
+        propre = outils.normaliser_modele(modele)
+        if propre.get("methode") != session.get("methode"):
+            return ("La méthode du modèle ne correspond pas à la méthode de la session "
+                    f"({session.get('methode')}).")
+        erreurs = outils.verifier_modele(propre)
+    except Exception as erreur:
+        return f"Le modèle JSON n'est pas lisible : {type(erreur).__name__} — {erreur}"
+
+    session["modele"] = propre
+    session["erreurs"] = _trier_erreurs(erreurs)
+    session["etat"] = "VERIFIER"
+    initialiser_suivi_erreurs(session)
+
+    if not session["erreurs"]:
+        session["etat"] = "BILAN"
+        return _generer_bilan(session)
+
+    session["etat"] = "MENTORER"
+    session["_comprehension"] = None
+    return _presenter_erreur_courante(session)
+
+
+def _presenter_erreur_courante(session: dict) -> str:
+    """Montre la première erreur à traiter et son indice du niveau courant."""
+    if not session.get("erreurs"):
+        session["etat"] = "BILAN"
+        return _generer_bilan(session)
+
+    erreur = session["erreurs"][0]
+    cle = _cle_erreur(erreur)
+    niveau = session.setdefault("niveau_indice", {}).get(cle, 1)
+    if niveau < 1:
+        niveau = 1
+    session["niveau_indice"][cle] = niveau
+    session.setdefault("essais", {}).setdefault(cle, 0)
+
+    texte_hint = outils.donner_indice(erreur.get("code", ""), niveau)
+    session["nb_indices_utilises"] = session.get("nb_indices_utilises", 0) + 1
+
+    elements = ", ".join(str(x) for x in (erreur.get("elements") or []))
+    lignes = [
+        f"### Prochaine erreur : {erreur.get('code')} — {erreur.get('message_technique')}",
+        "",
+        f"**Éléments concernés :** {elements or '—'}",
+        "",
+    ]
+    if niveau == 1:
+        lignes.append(f"**Question :** {texte_hint}")
+    else:
+        lignes.append(f"**Question (niveau 1) :** {outils.donner_indice(erreur.get('code', ''), 1)}")
+        lignes.append("")
+        lignes.append(f"**Indice (niveau {niveau}) :** {texte_hint}")
+    lignes += ["", "Écris ce que tu proposes ; je vérifie ta correction."]
+    return "\n".join(lignes)
+
+
+def _demande_solution(message: str) -> bool:
+    return _demande_correction_complete(message)
+
+
+def _evaluer_comprehension(session: dict, info: dict, message: str) -> tuple[bool, str]:
+    """Demande au modèle si l'explication montre la compréhension (OUI/NON)."""
+    try:
+        systeme = PROMPT_SYSTEME + "\n\n" + CONSIGNE_COMPREHENSION
+        contenu = (
+            f"Méthode : {session['methode']}. Niveau : {session['niveau_etudiant']}.\n"
+            f"Notion à expliquer : {info.get('notion', '')}.\n"
+            f"Explication de l'étudiant : {message}"
+        )
+        texte, _modele = llm.appeler_llm([
+            {"role": "system", "content": systeme},
+            {"role": "user", "content": contenu},
+        ])
+        premier = _texte(texte).upper()
+        compris = premier.startswith("OUI")
+        # On enlève le OUI/NON du début pour la phrase de retour.
+        phrase = _texte(texte)
+        if phrase.upper().startswith(("OUI", "NON")):
+            phrase = phrase[3:].strip(" :.,\n\t")
+        return compris, phrase
+    except Exception:
+        # Repli sans modèle : une explication d'au moins 4 mots et pas « je ne sais pas ».
+        bas = _texte(message).lower()
+        compris = len(bas.split()) >= 4 and "je ne sais pas" not in bas
+        return compris, ""
+
+
+def _repondre_comprehension(session: dict, message: str) -> str:
+    info = session.get("_comprehension") or {}
+    compris, phrase = _evaluer_comprehension(session, info, message)
+    notion = info.get("notion", "")
+    code = info.get("code", "")
+
+    if compris:
+        if notion and notion not in session["notions_maitrisees"]:
+            session["notions_maitrisees"].append(notion)
+        if notion in session["notions_a_revoir"]:
+            session["notions_a_revoir"].remove(notion)
+        session["_comprehension"] = None
+        reponse = "Bien, tu as compris. " + (phrase or "Tu peux le réexpliquer avec tes mots.")
+        if session.get("erreurs"):
+            reponse += "\n\n" + _presenter_erreur_courante(session)
+        else:
+            session["etat"] = "BILAN"
+            reponse += "\n\n" + _generer_bilan(session)
+        return reponse
+
+    if notion and notion not in session["notions_a_revoir"]:
+        session["notions_a_revoir"].append(notion)
+    # On réexplique autrement (niveau 4), puis on redemande l'explication.
+    explication = outils.donner_indice(code, 4) if code else ""
+    session["nb_indices_utilises"] = session.get("nb_indices_utilises", 0) + 1
+    return ("Pas tout à fait encore. " + (phrase or "") + "\n\n"
+            "Je te réexplique autrement :\n\n" + explication + "\n\n"
+            "Réessaie : explique-moi avec tes mots pourquoi cette correction était nécessaire.")
+
+
+def _etape_mentorer(session: dict, message: str) -> str:
+    """MENTORER : correction guidée, une erreur à la fois, 4 niveaux d'indices."""
+    if session.get("_comprehension"):
+        return _repondre_comprehension(session, message)
+
+    if not session.get("erreurs"):
+        session["etat"] = "BILAN"
+        return _generer_bilan(session)
+
+    courante = session["erreurs"][0]
+    cle = _cle_erreur(courante)
+    code = courante.get("code", "")
+
+    # Demande explicite de la solution : niveau 4 (permis par le cahier).
+    if _demande_solution(message):
+        session["niveau_indice"][cle] = 4
+        session["nb_indices_utilises"] = session.get("nb_indices_utilises", 0) + 1
+        return ("Voici l'explication complète, comme tu l'as demandée :\n\n"
+                + outils.donner_indice(code, 4)
+                + "\n\nEssaie maintenant de l'appliquer et écris-moi ta correction.")
+
+    # Sinon l'étudiant propose une correction : on ré-extrait tout le modèle.
+    try:
+        nouveau = outils.extraire_modele(
+            message, session["methode"], modele_courant=session["modele"]
+        )
+    except Exception as erreur:
+        return ("Je n'ai pas réussi à transformer ta réponse en correction "
+                f"({_texte(erreur)[:400]}). Reformule-la, ou dis-moi « donne-moi la solution ».")
+
+    nouvelles = _trier_erreurs(outils.verifier_modele(nouveau))
+    session["modele"] = nouveau
+    session["erreurs"] = nouvelles
+    initialiser_suivi_erreurs(session)
+
+    cles_restantes = {_cle_erreur(e) for e in nouvelles}
+    if cle not in cles_restantes:
+        # L'erreur a disparu : on demande la vérification de compréhension.
+        session["_comprehension"] = {
+            "code": code,
+            "notion": courante.get("message_technique", ""),
+            "cle": cle,
+        }
+        return ("Bien, cette erreur a disparu. "
+                "Explique-moi avec tes mots pourquoi c'était nécessaire.")
+
+    # Toujours là : on monte d'un niveau et on remet cette erreur en tête.
+    session["erreurs"] = [e for e in nouvelles if _cle_erreur(e) == cle] + \
+                         [e for e in nouvelles if _cle_erreur(e) != cle]
+    session["essais"][cle] = session.get("essais", {}).get(cle, 0) + 1
+    nouveau_niveau = min(session.get("niveau_indice", {}).get(cle, 1) + 1, 4)
+    session["niveau_indice"][cle] = nouveau_niveau
+    session["nb_indices_utilises"] = session.get("nb_indices_utilises", 0) + 1
+    reponse = "Ce n'est pas encore corrigé.\n\n"
+    if nouveau_niveau == 1:
+        reponse += f"**Question :** {outils.donner_indice(code, 1)}"
+    else:
+        reponse += (f"**Question (niveau 1) :** {outils.donner_indice(code, 1)}\n\n"
+                    f"**Indice (niveau {nouveau_niveau}) :** "
+                    f"{outils.donner_indice(code, nouveau_niveau)}")
+    return reponse
+
+
+def _generer_bilan(session: dict) -> str:
+    """BILAN : notions maîtrisées, notions à revoir, nb d'indices, diagramme final."""
+    session["etat"] = "BILAN"
+    maitrisees = session.get("notions_maitrisees") or []
+    a_revoir = session.get("notions_a_revoir") or []
+    lignes = [
+        "## Bilan",
+        "",
+        "**Notions maîtrisées :** "
+        + (", ".join(maitrisees) if maitrisees else "—"),
+        "",
+        "**Notions à revoir :** " + (", ".join(a_revoir) if a_revoir else "—"),
+        "",
+        f"**Nombre d'indices utilisés :** {session.get('nb_indices_utilises', 0)}",
+        "",
+        "### Diagramme final",
+        "",
+        "```mermaid",
+    ]
+    modele = session.get("modele")
+    if modele:
+        try:
+            lignes.append(outils.dessiner_diagramme(modele))
+        except Exception:
+            lignes.append("")
+    lignes += ["```", ""]
+    if not session.get("erreurs"):
+        lignes.append("Toutes les erreurs détectées ont été corrigées. Bravo !")
+    else:
+        lignes.append(f"Il reste {len(session.get('erreurs') or [])} problème(s) à revoir.")
+    return "\n".join(lignes)
+
+
+def envoyer_message(session: dict, message: str) -> str:
+    """Fait avancer la boucle d'états avec un message de l'étudiant (mode mentor)."""
+    message = _texte(message)
+    if not message:
+        return "Écris-moi un message pour continuer."
+    _ajouter_historique(session, "user", message)
+
+    etat = session.get("etat", "CLARIFIER")
+    if etat == "CLARIFIER":
+        reponse = _etape_clarifier(session, message)
+    elif etat == "MODELISER":
+        reponse = ("Le modèle est prêt. Corrige-le dans l'onglet « Modèle JSON », "
+                   "puis clique sur « Valider le modèle et vérifier ».")
+    elif etat == "VERIFIER":
+        reponse = ("Le modèle a été vérifié. " +
+                   (_presenter_erreur_courante(session) if session.get("erreurs")
+                    else _generer_bilan(session)))
+    elif etat == "MENTORER":
+        reponse = _etape_mentorer(session, message)
+    elif etat == "BILAN":
+        reponse = ("Le bilan est terminé. Tu peux relancer une nouvelle session avec "
+                   "le bouton « Nouvelle session ».")
+    else:
+        reponse = "État inconnu. Relance une nouvelle session."
+
+    _ajouter_historique(session, "assistant", reponse)
+    return reponse
+
+
+def demarrer_mentor(session: dict) -> str:
+    """Après un audit autonome : passer directement à MENTORER (cahier §10)."""
+    if session.get("etat") == "BILAN" and not session.get("erreurs"):
+        return _generer_bilan(session)
+    session["etat"] = "MENTORER"
+    session["_comprehension"] = None
+    initialiser_suivi_erreurs(session)
+    return _presenter_erreur_courante(session)
+
+
+# ---------------------------------------------------------------------------
+# Compatibilité avec le notebook de départ : repondre()
+# ---------------------------------------------------------------------------
+
+def repondre(question, historique=None, max_etapes=5):
+    """Répond à une question libre (notebook demarrage.ipynb).
+
+    Même signature et même retour que le kit : (réponse, liste des outils utilisés).
+    On utilise le prompt système du cahier et, si possible, le cours comme contexte.
+    La boucle d'états du mode mentor est dans envoyer_message().
+    """
+    question = _texte(question)
+    outils_utilises = []
+    extraits = ""
+    try:
+        extraits = outils.chercher_dans_documents(question)
+        if extraits and extraits != "Rien trouvé dans les documents.":
+            outils_utilises.append("chercher_dans_documents")
+        else:
+            extraits = ""
+    except Exception:
+        extraits = ""
+
+    messages = [{"role": "system", "content": PROMPT_SYSTEME}]
+    messages += list(historique or [])
+    contenu = question
+    if extraits:
+        contenu += "\n\nExtraits du cours (à utiliser pour répondre, sans inventer) :\n" + extraits
+    messages.append({"role": "user", "content": contenu})
+
+    try:
+        reponse, _modele = llm.appeler_llm(messages)
+        return reponse, outils_utilises
+    except Exception as erreur:
+        return (f"Désolé, le modèle ne répond pas pour le moment : {erreur}", outils_utilises)

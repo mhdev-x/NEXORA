@@ -1,0 +1,10 @@
+Méthode : Merise
+Sujet : gestion d'une bibliothèque
+Acteurs ou objets du sujet : adhérents, livres, emprunts
+Informations à retenir pour chacun : nom, téléphone, titre, date d'emprunt
+Règles de gestion : un adhérent peut emprunter plusieurs livres ; un livre peut être emprunté plusieurs fois par des adhérents différents
+Mon modèle actuel (MCD) :
+- Entité Livre : id_livre (identifiant), titre, id_adherent
+- Entité Adherent : id_adherent (identifiant), nom, telephone
+- Association Emprunter entre Adherent et Livre : Adherent (0,N), Livre (0,N), attribut date_emprunt
+Ce que je veux : un audit complet de mon modèle.

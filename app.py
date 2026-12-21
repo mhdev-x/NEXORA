@@ -1,0 +1,406 @@
+"""Interface web Gradio de l'Agent Mentor de Conception (cahier v4.0, §12).
+
+Lancer :   python app.py      (puis ouvrir le lien affiché, http://127.0.0.1:7860)
+
+L'interface garde `demo` et `texte()` du kit (le notebook demarrage.ipynb
+importe demo). Elle propose :
+  - le choix de la méthode (UML ou Merise) et du niveau (L1, L2, L3) ;
+  - le mode autonome : prompt détaillé, journal d'actions en direct, rapport ;
+  - le mode mentor : dialogue, correction guidée erreur par erreur ;
+  - le modèle JSON modifiable avant vérification ;
+  - le diagramme Mermaid dans un iframe srcdoc (gr.HTML) + plan B textuel ;
+  - le bilan final (notions maîtrisées, notions à revoir, indices utilisés).
+"""
+
+from __future__ import annotations
+
+import html
+import json
+import queue
+import sys
+import threading
+
+import gradio as gr
+
+import agent
+import llm
+import outils
+from prompts import MODELE_PROMPT_DETAILLE
+
+# Font Awesome uniquement : aucun emoji dans l'interface (cahier §12).
+FONT_AWESOME = (
+    '<link rel="stylesheet" '
+    'href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.2/css/all.min.css">'
+)
+
+
+# ---------------------------------------------------------------------------
+# Utilitaires d'affichage (le `texte()` du kit est conservé)
+# ---------------------------------------------------------------------------
+
+def texte(contenu):
+    """Gradio donne le texte tel quel, ou en morceaux selon la version : on récupère le texte."""
+    if isinstance(contenu, str):
+        return contenu
+    if isinstance(contenu, list):
+        return " ".join(texte(c) for c in contenu)
+    if isinstance(contenu, dict):
+        return contenu.get("text", "")
+    return str(contenu)
+
+
+def _journal_md(phrases) -> str:
+    phrases = list(phrases or [])
+    if not phrases:
+        return ""
+    return "### Journal des actions\n\n" + "\n".join(f"- {p}" for p in phrases)
+
+
+def _statut_md() -> str:
+    modele = llm.modele_qui_repond()
+    return f"**Modèle d'IA :** {modele}" if modele else "**Modèle d'IA :** —"
+
+
+def _alerte_cle() -> str:
+    """Message explicite au démarrage si aucune clé d'API n'est configurée."""
+    try:
+        fournisseurs = llm.lister_fournisseurs()
+    except Exception as erreur:
+        return f"**Configuration :** problème dans le .env — {erreur}"
+    noms = {f["nom"] for f in fournisseurs}
+    if "groq" not in noms and "gemini" not in noms:
+        return ("**Configuration :** aucune clé Groq ni Gemini détectée. "
+                "L'agent essaiera Ollama (s'il tourne). Copie `.env.exemple` en `.env` "
+                "et mets ta clé gratuite dans `GROQ_API_KEY`, puis relance `python app.py`.")
+    return ""
+
+
+def _json_de_session(session) -> str:
+    if not session or not session.get("modele"):
+        return ""
+    return json.dumps(session["modele"], ensure_ascii=False, indent=2)
+
+
+def _iframe_mermaid(code: str) -> str:
+    """Un iframe srcdoc qui charge Mermaid.js et affiche le code fourni."""
+    document = (
+        "<!doctype html><html><head><meta charset='utf-8'>"
+        "<script src='https://cdn.jsdelivr.net/npm/mermaid@11/dist/mermaid.min.js'></script>"
+        "<style>body{margin:0;padding:10px;font-family:system-ui,sans-serif;background:#fff}"
+        "</style></head><body><pre class='mermaid'>"
+        + html.escape(code)
+        + "</pre><script>mermaid.initialize({startOnLoad:true});</script></body></html>"
+    )
+    return (
+        '<iframe srcdoc="' + html.escape(document, quote=True) + '" '
+        'style="width:100%;height:520px;border:1px solid #d1d5db;border-radius:8px;">'
+        "</iframe>"
+    )
+
+
+def _html_diagramme(modele):
+    """(html, code_mermaid) : iframe Mermaid + plan B textuel toujours disponible."""
+    if not modele:
+        return ("<p>Aucun diagramme pour le moment. Lance un audit ou décris ton modèle "
+                "en mode mentor.</p>", "")
+    try:
+        code = outils.dessiner_diagramme(modele)
+        plan_b = outils.diagramme_textuel(modele)
+    except Exception as erreur:
+        return (f"<p>Le diagramme n'a pas pu être fabriqué : {html.escape(str(erreur))}</p>", "")
+    bloc_secours = (
+        '<details style="margin-top:8px"><summary>Plan B : liste textuelle '
+        '(si Mermaid ne s\'affiche pas)</summary>'
+        "<pre style='white-space:pre-wrap'>" + html.escape(plan_b) + "</pre></details>"
+    )
+    return (_iframe_mermaid(code) + bloc_secours, code)
+
+
+def _sorties(session, chat, journal_md=None, rapport_md=None, bilan_md=None):
+    """Le tuple standard des 9 sorties partagées par tous les callbacks."""
+    if session is None:
+        return (None, chat or [], "", _html_diagramme(None)[0], "",
+                journal_md or "", rapport_md or "", bilan_md or "", _statut_md())
+
+    diagramme_html, diagramme_code = _html_diagramme(session.get("modele"))
+    if journal_md is None:
+        journal_md = _journal_md(session.get("journal"))
+    if rapport_md is None:
+        rapport_md = session.get("_rapport_audit", "")
+    if bilan_md is None:
+        bilan_md = session.get("_bilan", "")
+    return (
+        session,
+        chat or [],
+        _json_de_session(session),
+        diagramme_html,
+        diagramme_code,
+        journal_md,
+        rapport_md,
+        bilan_md,
+        _statut_md(),
+    )
+
+
+# ---------------------------------------------------------------------------
+# Callbacks
+# ---------------------------------------------------------------------------
+
+def nouvelle_session(methode: str, niveau: str):
+    session = agent.nouvelle_session(methode, niveau)
+    bienvenue = (
+        "Bonjour, je suis Mentor. Je t'aide à concevoir en UML ou en Merise, "
+        "et à comprendre tes erreurs avec des questions et des indices.\n\n"
+        "Écris ton sujet ou la description de ton modèle dans le message ci-dessous. "
+        "Je te poserai d'abord quelques questions pour clarifier ton sujet."
+    )
+    chat = [{"role": "assistant", "content": bienvenue}]
+    return _sorties(session, chat, journal_md="", rapport_md="", bilan_md="")
+
+
+def envoyer_chat(message, chat, session, methode, niveau):
+    if session is None:
+        session = agent.nouvelle_session(methode, niveau)
+    message = (message or "").strip()
+    if not message:
+        return _sorties(session, chat)
+    reponse = agent.envoyer_message(session, message)
+    chat = list(chat or [])
+    chat.append({"role": "user", "content": message})
+    chat.append({"role": "assistant", "content": reponse})
+    if session.get("etat") == "BILAN":
+        session["_bilan"] = reponse
+    return _sorties(session, chat)
+
+
+def valider_modele_ui(json_text, chat, session, methode, niveau):
+    if session is None:
+        session = agent.nouvelle_session(methode, niveau)
+    reponse = agent.valider_modele(session, json_text)
+    chat = list(chat or [])
+    chat.append({"role": "user", "content": "Je valide ce modèle JSON."})
+    chat.append({"role": "assistant", "content": reponse})
+    if session.get("etat") == "BILAN":
+        session["_bilan"] = reponse
+    return _sorties(session, chat)
+
+
+def passer_en_mentor(session, chat):
+    if session is None or not session.get("modele"):
+        chat = list(chat or []) + [{"role": "assistant", "content":
+            "Lance d'abord un audit en mode autonome (ou décris ton sujet en mode mentor) "
+            "pour que nous ayons un modèle à corriger."}]
+        return _sorties(session, chat)
+    reponse = agent.demarrer_mentor(session)
+    chat = list(chat or []) + [{"role": "assistant", "content": reponse}]
+    if session.get("etat") == "BILAN":
+        session["_bilan"] = reponse
+    return _sorties(session, chat)
+
+
+def lancer_audit(description, methode, niveau, session, chat):
+    """Générateur : lance l'audit dans un fil et affiche le journal au fur et à mesure."""
+    if not (description or "").strip():
+        chat = list(chat or []) + [{"role": "assistant", "content":
+            "Écris d'abord une description (ou choisis un exemple), puis relance l'audit."}]
+        yield _sorties(session, chat)
+        return
+
+    journal = []
+    file_attente: queue.Queue = queue.Queue()
+    resultat = {}
+
+    def on_etape(phrase):
+        file_attente.put(("journal", phrase))
+
+    def travail():
+        try:
+            resultat["valeur"] = agent.audit_automatique(
+                description, methode, niveau, on_etape=on_etape
+            )
+        except Exception as erreur:  # filet de sécurité, l'agent gère déjà les pannes usuelles
+            resultat["erreur"] = f"{type(erreur).__name__} : {erreur}"
+        finally:
+            file_attente.put(("fin", None))
+
+    fil = threading.Thread(target=travail, daemon=True)
+    fil.start()
+
+    # Premier affichage : on vide le rapport précédent et on montre le journal naissant.
+    yield _sorties(session, chat, journal_md=_journal_md([]),
+                   rapport_md="", bilan_md="")
+
+    while True:
+        genre, contenu = file_attente.get()
+        if genre == "journal":
+            journal.append(contenu)
+            yield _sorties(session, chat, journal_md=_journal_md(journal),
+                           rapport_md="", bilan_md="")
+        else:
+            break
+
+    if "erreur" in resultat:
+        chat = list(chat or []) + [{"role": "assistant", "content":
+            "L'audit s'est arrêté sur une erreur inattendue : " + resultat["erreur"]}]
+        yield _sorties(session, chat, journal_md=_journal_md(journal),
+                       rapport_md="", bilan_md="")
+        return
+
+    r = resultat["valeur"]
+    session = agent.session_depuis_audit(r, methode, niveau)
+    session["_rapport_audit"] = r.get("rapport", "")
+    session["_bilan"] = ""
+    if agent._modele_est_vide(r.get("modele") or {}) or not r.get("erreurs"):
+        # Plan de départ ou modèle sans erreur : on peut continuer en mentor plus tard.
+        if agent._modele_est_vide(r.get("modele") or {}):
+            session["etat"] = "CLARIFIER"
+    chat = [{"role": "assistant", "content":
+        "L'audit autonome est terminé. Lis le rapport et le journal. "
+        "Clique sur « Passer en mode mentor » pour corriger les erreurs une par une."}]
+    yield _sorties(session, chat, journal_md=_journal_md(r.get("journal") or journal),
+                   rapport_md=r.get("rapport", ""), bilan_md="")
+
+
+# ---------------------------------------------------------------------------
+# Construire l'interface
+# ---------------------------------------------------------------------------
+
+def creer_interface():
+    with gr.Blocks(title="Agent Mentor de Conception") as demo:
+        gr.HTML(
+            FONT_AWESOME +
+            '<h1 style="margin-bottom:0">'
+            '<i class="fa-solid fa-graduation-cap"></i> Agent Mentor de Conception</h1>'
+            '<p style="margin-top:4px">Un mentor UML et Merise qui vérifie ton modèle '
+            'avec des règles fiables et t\'explique comment le corriger.</p>'
+        )
+
+        with gr.Row():
+            methode = gr.Radio(
+                choices=[("UML — diagramme de classes", "uml"),
+                         ("Merise — MCD", "merise")],
+                value="uml", label="Méthode",
+            )
+            niveau = gr.Radio(choices=["L1", "L2", "L3"], value="L2",
+                              label="Niveau de l'étudiant")
+            bouton_nouvelle = gr.Button("Nouvelle session", variant="secondary")
+
+        statut = gr.Markdown("**Modèle d'IA :** —")
+        gr.Markdown(_alerte_cle())
+
+        with gr.Tabs():
+            with gr.Tab("Mode autonome"):
+                gr.Markdown(
+                    "Colle le **prompt détaillé** ci-dessous (ou ta propre description), "
+                    "puis clique sur **Lancer l'audit**. L'agent travaille seul : "
+                    "il extrait le modèle, vérifie, dessine, cherche dans le cours et "
+                    "rédige le rapport. Le journal se remplit au fur et à mesure."
+                )
+                description = gr.Textbox(
+                    value=MODELE_PROMPT_DETAILLE,
+                    lines=15,
+                    label="Ton prompt détaillé (sujet + modèle actuel)",
+                )
+                bouton_audit = gr.Button("Lancer l'audit", variant="primary")
+                journal_md = gr.Markdown()
+                rapport_md = gr.Markdown()
+                bouton_mentor = gr.Button("Passer en mode mentor")
+
+            with gr.Tab("Mode mentor"):
+                chatbot = gr.Chatbot(
+                    label="Dialogue avec Mentor", height=460,
+                    placeholder="Décris ton sujet ou ton modèle…",
+                    show_label=True,
+                )
+                with gr.Row():
+                    message_box = gr.Textbox(label="Ton message", lines=2, scale=4,
+                                             placeholder="Écris ta réponse ou ta correction…")
+                    bouton_envoyer = gr.Button("Envoyer", variant="primary", scale=1)
+                gr.Markdown(
+                    "Le modèle décodé apparaît dans l'onglet **Modèle JSON** : "
+                    "corrige-le si besoin, puis clique sur **Valider le modèle et vérifier**. "
+                    "Les erreurs sont traitées une par une ; écris ta correction en langage naturel."
+                )
+
+            with gr.Tab("Modèle JSON"):
+                gr.Markdown(
+                    "Modèle pivot (section 7 du cahier). Tu peux le corriger à la main, "
+                    "puis **Valider le modèle et vérifier**."
+                )
+                modele_json = gr.Code(value="", language="json", lines=22,
+                                      label="Modèle pivot (modifiable)",
+                                      interactive=True)
+                bouton_valider = gr.Button("Valider le modèle et vérifier",
+                                           variant="primary")
+
+            with gr.Tab("Diagramme"):
+                gr.Markdown(
+                    "Le diagramme est fabriqué à partir du JSON (jamais par l'IA). "
+                    "S'il ne s'affiche pas (pas d'internet), le plan B textuel est "
+                    "dans le bloc « Plan B » sous le cadre."
+                )
+                diagramme_html = gr.HTML(
+                    "<p>Aucun diagramme pour le moment.</p>"
+                )
+                diagramme_code = gr.Code(
+                    value="", language="markdown", lines=14,
+                    label="Texte Mermaid (à coller dans mermaid.live)",
+                    interactive=False,
+                )
+
+            with gr.Tab("Bilan"):
+                bilan_md = gr.Markdown()
+
+        session_state = gr.State(None)
+
+        sorties = [session_state, chatbot, modele_json, diagramme_html,
+                   diagramme_code, journal_md, rapport_md, bilan_md, statut]
+
+        # Au chargement de la page : une session prête à l'emploi.
+        demo.load(nouvelle_session, inputs=[methode, niveau], outputs=sorties)
+
+        bouton_nouvelle.click(nouvelle_session, inputs=[methode, niveau], outputs=sorties)
+
+        # Changer de méthode relance une nouvelle session (cahier §10).
+        methode.change(nouvelle_session, inputs=[methode, niveau], outputs=sorties)
+        niveau.change(nouvelle_session, inputs=[methode, niveau], outputs=sorties)
+
+        bouton_audit.click(
+            lancer_audit,
+            inputs=[description, methode, niveau, session_state, chatbot],
+            outputs=sorties,
+        )
+
+        bouton_envoyer.click(
+            envoyer_chat,
+            inputs=[message_box, chatbot, session_state, methode, niveau],
+            outputs=sorties,
+        )
+        message_box.submit(
+            envoyer_chat,
+            inputs=[message_box, chatbot, session_state, methode, niveau],
+            outputs=sorties,
+        )
+
+        bouton_valider.click(
+            valider_modele_ui,
+            inputs=[modele_json, chatbot, session_state, methode, niveau],
+            outputs=sorties,
+        )
+
+        bouton_mentor.click(
+            passer_en_mentor,
+            inputs=[session_state, chatbot],
+            outputs=sorties,
+        )
+
+    demo.queue()
+    return demo
+
+
+# Le notebook demarrage.ipynb fait : from app import demo ; demo.launch(share=True)
+demo = creer_interface()
+
+
+if __name__ == "__main__":
+    demo.launch(share=("google.colab" in sys.modules))

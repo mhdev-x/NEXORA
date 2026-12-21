@@ -1,0 +1,799 @@
+"""Les outils de l'agent Mentor (cahier v4.0, section 6).
+
+Les signatures sont figées :
+    extraire_modele(texte, methode, modele_courant=None) -> dict
+    verifier_modele(modele) -> list[dict]
+    donner_indice(code_erreur, niveau) -> str
+    chercher_dans_documents(mots) -> str          (fonction du kit, gardée telle quelle)
+    dessiner_diagramme(modele) -> str
+    proposer_tables(modele) -> dict               (Module B, souhaitable)
+
+FONCTIONS : dictionnaire nom -> fonction (contrat du kit).
+
+Les fonctions heure_dakar et wikipedia du kit sont supprimées : elles ne
+servent pas au projet.
+"""
+
+from __future__ import annotations
+
+import json
+import re
+import unicodedata
+from pathlib import Path
+
+import llm
+import rules
+from prompts import (
+    CONSIGNE_CORRECTION,
+    prompt_extraction,
+)
+
+DOSSIER = Path(__file__).resolve().parent
+DOSSIER_DOCUMENTS = DOSSIER / "documents"
+
+TYPES_UML = ("String", "Integer", "Float", "Boolean", "Date")
+TYPES_ALIASES = {
+    "str": "String", "string": "String", "texte": "String", "text": "String",
+    "int": "Integer", "integer": "Integer", "entier": "Integer",
+    "float": "Float", "double": "Float", "decimal": "Float", "réel": "Float",
+    "reel": "Float", "bool": "Boolean", "boolean": "Boolean",
+    "date": "Date", "datetime": "Date",
+}
+
+
+class ModeleInvalide(ValueError):
+    """Le JSON reçu ne peut pas être lu comme un modèle UML ou Merise."""
+
+
+class ErreurExtraction(RuntimeError):
+    """Le modèle d'IA n'a pas réussi à rendre un modèle JSON lisible."""
+
+
+# ---------------------------------------------------------------------------
+# Petits outils de texte
+# ---------------------------------------------------------------------------
+
+def _sans_accents(texte: str) -> str:
+    decompose = unicodedata.normalize("NFKD", texte or "")
+    return "".join(c for c in decompose if not unicodedata.combining(c))
+
+
+def _texte(valeur) -> str:
+    return "" if valeur is None else str(valeur).strip()
+
+
+def _liste(valeur) -> list:
+    if valeur is None:
+        return []
+    if isinstance(valeur, list):
+        return valeur
+    if isinstance(valeur, tuple):
+        return list(valeur)
+    return [valeur]
+
+
+def _est_vrai(valeur) -> bool:
+    if isinstance(valeur, str):
+        return valeur.strip().lower() in {"true", "vrai", "oui", "1"}
+    return bool(valeur)
+
+
+def _canoniser_type(type_brut) -> str:
+    """« int » -> « Integer », « str » -> « String »… Sinon on garde tel quel."""
+    t = _texte(type_brut)
+    if not t:
+        return ""
+    return TYPES_ALIASES.get(t.lower(), t)
+
+
+# ---------------------------------------------------------------------------
+# Normalisation du modèle pivot (même l'entrée d'un petit modèle local)
+# ---------------------------------------------------------------------------
+
+def _normaliser_attribut_uml(attribut) -> dict:
+    if isinstance(attribut, str):
+        attribut = {"nom": attribut}
+    if not isinstance(attribut, dict):
+        return {"nom": "", "type": ""}
+    return {
+        "nom": _texte(attribut.get("nom") or attribut.get("name") or ""),
+        "type": _canoniser_type(attribut.get("type") or attribut.get("type_donnee") or ""),
+    }
+
+
+def _normaliser_attributs_uml(valeur) -> list[dict]:
+    return [_normaliser_attribut_uml(a) for a in _liste(valeur)]
+
+
+def _normaliser_extremite(extremite) -> dict:
+    if not isinstance(extremite, dict):
+        extremite = {}
+    return {
+        "classe": _texte(extremite.get("classe") or extremite.get("class") or ""),
+        "multiplicite": _texte(extremite.get("multiplicite")
+                               or extremite.get("multiplicity") or ""),
+        "role": _texte(extremite.get("role") or ""),
+    }
+
+
+def _normaliser_modele_uml(brut: dict) -> dict:
+    classes = []
+    for classe in _liste(brut.get("classes")):
+        if isinstance(classe, str):
+            classe = {"nom": classe}
+        if not isinstance(classe, dict):
+            continue
+        parent = classe.get("parent")
+        classes.append({
+            "nom": _texte(classe.get("nom") or classe.get("name") or ""),
+            "abstraite": _est_vrai(classe.get("abstraite", classe.get("abstract", False))),
+            "parent": _texte(parent) if parent not in (None, "") else None,
+            "attributs": _normaliser_attributs_uml(classe.get("attributs")),
+        })
+
+    associations = []
+    for association in _liste(brut.get("associations")):
+        if not isinstance(association, dict):
+            continue
+        type_ = _texte(association.get("type") or "association").lower()
+        if type_ not in {"association", "composition", "agregation"}:
+            type_ = "association"
+        extremites = [_normaliser_extremite(e) for e in _liste(association.get("extremites"))]
+        classe_association = association.get("classe_association")
+        if isinstance(classe_association, dict) and _texte(classe_association.get("nom")
+                                                           or classe_association.get("name")):
+            classe_association = {
+                "nom": _texte(classe_association.get("nom") or classe_association.get("name")),
+                "attributs": _normaliser_attributs_uml(classe_association.get("attributs")),
+            }
+        else:
+            classe_association = None
+        associations.append({
+            "nom": _texte(association.get("nom") or association.get("name") or ""),
+            "type": type_,
+            "extremites": extremites,
+            "classe_association": classe_association,
+        })
+
+    return {"methode": "uml", "classes": classes, "associations": associations}
+
+
+def _normaliser_attribut_merise(attribut) -> dict:
+    if isinstance(attribut, str):
+        attribut = {"nom": attribut}
+    if not isinstance(attribut, dict):
+        return {"nom": "", "identifiant": False}
+    return {
+        "nom": _texte(attribut.get("nom") or attribut.get("name") or ""),
+        "identifiant": _est_vrai(attribut.get("identifiant", False)),
+    }
+
+
+def _normaliser_modele_merise(brut: dict) -> dict:
+    entites = []
+    for entite in _liste(brut.get("entites")):
+        if isinstance(entite, str):
+            entite = {"nom": entite}
+        if not isinstance(entite, dict):
+            continue
+        entites.append({
+            "nom": _texte(entite.get("nom") or entite.get("name") or ""),
+            "attributs": [_normaliser_attribut_merise(a)
+                          for a in _liste(entite.get("attributs") or entite.get("proprietes"))],
+        })
+
+    associations = []
+    for association in _liste(brut.get("associations")):
+        if not isinstance(association, dict):
+            continue
+        pattes_brutes = association.get("pattes")
+        if pattes_brutes is None and association.get("entites") is not None:
+            # Tolérance : un modèle qui donne « entites » + « cardinalites ».
+            noms = _liste(association.get("entites"))
+            cards = _liste(association.get("cardinalites"))
+            pattes_brutes = [
+                {"entite": noms[i] if i < len(noms) else "",
+                 "cardinalite": cards[i] if i < len(cards) else ""}
+                for i in range(max(len(noms), len(cards)))
+            ]
+        pattes = []
+        for patte in _liste(pattes_brutes):
+            if not isinstance(patte, dict):
+                patte = {}
+            pattes.append({
+                "entite": _texte(patte.get("entite") or patte.get("classe") or ""),
+                "cardinalite": _texte(patte.get("cardinalite") or ""),
+                "role": _texte(patte.get("role") or ""),
+            })
+        associations.append({
+            "nom": _texte(association.get("nom") or association.get("name") or ""),
+            "attributs": [{"nom": _texte((a.get("nom") if isinstance(a, dict) else a) or "")}
+                          for a in _liste(association.get("attributs") or [])],
+            "pattes": pattes,
+        })
+
+    return {"methode": "merise", "entites": entites, "associations": associations}
+
+
+def normaliser_modele(modele) -> dict:
+    """Remet un modèle au format exact de la section 7.
+
+    On ne juge pas le fond (les règles le font) : on complète seulement les
+    clés manquantes pour que le reste du code puisse lire le modèle sans planter.
+    """
+    if not isinstance(modele, dict):
+        raise ModeleInvalide("Un modèle doit être un objet JSON (dictionnaire).")
+    methode = _texte(modele.get("methode")).lower()
+    if methode == "uml":
+        return _normaliser_modele_uml(modele)
+    if methode == "merise":
+        return _normaliser_modele_merise(modele)
+    raise ModeleInvalide(
+        "La clé « methode » doit valoir « uml » ou « merise » "
+        f"(reçu : {methode or 'vide'})."
+    )
+
+
+# ---------------------------------------------------------------------------
+# 1. extraire_modele
+# ---------------------------------------------------------------------------
+
+def _lire_json(texte: str):
+    """Lit un objet JSON même entouré de ```json ... ``` ou de texte."""
+    if not texte:
+        return None
+    texte = texte.strip()
+    if texte.startswith("```"):
+        texte = re.sub(r"^```(?:json|JSON)?\s*", "", texte)
+        texte = re.sub(r"\s*```$", "", texte)
+    try:
+        return json.loads(texte)
+    except json.JSONDecodeError:
+        pass
+    # Cherche le premier objet { … } valide.
+    debut = texte.find("{")
+    if debut == -1:
+        return None
+    try:
+        objet, _ = json.JSONDecoder().raw_decode(texte, debut)
+        return objet
+    except json.JSONDecodeError:
+        # Dernier recours : du premier { au dernier }
+        fin = texte.rfind("}")
+        if fin > debut:
+            try:
+                return json.loads(texte[debut:fin + 1])
+            except json.JSONDecodeError:
+                return None
+    return None
+
+
+def extraire_modele(texte: str, methode: str,
+                    modele_courant: dict | None = None) -> dict:
+    """Transforme la description de l'étudiant en modèle pivot (JSON de la section 7).
+
+    - Si l'étudiant colle déjà un modèle JSON, on le lit sans appeler le modèle.
+    - Sinon, on demande au modèle d'IA avec la consigne d'extraction, on relit
+      le JSON ; s'il est invalide on redemande DEUX FOIS (trois essais au total).
+    - Si modele_courant est fourni, on demande d'appliquer uniquement la
+      correction demandée à ce modèle et de rendre le modèle complet.
+
+    Lève ErreurExtraction si les trois essais échouent.
+    """
+    methode = _texte(methode).lower()
+    if methode not in {"uml", "merise"}:
+        raise ValueError("La méthode doit être « uml » ou « merise ».")
+
+    # Cas pratique : un JSON de modèle est collé directement.
+    if not modele_courant:
+        colle = _lire_json(texte)
+        if isinstance(colle, dict) and ("classes" in colle or "entites" in colle):
+            try:
+                colle["methode"] = methode
+                return normaliser_modele(colle)
+            except (ModeleInvalide, TypeError, KeyError):
+                pass
+
+    systeme = prompt_extraction(methode)
+    if modele_courant is not None:
+        systeme = systeme + "\n\n" + CONSIGNE_CORRECTION
+
+    if modele_courant is not None:
+        contenu = (
+            "MODÈLE COURANT :\n"
+            + json.dumps(modele_courant, ensure_ascii=False, indent=1)
+            + "\n\nDEMANDE DE L'ÉTUDIANT :\n" + _texte(texte)
+        )
+    else:
+        contenu = _texte(texte)
+
+    messages = [
+        {"role": "system", "content": systeme},
+        {"role": "user", "content": contenu},
+    ]
+
+    derniere_erreur = "réponse inutilisable"
+    for essai in range(3):
+        try:
+            reponse, _modele = llm.appeler_llm(messages, json_mode=True)
+        except llm.ErreurLLM as erreur:
+            raise ErreurExtraction(str(erreur)) from erreur
+
+        donnees = _lire_json(reponse)
+        if not isinstance(donnees, dict):
+            derniere_erreur = "la réponse ne contenait pas un objet JSON lisible"
+            messages.append({"role": "assistant", "content": reponse or ""})
+            messages.append({
+                "role": "user",
+                "content": ("Ta réponse ne contenait pas un objet JSON lisible. "
+                            "Réponds uniquement par l'objet JSON, sans texte autour, "
+                            "sans balises. Essaie encore."),
+            })
+            continue
+
+        donnees["methode"] = methode
+        try:
+            return normaliser_modele(donnees)
+        except (ModeleInvalide, TypeError, KeyError) as erreur:
+            derniere_erreur = str(erreur)
+            messages.append({"role": "assistant", "content": reponse})
+            messages.append({
+                "role": "user",
+                "content": (f"Ce JSON n'est pas valide : {erreur}. "
+                            "Corrige sa forme et renvoie uniquement l'objet JSON complet."),
+            })
+
+    raise ErreurExtraction(
+        f"Je n'ai pas réussi à extraire un modèle {methode} après trois essais "
+        f"({derniere_erreur}). Reformule ta description en précisant les classes ou "
+        "entités, leurs attributs et leurs associations, puis réessaie."
+    )
+
+
+# ---------------------------------------------------------------------------
+# 2. verifier_modele
+# ---------------------------------------------------------------------------
+
+def verifier_modele(modele: dict) -> list[dict]:
+    """Lit la clé methode et applique le jeu de règles U ou M.
+
+    Rend une liste de constats : {code, gravite, elements, message_technique}.
+    Les erreurs sont classées avant les avertissements.
+    """
+    if not isinstance(modele, dict):
+        raise ValueError("Le modèle doit être un dictionnaire JSON.")
+    methode = _texte(modele.get("methode")).lower()
+    if methode not in {"uml", "merise"}:
+        raise ValueError("La clé « methode » doit valoir « uml » ou « merise ».")
+    propre = normaliser_modele(modele)
+    return rules.verifier(propre)
+
+
+# ---------------------------------------------------------------------------
+# 3. donner_indice
+# ---------------------------------------------------------------------------
+
+def donner_indice(code_erreur: str, niveau: int) -> str:
+    """Lit hints.json et renvoie le texte du niveau demandé (1 à 4)."""
+    try:
+        niveau = int(niveau)
+    except (TypeError, ValueError):
+        raise ValueError("Le niveau d'indice doit être un entier de 1 à 4.")
+    if niveau not in (1, 2, 3, 4):
+        raise ValueError("Le niveau d'indice doit être un entier de 1 à 4.")
+    entree = rules.HINTS.get(_texte(code_erreur).upper())
+    if not entree:
+        return f"Aucun indice n'existe pour le code « {code_erreur} » dans hints.json."
+    return entree[f"niveau_{niveau}"]
+
+
+# ---------------------------------------------------------------------------
+# 4. chercher_dans_documents — fonction du kit, gardée telle quelle
+# ---------------------------------------------------------------------------
+
+def chercher_dans_documents(mots):
+    """Cherche des mots dans les fichiers .txt et .md du dossier documents/ (vos cours, règlements, FAQ...)."""
+    mots_cles = [m.lower() for m in mots.split() if len(m) > 2]
+    trouves = []
+    for f in Path(__file__).parent.joinpath("documents").glob("*.*"):
+        if f.suffix not in (".txt", ".md"):
+            continue
+        for paragraphe in f.read_text(encoding="utf-8").split("\n\n"):
+            score = sum(paragraphe.lower().count(m) for m in mots_cles)
+            if score:
+                trouves.append((score, f.name, paragraphe.strip()))
+    trouves.sort(reverse=True)
+    return "\n---\n".join(f"[{nom}] {texte}" for _, nom, texte in trouves[:3]) or "Rien trouvé dans les documents."
+
+
+# ---------------------------------------------------------------------------
+# 5. dessiner_diagramme
+# ---------------------------------------------------------------------------
+
+def _id_mermaid(nom: str, prefixe: str, utilises: set) -> str:
+    """Un identifiant Mermaid sûr et unique (sans accents, espaces ni ponctuation)."""
+    base = _sans_accents(_texte(nom) or prefixe)
+    base = re.sub(r"[^A-Za-z0-9_]", "_", base).strip("_") or prefixe
+    if not (base[0].isalpha() or base[0] == "_"):
+        base = f"{prefixe}_{base}"
+    candidat = base
+    numero = 2
+    while candidat in utilises:
+        candidat = f"{base}_{numero}"
+        numero += 1
+    utilises.add(candidat)
+    return candidat
+
+
+def _texte_mermaid(valeur) -> str:
+    """Un texte sûr pour un libellé Mermaid (guillemets et retours ligne)."""
+    return _texte(valeur).replace('"', "'").replace("\n", " ")
+
+
+def _diagramme_uml(modele: dict) -> str:
+    classes = modele.get("classes", [])
+    associations = modele.get("associations", [])
+    utilises: set[str] = set()
+    ids = {}
+    for i, classe in enumerate(classes):
+        ids[i] = _id_mermaid(classe.get("nom"), f"Classe{i + 1}", utilises)
+
+    lignes = ["classDiagram"]
+
+    # 1. Les classes et leurs attributs
+    for i, classe in enumerate(classes):
+        lignes.append(f"    class {ids[i]} {{")
+        if classe.get("abstraite"):
+            lignes.append("        <<abstract>>")
+        for attribut in classe.get("attributs", []):
+            nom = _texte_mermaid(attribut.get("nom"))
+            type_ = _texte_mermaid(attribut.get("type")) or "String"
+            if nom:
+                lignes.append(f"        +{type_} {nom}")
+        lignes.append("    }")
+
+    # 2. L'héritage : parent <|-- enfant
+    for i, classe in enumerate(classes):
+        parent = _texte(classe.get("parent"))
+        if not parent:
+            continue
+        for j, autre in enumerate(classes):
+            if _cle_meme(autre.get("nom"), parent):
+                lignes.append(f"    {ids[j]} <|-- {ids[i]}")
+                break
+
+    # 3. Les associations
+    for i, association in enumerate(associations):
+        extremites = association.get("extremites", [])
+        nom = _texte_mermaid(association.get("nom"))
+        type_ = _texte(association.get("type")).lower()
+        if len(extremites) == 2:
+            gauche = _indice_classe(classes, extremites[0].get("classe"))
+            droite = _indice_classe(classes, extremites[1].get("classe"))
+            if gauche is None or droite is None:
+                continue  # règle U3 : la classe n'existe pas
+            mg = _texte_mermaid(extremites[0].get("multiplicite"))
+            md = _texte_mermaid(extremites[1].get("multiplicite"))
+            fleche = {"composition": "*--", "agregation": "o--"}.get(type_, "--")
+            morceau = f"    {ids[gauche]}"
+            if mg:
+                morceau += f' "{mg}"'
+            morceau += f" {fleche}"
+            if md:
+                morceau += f' "{md}"'
+            morceau += f" {ids[droite]}"
+            if nom:
+                morceau += f" : {nom}"
+            lignes.append(morceau)
+        elif len(extremites) > 2:
+            # Association n-aire (rare) : un nœud central relié à chaque classe.
+            assoc_id = _id_mermaid(f"Association{i + 1}", "Association", utilises)
+            lignes.append(f'    class {assoc_id}["{nom or "association"}"]')
+            for extremite in extremites:
+                indice = _indice_classe(classes, extremite.get("classe"))
+                if indice is not None:
+                    lignes.append(f"    {ids[indice]} -- {assoc_id}")
+            lignes.append(f"    {assoc_id} : <<association>>")
+
+        # La classe d'association est dessinée comme une classe reliée en pointillés
+        # à la première extrémité (cahier, correspondance Mermaid).
+        classe_association = association.get("classe_association")
+        if isinstance(classe_association, dict) and _texte(classe_association.get("nom")):
+            assoc_classe_id = _id_mermaid(classe_association.get("nom"),
+                                          f"ClasseAssociation{i + 1}", utilises)
+            lignes.append(f"    class {assoc_classe_id} {{")
+            for attribut in classe_association.get("attributs", []):
+                nom_a = _texte_mermaid(attribut.get("nom"))
+                type_a = _texte_mermaid(attribut.get("type")) or "String"
+                if nom_a:
+                    lignes.append(f"        +{type_a} {nom_a}")
+            lignes.append("    }")
+            if extremites:
+                indice = _indice_classe(classes, extremites[0].get("classe"))
+                if indice is not None:
+                    lignes.append(f"    {assoc_classe_id} .. {ids[indice]}")
+
+    return "\n".join(lignes)
+
+
+def _cle_meme(a, b) -> bool:
+    return _sans_accents(_texte(a)).lower().replace(" ", "") == \
+        _sans_accents(_texte(b)).lower().replace(" ", "")
+
+
+def _indice_classe(classes, nom):
+    for i, classe in enumerate(classes):
+        if _cle_meme(classe.get("nom"), nom):
+            return i
+    return None
+
+
+def _diagramme_merise(modele: dict) -> str:
+    entites = modele.get("entites", [])
+    associations = modele.get("associations", [])
+    utilises: set[str] = set()
+    ids_entites = {}
+    for i, entite in enumerate(entites):
+        ids_entites[i] = _id_mermaid(entite.get("nom"), f"Entite{i + 1}", utilises)
+
+    lignes = ["flowchart LR"]
+
+    # Entités : rectangle avec identifiant souligné en premier.
+    for i, entite in enumerate(entites):
+        identifiants = [a for a in entite.get("attributs", []) if a.get("identifiant")]
+        autres = [a for a in entite.get("attributs", []) if not a.get("identifiant")]
+        morceaux = [f"<b>{_texte(entite.get('nom')) or 'Entite'}</b>"]
+        for attribut in identifiants:
+            morceaux.append(f"<u>{_texte(attribut.get('nom'))}</u>")
+        for attribut in autres:
+            morceaux.append(_texte(attribut.get("nom")) or "?")
+        label = "<br/>".join(morceaux).replace('"', "'")
+        lignes.append(f'    {ids_entites[i]}["{label}"]')
+
+    # Associations : forme arrondie avec leurs attributs.
+    ids_associations = {}
+    for i, association in enumerate(associations):
+        ids_associations[i] = _id_mermaid(association.get("nom"), f"Association{i + 1}",
+                                           utilises)
+        morceaux = [f"<b>{_texte(association.get('nom')) or 'Association'}</b>"]
+        for attribut in association.get("attributs", []):
+            morceaux.append(_texte(attribut.get("nom")) or "?")
+        label = "<br/>".join(morceaux).replace('"', "'")
+        lignes.append(f'    {ids_associations[i]}(["{label}"])')
+
+    # Une patte = un trait entre l'entité et l'association, libellé cardinalité.
+    for i, association in enumerate(associations):
+        for patte in association.get("pattes", []):
+            indice = _indice_entite(entites, patte.get("entite"))
+            if indice is None:
+                continue  # règle M3 : entité inconnue
+            cardinalite = _texte_mermaid(patte.get("cardinalite")) or "?"
+            lignes.append(
+                f'    {ids_entites[indice]} ---|"{cardinalite}"| {ids_associations[i]}'
+            )
+
+    return "\n".join(lignes)
+
+
+def _indice_entite(entites, nom):
+    for i, entite in enumerate(entites):
+        if _cle_meme(entite.get("nom"), nom):
+            return i
+    return None
+
+
+def dessiner_diagramme(modele: dict) -> str:
+    """Renvoie le code Mermaid : classDiagram pour UML, flowchart pour Merise."""
+    propre = normaliser_modele(modele)
+    if propre["methode"] == "uml":
+        return _diagramme_uml(propre)
+    return _diagramme_merise(propre)
+
+
+def diagramme_textuel(modele: dict) -> str:
+    """Plan B si Mermaid ne s'affiche pas : liste simple des éléments du modèle."""
+    propre = normaliser_modele(modele)
+    lignes = []
+    if propre["methode"] == "uml":
+        lignes.append("Classes :")
+        for c in propre["classes"]:
+            attrs = ", ".join(a["nom"] or "?" for a in c["attributs"])
+            lignes.append(f"- {c['nom'] or '?'} : {attrs or '(aucun attribut)'}")
+        lignes.append("Associations :")
+        for a in propre["associations"]:
+            bouts = " — ".join(
+                f"{e['classe']} [{e['multiplicite'] or '?'}]" for e in a["extremites"]
+            )
+            lignes.append(f"- {a['nom'] or '(sans nom)'} : {bouts}")
+    else:
+        lignes.append("Entités :")
+        for e in propre["entites"]:
+            attrs = ", ".join(
+                (("(id) " if a["identifiant"] else "") + (a["nom"] or "?"))
+                for a in e["attributs"]
+            )
+            lignes.append(f"- {e['nom'] or '?'} : {attrs or '(aucun attribut)'}")
+        lignes.append("Associations :")
+        for a in propre["associations"]:
+            bouts = " — ".join(
+                f"{p['entite']} ({p['cardinalite'] or '?'})" for p in a["pattes"]
+            )
+            lignes.append(f"- {a['nom'] or '(sans nom)'} : {bouts}")
+    return "\n".join(lignes)
+
+
+# ---------------------------------------------------------------------------
+# 6. proposer_tables — Module B (souhaitable, première version)
+# ---------------------------------------------------------------------------
+
+def _nom_table(nom: str) -> str:
+    """Nom de table simple, sans accents ni espaces (ex. « LigneCommande »)."""
+    n = _sans_accents(_texte(nom)).strip()
+    n = re.sub(r"[^A-Za-z0-9_]", "_", n)
+    return n or "Table"
+
+
+def proposer_tables(modele: dict) -> dict:
+    """Renvoie les tables relationnelles déduites du modèle validé (Module B).
+
+    Format de retour (proposition non prévue par le cahier) :
+        {"methode": "merise"|"uml",
+         "tables": [{"nom", "cles": [...], "colonnes": [...],
+                     "cles_etrangeres": [{"colonnes", "table", "colonnes_table"}],
+                     "origine": "entite|classe|association|heritage"}],
+         "remarques": [...]}
+
+    C'est une aide de première version, à vérifier avec l'étudiant (vérification guidée).
+    """
+    propre = normaliser_modele(modele)
+    if propre["methode"] == "merise":
+        return _tables_merise(propre)
+    return _tables_uml(propre)
+
+
+def _tables_merise(modele: dict) -> dict:
+    tables = []
+    entites = modele["entites"]
+    noms_entites = [_texte(e.get("nom")) for e in entites]
+    cle_entite = {}
+
+    for entite in entites:
+        nom_table = _nom_table(entite.get("nom"))
+        cles = [a["nom"] for a in entite.get("attributs", []) if a.get("identifiant")]
+        colonnes = [a["nom"] for a in entite.get("attributs", []) if not a.get("identifiant")]
+        cle_entite[_cle_meme_key(entite.get("nom"))] = cles
+        tables.append({"nom": nom_table, "cles": cles, "colonnes": colonnes,
+                       "cles_etrangeres": [], "origine": "entite"})
+
+    for association in modele["associations"]:
+        pattes = association.get("pattes", [])
+        nom_assoc = association.get("nom") or "Association"
+        nom_table = _nom_table(nom_assoc)
+        attributs_assoc = [a["nom"] for a in association.get("attributs", [])]
+        noms = [p.get("entite") for p in pattes]
+        est_plusieurs = all((p.get("cardinalite", "").upper().endswith("N"))
+                            for p in pattes)
+
+        if len(pattes) >= 2 and est_plusieurs:
+            # Plusieurs-à-plusieurs : table de jonction avec clé composée.
+            ck = []
+            for p in pattes:
+                cle = cle_entite.get(_cle_meme_key(p.get("entite"))) or []
+                ck.extend(cle or ["id_" + _nom_table(p.get("entite")).lower()])
+            tables.append({
+                "nom": nom_table,
+                "cles": _uniques(ck),
+                "colonnes": attributs_assoc,
+                "cles_etrangeres": [
+                    {"colonnes": cle_entite.get(_cle_meme_key(p.get("entite"))) or
+                     ["id_" + _nom_table(p.get("entite")).lower()],
+                     "table": _nom_table(p.get("entite")),
+                     "colonnes_table": cle_entite.get(_cle_meme_key(p.get("entite"))) or
+                     ["id_" + _nom_table(p.get("entite")).lower()]}
+                    for p in pattes
+                ],
+                "origine": "association",
+            })
+        elif len(pattes) == 2:
+            # Une patte de cardinalité maximale 1 : la clé migre vers l'autre entité.
+            cote_un = None
+            for i, p in enumerate(pattes):
+                if not (p.get("cardinalite", "").upper().endswith("N")):
+                    cote_un = i
+            if cote_un is None:
+                cote_un = 0  # 1,1 des deux côtés : on choisit la première
+            autre = 1 - cote_un
+            source = _nom_table(noms[cote_un]) if noms[cote_un] else "Source"
+            destination = _nom_table(noms[autre]) if noms[autre] else "Destination"
+            cle_source = cle_entite.get(_cle_meme_key(noms[cote_un])) or []
+            marque = destino = None
+            for t in tables:
+                if t["nom"].lower() == destination.lower():
+                    destino = t
+                    break
+            if destino is not None:
+                for c in _uniques(cle_source + attributs_assoc):
+                    if c not in destino["colonnes"] and c not in destino["cles"]:
+                        destino["colonnes"].append(c)
+                if cle_source:
+                    destino["cles_etrangeres"].append({
+                        "colonnes": cle_source, "table": source,
+                        "colonnes_table": cle_source,
+                    })
+            # Les attributs de l'association restent dans la table pour la vérification.
+        else:
+            # Association ternaire ou réflexive : table de jonction.
+            ck = []
+            for p in pattes:
+                ck.extend(cle_entite.get(_cle_meme_key(p.get("entite"))) or [])
+            tables.append({
+                "nom": nom_table, "cles": _uniques(ck),
+                "colonnes": attributs_assoc,
+                "cles_etrangeres": [],
+                "origine": "association",
+            })
+
+    return {"methode": "merise", "tables": tables,
+            "remarques": ["Vérifie chaque clé étrangère avec l'étudiant : une erreur de "
+                          "cardinalité change le côté où migre la clé."]}
+
+
+def _cle_meme_key(nom) -> str:
+    return _sans_accents(_texte(nom)).lower().replace(" ", "")
+
+
+def _uniques(valeurs):
+    sortie = []
+    for v in valeurs:
+        if v and v not in sortie:
+            sortie.append(v)
+    return sortie
+
+
+def _tables_uml(modele: dict) -> dict:
+    tables = []
+    classes = modele["classes"]
+    ids = {}
+
+    for classe in classes:
+        nom = classe.get("nom") or "Classe"
+        attributs = [a["nom"] for a in classe.get("attributs", []) if a.get("nom")]
+        # Identifiant heuristique : le premier attribut qui commence ou finit par « id ».
+        identifiant = next((a for a in attributs
+                            if _cle_meme_key(a).startswith("id")
+                            or _cle_meme_key(a).endswith("id")), None)
+        cles = [identifiant] if identifiant else []
+        colonnes = [a for a in attributs if a != identifiant]
+        ids[_cle_meme_key(nom)] = (cles or [f"id_{_nom_table(nom).lower()}"])
+        tables.append({"nom": _nom_table(nom), "cles": cles, "colonnes": colonnes,
+                       "cles_etrangeres": [], "origine": "classe"})
+
+    # Héritage : option 1 (table par classe avec clé étrangère vers le parent).
+    for classe in classes:
+        parent = classe.get("parent")
+        if parent:
+            for t in tables:
+                if t["nom"].lower() == _nom_table(classe.get("nom")).lower():
+                    cle_parent = ids.get(_cle_meme_key(parent), [])
+                    if cle_parent:
+                        t["cles_etrangeres"].append({
+                            "colonnes": cle_parent, "table": _nom_table(parent),
+                            "colonnes_table": cle_parent,
+                        })
+    return {"methode": "uml", "tables": tables,
+            "remarques": ["Héritage : une table par classe, avec la clé du parent en "
+                          "clé étrangère ; d'autres choix sont possibles."]}
+
+
+# ---------------------------------------------------------------------------
+# Le dictionnaire du kit : nom -> fonction
+# ---------------------------------------------------------------------------
+
+FONCTIONS = {
+    "extraire_modele": extraire_modele,
+    "verifier_modele": verifier_modele,
+    "donner_indice": donner_indice,
+    "chercher_dans_documents": chercher_dans_documents,
+    "dessiner_diagramme": dessiner_diagramme,
+    "proposer_tables": proposer_tables,
+}

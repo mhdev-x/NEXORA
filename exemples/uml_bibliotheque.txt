@@ -1,0 +1,10 @@
+Méthode : UML
+Sujet : gestion d'une bibliothèque
+Acteurs ou objets du sujet : adhérents, livres, emprunts
+Informations à retenir pour chacun : nom, téléphone, titre, date d'emprunt
+Règles de gestion : un adhérent peut emprunter plusieurs livres ; un livre peut être emprunté plusieurs fois par des adhérents différents
+Mon modèle actuel :
+- Livre : id_livre (Integer), titre (String), date_emprunt (Date)
+- Adherent : id_adherent (Integer), nom (String), telephone (String)
+- Association Emprunter entre Livre et Adherent, multiplicités 0..* des deux côtés, pas de classe d'association.
+Ce que je veux : un audit complet de mon modèle.

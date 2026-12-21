@@ -1,0 +1,10 @@
+Méthode : UML
+Sujet : gestion des notes d'une classe
+Acteurs ou objets du sujet : étudiants, examens, notes
+Informations à retenir pour chacun : numéro d'étudiant, nom, date d'examen, note
+Règles de gestion : un étudiant passe plusieurs examens ; un examen est passé par plusieurs étudiants ; la note dépend à la fois de l'étudiant et de l'examen
+Mon modèle actuel :
+- Etudiant : id_etudiant (Integer), nom (String), note (Float)
+- Examen : id_examen (Integer), dateExamen (Date)
+- Association passer entre Etudiant et Examen, multiplicités 0..* des deux côtés, sans classe d'association.
+Ce que je veux : un audit complet de mon modèle.

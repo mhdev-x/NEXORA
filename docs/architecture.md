@@ -1,0 +1,185 @@
+# Architecture technique
+
+## Vue d'ensemble
+
+```
+app.py (Gradio)  ──►  agent.py (boucle d'états)
+                          │
+          ┌───────────────┼────────────────────┐
+          ▼               ▼                    ▼
+     outils.py        rules.py             prompts.py
+          │               │
+          ├──► llm.py     └──► hints.json
+          ├──► hints.json
+          └──► documents/
+```
+
+- **`app.py`** : interface Gradio. Ne décide rien : il appelle `agent.py`,
+  affiche les sorties, les erreurs et le journal.
+- **`agent.py`** : orchestration, mémoire de session, états, mode autonome
+  (`audit_automatique`) et mode mentor (`envoyer_message`).
+- **`outils.py`** : les cinq outils du cahier (+ `proposer_tables`, Module B).
+- **`rules.py`** : les règles U1–U10 et M1–M7, en Python pur, testables.
+- **`hints.json`** : message technique + 4 niveaux d'indice pour chaque code.
+- **`llm.py`** : un seul endroit qui appelle un fournisseur gratuit ; bascule
+  Groq → Gemini → Ollama (ou un seul fournisseur si `FOURNISSEUR` est fixé).
+- **`prompts.py`** : les prompts du cahier (section 9) et les prompts techniques.
+- **`documents/`** : les cours en `.md` pour `chercher_dans_documents`.
+
+Le principe à retenir : **l'IA extrait et rédige, le code Python décide.**
+`rules.py` ne dépend d'aucun modèle d'IA et ne fait aucun appel réseau.
+
+## Les contrats (cahier §6, §7, §11)
+
+### Outils (`outils.py`)
+
+```python
+extraire_modele(texte: str, methode: str, modele_courant: dict | None = None) -> dict
+verifier_modele(modele: dict) -> list[dict]
+donner_indice(code_erreur: str, niveau: int) -> str
+chercher_dans_documents(mots: str) -> str
+dessiner_diagramme(modele: dict) -> str
+proposer_tables(modele: dict) -> dict            # Module B
+```
+
+- `verifier_modele` rend une liste de constats
+  `{code, gravite, elements, message_technique}`.
+- `FONCTIONS` est le dictionnaire nom → fonction exigé par le kit.
+- `chercher_dans_documents` est la fonction du kit, **non modifiée**.
+- `heure_dakar` et `wikipedia` sont supprimées.
+
+### Modèle d'IA (`llm.py`)
+
+```python
+appeler_llm(messages: list[dict], json_mode: bool = False) -> tuple[str, str]
+```
+
+Rend `(texte, nom_du_modèle)`. Ordre d'essai sans `FOURNISSEUR` :
+Groq (si `GROQ_API_KEY`), Gemini (si clé + `MODELE_GEMINI`), puis Ollama.
+Avec `FOURNISSEUR=groq|gemini|ollama`, un seul fournisseur est utilisé.
+Une panne ou un quota fait passer au suivant ; si tout échoue, l'erreur
+contient le détail des essais et un message clair (pas de traceback à l'écran).
+
+Les adresses de base sont dans `llm.py` (conformément à la section 11) :
+`api.groq.com/openai/v1`, `generativelanguage.googleapis.com/v1beta/openai/`,
+`localhost:11434/v1`.
+
+### Mode autonome (`agent.py`)
+
+```python
+audit_automatique(description: str, methode: str, niveau: str, on_etape=None) -> dict
+```
+
+Retour : uniquement les six clés du contrat
+`modele, erreurs, diagramme, rapport, journal, hypotheses`.
+
+Déroulé (cahier §10) :
+
+1. `extraire_modele` (3 essais en cas de JSON invalide) ;
+2. `verifier_modele` → constats triés (erreurs d'abord) ;
+3. `dessiner_diagramme` ;
+4. pour chaque constat : `donner_indice(code, 1)`, `donner_indice(code, 2)`,
+   puis `chercher_dans_documents(message_technique)` ;
+5. rédaction du rapport par le modèle d'IA à partir de ces seuls résultats,
+   avec repli déterministe si le modèle ne répond pas ;
+6. retour du dictionnaire du contrat.
+
+`on_etape(phrase)` est appelé pour chaque phrase ajoutée à `journal`, au fur
+et à mesure. L'interface l'utilise pour remplir le journal en direct.
+
+### Mémoire de session et états (`agent.py`)
+
+États : `CLARIFIER → MODELISER → VERIFIER → MENTORER → BILAN`.
+
+Clés figées de la session : `methode`, `niveau_etudiant`, `etat`, `modele`,
+`erreurs`, `niveau_indice`, `essais`, `notions_maitrisees`, `notions_a_revoir`,
+`nb_indices_utilises`, `historique` (10 derniers messages), `journal`.
+
+Quelques clés internes préfixées `_` complètent le dialogue sans modifier le
+contrat : `_sujet`, `_questions_posees`, `_comprehension`, et dans l'interface
+`_rapport_audit`, `_bilan`.
+
+## Ce que fait chaque module
+
+### `rules.py`
+
+- Un fonction par règle (`_verifier_u4`, `_verifier_m7`…), réunies dans
+  `REGLES_UML` et `REGLES_MERISE`.
+- `verifier_uml` / `verifier_merise` : tous les constats, dédoublonnés et triés
+  (erreurs d'abord, puis par code).
+- `EXIGER_IDENTIFIANT = False` en tête de fichier : la règle U10 est optionnelle.
+- Aucune dépendance à un modèle : uniquement `rules.py`, `hints.json`, Python.
+- Détails des définitions et des heuristiques : [regles.md](regles.md).
+
+### `outils.py`
+
+- `extraire_modele` : lit d'abord un JSON collé ; sinon construit le prompt
+  d'extraction, appelle `llm.appeler_llm(json_mode=True)`, relit le JSON et le
+  normalise. En cas de JSON illisible, redemande avec le message d'erreur
+  (3 essais au total). Avec `modele_courant`, demande une correction du modèle
+  complet (pour le mode mentor).
+- `normaliser_modele` (interne) : complète les champs manquants et accepte de
+  petites variantes (types `int` → `Integer`, `str` → `String`, etc.), sans
+  jamais corriger le fond du modèle.
+- `verifier_modele` : normalise puis appelle les règles selon la clé `methode`.
+- `donner_indice` : lit `hints.json`, `niveau_1` à `niveau_4`.
+- `dessiner_diagramme` : Mermaid `classDiagram` (UML) ou `flowchart` (Merise) ;
+  les noms sont nettoyés pour Mermaid, les guillemets échappés.
+- `diagramme_textuel` : plan B (liste des classes/entités et des associations).
+- `proposer_tables` : prototype du Module B (entités → tables, clés étrangères,
+  table de jonction). C'est une aide à vérifier avec l'étudiant.
+
+### `agent.py`
+
+- `nouvelle_session` : crée le dictionnaire de mémoire.
+- `envoyer_message` : fait avancer la boucle d'états (mode mentor).
+- `valider_modele` : passe de MODELISER à VERIFIER, puis MENTORER ou BILAN.
+- `demarrer_mentor` : reprend le modèle et les erreurs d'un audit (état direct
+  MENTORER).
+- `session_depuis_audit` : construit la session à partir du résultat d'audit.
+- `composer_rapport` : rapport Markdown déterministe, dans l'ordre imposé.
+- `repondre` : compatibilité notebook, même retour `(réponse, outils_utilisés)`.
+
+Le mode mentor traite **une erreur à la fois** :
+
+- niveau 1 au départ ; chaque échec augmente le niveau (2, 3, 4) ;
+- le niveau 4 n'est donné qu'après au moins deux essais, ou sur demande explicite ;
+- quand l'erreur disparaît, l'agent demande « Explique-moi avec tes mots pourquoi
+  c'était nécessaire », puis range la notion dans `notions_maitrisees` ou
+  `notions_a_revoir` ;
+- `nb_indices_utilises` est incrémenté à chaque indice affiché ;
+- le bilan reprend les deux listes, le compteur et le diagramme final.
+
+### `app.py`
+
+Un seul `gr.Blocks`, avec 5 onglets : Mode autonome, Mode mentor, Modèle JSON,
+Diagramme, Bilan. La méthode et le niveau sont choisis en haut ; **changer de
+méthode ou de niveau relance une session** (cahier §10).
+
+- L'audit tourne dans un fil (thread) et envoie chaque phrase du journal par
+  une `queue.Queue` ; le générateur Gradio « yield » dès qu'une phrase arrive.
+- Le diagramme est un **iframe `srcdoc`** (`gr.HTML`) qui charge Mermaid.js.
+  Le plan B textuel est **toujours** visible sous le cadre.
+- Le modèle JSON est modifiable dans l'onglet « Modèle JSON » puis validé par
+  le bouton « Valider le modèle et vérifier ».
+- Aucun emoji ; les icônes (s'il y en a) viennent uniquement de Font Awesome.
+
+## Gestion des pannes (cahier §14)
+
+| Situation | Comportement |
+|---|---|
+| Pas d'internet | `llm.py` essaie le fournisseur suivant, puis Ollama ; si rien ne répond : message clair |
+| Limite journalière | bascule vers Gemini puis Ollama (ou un seul fournisseur si `FOURNISSEUR` est fixé) |
+| JSON invalide du modèle | 2 nouvelles tentatives (3 essais), puis demande de reformuler |
+| Extraction impossible | `Audit impossible` dans le rapport, journal explicite, aucune exception |
+| Question hors sujet | le prompt système dit de ramener gentiment vers la conception |
+| Information absente | champ vide + hypothèse écrite dans `hypotheses` (ex. type supposé `String`) |
+| Clé absente | `ErreurConfiguration` lisible ; l'application démarre quand même |
+| Mermaid ne s'affiche pas | liste textuelle sous le diagramme (`diagramme_textuel`) |
+| Modèle vide (sujet seul) | rapport = plan de départ avec des questions, sans donner les classes |
+
+## Compatibilité Colab
+
+`demarrage.ipynb` importe `repondre` depuis `agent.py` et `demo` depuis
+`app.py`. Les deux existent toujours, avec le même nom. Le notebook lance
+`demo.launch(share=True)` ; Gradio crée alors un lien `*.gradio.live`.

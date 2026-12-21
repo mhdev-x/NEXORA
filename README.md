@@ -1,0 +1,238 @@
+# NEXORA — Agent Mentor de Conception (UML & Merise)
+
+Agent IA du **Hackathon Agents IA ISI 2026** (Tech Galsen × AMEA).
+Il aide les étudiants en Génie Logiciel à vérifier et comprendre leurs
+diagrammes de classes UML et leurs MCD Merise.
+
+> **Le problème.** En soutenance, les jurys regardent d'abord la base de
+> données et les diagrammes UML ; beaucoup d'étudiants y échouent parce qu'ils
+> recopient la réponse sans la comprendre.
+>
+> **La solution.** Un agent mentor qui **vérifie le modèle avec des règles
+> Python fiables**, le dessine, puis guide l'étudiant par des questions et des
+> indices progressifs. L'IA extrait et rédige ; le code Python décide.
+
+![Mode autonome après un audit](docs/captures/02_mode_autonome.png)
+
+## Sommaire
+
+- [Ce que l'agent sait faire](#ce-que-lagent-sait-faire)
+- [Schéma de l'agent](#schéma-de-lagent)
+- [Installation et lancement](#installation-et-lancement)
+- [Utilisation](#utilisation)
+- [Règles de vérification](#règles-de-vérification)
+- [Structure du dépôt](#structure-du-dépôt)
+- [Tests](#tests)
+- [Démonstration](#démonstration)
+- [Équipe](#équipe)
+- [Documentation](#documentation)
+- [Limites connues et suite](#limites-connues-et-suite)
+
+## Ce que l'agent sait faire
+
+- **Deux méthodes** : UML (diagramme de classes) ou Merise (MCD), au choix.
+- **Mode autonome** : un seul prompt détaillé → extraction, vérification,
+  diagramme, recherche dans le cours, rapport complet, sans aucune question.
+  Le **journal des actions** s'affiche au fur et à mesure.
+- **Mode mentor** : dialogue guidé, une erreur à la fois, quatre niveaux
+  d'indices, question de compréhension après chaque correction, bilan final.
+- **Modèle JSON modifiable** avant vérification ; diagramme Mermaid avant/après
+  correction (plus un plan B textuel).
+- **Règles de vérification** : U1–U10 (UML) et M1–M7 (Merise), en Python pur.
+- **Pannes gérées** : bascule Groq → Gemini → Ollama, JSON invalide redemandé,
+  clé absente signalée clairement, question hors sujet ramenée vers le projet.
+- **Valeurs de cours** : les écritures de multiplicités / cardinalités du cours,
+  la clé étrangère déguisée (`id_client` dans Commande), l'héritage,
+  la composition, la classe d'association.
+
+## Schéma de l'agent
+
+```mermaid
+flowchart TD
+    E["Étudiant"] --> UI["app.py — interface Gradio"]
+    UI --> AG["agent.py — boucle d'états<br/>CLARIFIER → MODELISER → VERIFIER → MENTORER → BILAN"]
+    AG --> OUT["outils.py<br/>extraire_modele, verifier_modele, donner_indice,<br/>chercher_dans_documents, dessiner_diagramme"]
+    OUT --> LLM["llm.py — Groq → Gemini → Ollama"]
+    OUT --> R["rules.py — U1–U10, M1–M7"]
+    OUT --> H["hints.json — 4 niveaux par règle"]
+    OUT --> DOC["documents/ — cours .md"]
+    AG --> MEM[("mémoire de session<br/>methode, niveau, etat, modele, erreurs,<br/>niveau_indice, essais, notions, historique, journal")]
+    UI --> DIA["diagramme Mermaid<br/>iframe srcdoc + plan B textuel"]
+```
+
+Le schéma détaillé (cas d'utilisation, architecture, séquence, états) est dans
+[`docs/conception.md`](docs/conception.md).
+
+## Installation et lancement
+
+Prérequis : Python 3.10 ou plus. Une clé Groq gratuite :
+<https://console.groq.com/keys>.
+
+```bash
+python3 -m venv .venv
+source .venv/bin/activate        # Windows : .venv\Scripts\activate
+pip install -r requirements.txt
+cp .env.exemple .env             # mets ta clé dans GROQ_API_KEY
+python app.py                    # puis ouvre http://127.0.0.1:7860
+```
+
+**Google Colab** (plan B de démo) : ouvre `demarrage.ipynb`, ajoute
+`GROQ_API_KEY` dans les Secrets (icône clé), puis exécute les cellules.
+Le notebook importe `repondre` depuis `agent.py` et `demo` depuis `app.py` :
+ces deux noms sont conservés.
+
+### Variables de `.env.exemple`
+
+```dotenv
+GROQ_API_KEY=gsk_votre_cle_ici
+MODELE=openai/gpt-oss-20b
+# FOURNISSEUR=ollama
+GEMINI_API_KEY=
+MODELE_GEMINI=
+MODELE_OLLAMA=qwen2.5:3b
+```
+
+Sans `FOURNISSEUR`, `llm.py` essaie Groq, puis Gemini (si clé et modèle),
+puis Ollama. Avec `FOURNISSEUR=groq|gemini|ollama`, il n'utilise que celui-là.
+Le nom du modèle qui a répondu est affiché dans l'interface.
+
+## Utilisation
+
+1. Choisis **Méthode** (UML ou Merise) et **Niveau** (L1, L2, L3). Changer
+   l'un des deux relance une nouvelle session.
+2. **Mode autonome** : colle un prompt détaillé (le modèle est prérempli) et
+   clique sur **Lancer l'audit**. Le journal se remplit, puis le rapport arrive.
+3. **Mode mentor** : décris ton sujet dans le chat. L'agent pose 3 à 5
+   questions, propose un modèle JSON ; corrige-le, clique sur **Valider le
+   modèle et vérifier**, puis réponds aux questions de l'agent.
+4. **Diagramme** : le diagramme Mermaid s'affiche ; le plan B textuel est sous
+   le cadre.
+5. **Bilan** : notions maîtrisées, notions à revoir, nombre d'indices utilisés,
+   diagramme final.
+
+Six prompts prêts à coller (3 sujets × 2 méthodes) sont dans `exemples/`.
+Guide complet : [`docs/guide-utilisation.md`](docs/guide-utilisation.md).
+
+### Captures d'écran
+
+| Mode mentor | Diagramme |
+|---|---|
+| ![Mode mentor](docs/captures/01_mode_mentor.png) | ![Diagramme](docs/captures/03_diagramme.png) |
+
+| Modèle JSON modifiable | Après un audit, en mode mentor |
+|---|---|
+| ![Modèle JSON](docs/captures/04_modele_json.png) | ![Mentor après audit](docs/captures/05_mentor_apres_audit.png) |
+
+## Règles de vérification
+
+- **UML** : U1 nom de classe valide ; U2 classe non abstraite a un attribut ;
+  U3 association vers des classes existantes ; U4 multiplicité valide ;
+  U5 association nommée sans doublon ; U6 attribut d'association dans une
+  classe (plusieurs-à-plusieurs) ; U7 héritage valide ; U8 composition/
+  agrégation ; U9 clé étrangère déguisée ; U10 identifiant (optionnelle,
+  `EXIGER_IDENTIFIANT = False` par défaut).
+- **Merise** : M1 identifiant ; M2 attribut en plus de l'identifiant ;
+  M3 association et entités ; M4 cardinalité ; M5 propriété mal placée
+  (heuristique) ; M6 noms ; M7 clé étrangère dans le MCD.
+
+Chaque règle a `message_technique` + `niveau_1` … `niveau_4` dans
+`hints.json`. Le rapport du mode autonome s'arrête aux niveaux 1 et 2 ; le
+niveau 4 n'est donné qu'après deux essais ou sur demande explicite.
+Définitions et heuristiques : [`docs/regles.md`](docs/regles.md).
+
+## Structure du dépôt
+
+```
+NEXORA/
+  app.py              interface Gradio (garder demo, texte)
+  agent.py            boucle d'états, audit_automatique, repondre
+  outils.py           les 6 outils du cahier + FONCTIONS
+  llm.py              Groq → Gemini → Ollama, appeler_llm()
+  rules.py            règles U1–U10, M1–M7 (+ EXIGER_IDENTIFIANT)
+  prompts.py          prompts du cahier (section 9) + prompts techniques
+  hints.json          17 codes × 4 niveaux d'indice
+  tests_rules.py      tests des règles (pytest)
+  tests_data/modeles_tests.json   modèles faux + corrects
+  tests_agent.py      tests de l'orchestration (modèle simulé)
+  tests_llm.py        tests de la bascule de fournisseurs
+  pytest.ini          découvre tests_*.py
+  demarrage.ipynb     notebook Colab du kit (plan B)
+  requirements.txt    openai, gradio, requests, python-dotenv, pytest
+  .env.exemple        variables de la section 11
+  .gitignore          exclut .env
+  documents/          fiches de cours .md (lus par chercher_dans_documents)
+  exemples/           six prompts de démonstration
+  docs/               conception, architecture, règles, guide, tests, démo…
+  README.md
+```
+
+## Tests
+
+```bash
+python -m pytest -q
+```
+
+**98 tests passent**, sans clé d'API et sans réseau :
+
+- `tests_rules.py` (61) : règles U1–U9, M1–M7, le format des constats, les
+  multiplicités/cardinalités, `hints.json`, Mermaid, `proposer_tables` ;
+- `tests_agent.py` (27) : boucle d'états, audit autonome, rapport, compréhension,
+  mémoire de session, extraction avec un modèle simulé ;
+- `tests_llm.py` (10) : ordre des fournisseurs, `FOURNISSEUR`, bascule, erreurs.
+
+Les modèles de test sont dans `tests_data/modeles_tests.json` (un modèle
+correct par méthode + les trois cas faux imposés par le cahier : U4/U9/U6 et
+M1/M4/M7). Détails : [`docs/tests.md`](docs/tests.md).
+
+## Démonstration
+
+Plan de 5 minutes, checklist et trois sujets de secours :
+[`docs/demo.md`](docs/demo.md).
+
+```bash
+python app.py
+# onglet Mode autonome : coller exemples/uml_bibliotheque.txt, lancer l'audit
+```
+
+## Équipe
+
+Équipe de 4 : un L3, deux L2 (dont toi), un L1. Chacun explique sa partie
+devant le jury. Répartition de travail (cahier §16) :
+
+| Membre | Partie principale | Fichiers |
+|---|---|---|
+| L2 | règles UML, tests des règles UML | `rules.py` (U), `tests_rules.py`, `tests_data/` |
+| L2 | indices, diagrammes, exemples | `hints.json`, `outils.py` (dessiner), `exemples/` |
+| L3 | modèle, extraction, mode autonome, bascule | `llm.py`, `agent.py`, `prompts.py` |
+| L1 | Merise, interface, README, cours | `rules.py` (M), `app.py`, `documents/`, `README.md` |
+
+À compléter : nom de l'équipe, capitaine, noms des membres.
+
+## Documentation
+
+- [Conception — diagrammes](docs/conception.md)
+- [Architecture technique](docs/architecture.md)
+- [Règles de vérification](docs/regles.md)
+- [Guide d'utilisation](docs/guide-utilisation.md)
+- [Démonstration](docs/demo.md)
+- [Tests](docs/tests.md)
+- [Corrections apportées à la première ébauche](docs/corrections.md)
+
+## Limites connues et suite
+
+- Les prompts n'ont pas encore été testés avec une vraie clé (aucun appel réel
+  n'a été fait ici) ; les tests remplacent le modèle par une fonction simulée.
+- Les heuristiques (U6, M5, M6, « nom explicite » de U1) sont à confirmer avec
+  le professeur : ce sont des avertissements, pas des erreurs.
+- `documents/` contient des fiches de révision alignées sur le cours ; à
+  remplacer par les vrais cours de l'équipe.
+- `proposer_tables` (Module B) est une première version ; le MLD/SQL détaillé
+  reste à vérifier avec l'étudiant.
+- Pas encore de recherche sémantique (Chroma) ni de voix (Whisper) : après le MVP.
+- Le dépôt GitHub commun et la page de présentation sont à publier.
+
+## Sécurité et vie privée
+
+Aucune clé n'est dans le code. Le fichier `.env` est dans `.gitignore`.
+Les exemples n'utilisent que des données fictives. Aucune donnée personnelle
+n'est stockée : la session reste en mémoire dans le navigateur.

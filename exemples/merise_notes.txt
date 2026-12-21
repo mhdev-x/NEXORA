@@ -1,0 +1,10 @@
+Méthode : Merise
+Sujet : gestion des notes d'une classe
+Acteurs ou objets du sujet : étudiants, matières, notes
+Informations à retenir pour chacun : numéro d'étudiant, nom, libellé, coefficient, note
+Règles de gestion : un étudiant obtient une note dans plusieurs matières ; une matière est évaluée pour plusieurs étudiants ; la note dépend de l'étudiant et de la matière
+Mon modèle actuel (MCD) :
+- Entité Etudiant : id_etudiant (identifiant), nom
+- Entité Matiere : id_matiere (identifiant), libelle, coefficient, id_etudiant
+- Association obtenir entre Etudiant (0,N) et Matiere (0,N), avec la propriété note
+Ce que je veux : un audit complet de mon modèle.

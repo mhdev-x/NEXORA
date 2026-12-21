@@ -1,0 +1,15 @@
+Méthode : UML
+Sujet : gestion d'une boutique de quartier
+Acteurs ou objets du sujet : clients, commandes, produits, lignes de commande
+Informations à retenir pour chacun : nom, téléphone, date de commande, libellé, prix unitaire, quantité
+Règles de gestion : un client passe plusieurs commandes ; une commande contient plusieurs lignes ; une ligne de commande porte un produit
+Mon modèle actuel :
+- Client : id_client (Integer), nom (String), telephone (String)
+- Commande : id_commande (Integer), date_commande (Date), id_client (Integer)
+- Produit : id_produit (Integer), libelle (String), prixUnitaire (Float)
+- LigneCommande : id_ligne (Integer), quantite (Integer)
+Associations :
+- passer : Client 1 — Commande 0..*
+- contenir : Commande 1 — LigneCommande 1..* (composition)
+- porter : LigneCommande — Produit (je n'ai pas écrit les multiplicités)
+Ce que je veux : un audit complet de mon modèle.
