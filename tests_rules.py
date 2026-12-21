@@ -193,7 +193,7 @@ def test_cardinalites_refusees(cardinalite):
 
 @pytest.mark.parametrize("attribut", ["id_client", "clientId", "IDClient", "NumCli", "CodeCla"])
 def test_u9_detecte_les_formes_de_cle_etrangere(attribut):
-    # Cours : IDClient, NumCli, CodeCla — préfixes abrégés et majuscules compris.
+    # Cours : IDClient, NumCli, CodeCla - préfixes abrégés et majuscules compris.
     modele = copy.deepcopy(DONNEES["uml"]["correct"])
     modele["classes"].append({"nom": "Classe", "abstraite": False, "parent": None,
                               "attributs": [{"nom": "id_classe", "type": "Integer"}]})

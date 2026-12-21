@@ -1,4 +1,4 @@
-# Conception — diagrammes du projet (cahier §21)
+# Conception - diagrammes du projet (cahier §21)
 
 Les diagrammes sont écrits en Mermaid, GitHub les affiche directement.
 
@@ -30,7 +30,7 @@ flowchart LR
     Jury -.-> UC7
 ```
 
-## 2. Architecture — les fichiers et leurs dépendances
+## 2. Architecture - les fichiers et leurs dépendances
 
 ```mermaid
 classDiagram
@@ -103,7 +103,7 @@ classDiagram
     Rules --> Hints : message_technique
 ```
 
-## 3. Comportement — un tour de dialogue mentor
+## 3. Comportement - un tour de dialogue mentor
 
 ```mermaid
 sequenceDiagram
@@ -136,7 +136,7 @@ sequenceDiagram
     A-->>E: chat, JSON, diagramme
 ```
 
-## 4. Comportement — les cinq états de la session
+## 4. Comportement - les cinq états de la session
 
 ```mermaid
 stateDiagram-v2
@@ -164,7 +164,7 @@ flowchart TD
     D["Description de l'étudiant"] --> X["extraire_modele()<br/>l'IA transforme le texte en JSON pivot"]
     X --> Q{"Modèle vide ?"}
     Q -- oui --> P["plan de départ : questions, sans donner les classes"]
-    Q -- non --> V["verifier_modele()<br/>rules.py — Python déterministe"]
+    Q -- non --> V["verifier_modele()<br/>rules.py - Python déterministe"]
     V --> G["dessiner_diagramme()<br/>Mermaid, depuis le JSON"]
     V --> I["pour chaque erreur :<br/>donner_indice(1), donner_indice(2),<br/>chercher_dans_documents()"]
     G --> R["rapport<br/>modèle, diagramme, erreurs, indices,<br/>extraits, hypothèses, invitation mentor"]
@@ -172,7 +172,7 @@ flowchart TD
     R --> S[("modele, erreurs, diagramme,<br/>rapport, journal, hypotheses")]
 ```
 
-## 6. Données — le JSON pivot
+## 6. Données - le JSON pivot
 
 Le contrat complet est dans le cahier §7. Extrait :
 
@@ -212,7 +212,7 @@ SQ1–SQ8, ET1–ET6, AC1–AC7, OBJ1–OBJ5, COM1–COM7, CMP1–CMP6, DEP1–D
 et M1–M9,
 `message_technique` + `niveau_1`, `niveau_2`, `niveau_3`, `niveau_4`.
 
-## 7. Données — la mémoire de session
+## 7. Données - la mémoire de session
 
 | Clé | Rôle |
 |---|---|

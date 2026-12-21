@@ -1,4 +1,4 @@
-# UML — le diagramme de classes
+# UML - le diagramme de classes
 
 *Fiche alignée sur les cours `Introduction UML.docx`, `Diagramme des Classes.pdf` et `uml-cours-slides.pdf` (voir `sources/`).*
 

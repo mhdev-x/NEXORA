@@ -339,7 +339,7 @@ def test_extraction_reessaie_apres_une_erreur_passagere_du_fournisseur(monkeypat
         appels.append(messages)
         if len(appels) == 1:
             raise llm.ErreurLLM(
-                "groq (openai/gpt-oss-20b) : BadRequestError — Error code: 400 — "
+                "groq (openai/gpt-oss-20b) : BadRequestError - Error code: 400 - "
                 "Failed to validate JSON. Please adjust your prompt."
             )
         return json.dumps(UML_CORRECT), "modele-test"

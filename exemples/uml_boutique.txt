@@ -9,7 +9,7 @@ Mon modèle actuel :
 - Produit : id_produit (Integer), libelle (String), prixUnitaire (Float)
 - LigneCommande : id_ligne (Integer), quantite (Integer)
 Associations :
-- passer : Client 1 — Commande 0..*
-- contenir : Commande 1 — LigneCommande 1..* (composition)
-- porter : LigneCommande — Produit (je n'ai pas écrit les multiplicités)
+- passer : Client 1 - Commande 0..*
+- contenir : Commande 1 - LigneCommande 1..* (composition)
+- porter : LigneCommande - Produit (je n'ai pas écrit les multiplicités)
 Ce que je veux : un audit complet de mon modèle.

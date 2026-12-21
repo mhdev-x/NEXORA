@@ -24,7 +24,7 @@ DOCX fourni par l'équipe) et au cours.
 | Le **diagramme** ne suivait pas la correspondance du cahier | `classDiagram` UML (attributs typés, héritage `<|--`, composition `*--`, agrégation `o--`, classe d'association en pointillés `..`) ; Merise en `flowchart LR` avec identifiant souligné, association arrondie, cardinalité sur la patte ; plan B textuel toujours présent |
 | **Tests** non conformes | `tests_rules.py` + `tests_data/modeles_tests.json` : un modèle correct par méthode, les 3 modèles faux imposés (U4/U9/U6, M1/M4/M7) + les autres règles ; 222 tests au total, sans réseau |
 | **Documentation** absente | README, `docs/conception.md` (cas d'utilisation, architecture, séquence, états), architecture, règles, guide d'utilisation, ce fichier, tests, démo |
-| **Dates** fausses dans l'ancienne ébauche (26 déc.) | Le cahier v4.0 dit : 23 décembre (mi-parcours / finale campus), 26 décembre (grande finale). Le [site officiel](https://hackathon.empireduweb.com/) affichait aussi le 30 décembre (finale de campus) — à reconfirmer avec les organisateurs |
+| **Dates** fausses dans l'ancienne ébauche (26 déc.) | Le cahier v4.0 dit : 23 décembre (mi-parcours / finale campus), 26 décembre (grande finale). Le [site officiel](https://hackathon.empireduweb.com/) affichait aussi le 30 décembre (finale de campus) - à reconfirmer avec les organisateurs |
 
 ## Ce qui n'a pas changé (et c'est voulu)
 

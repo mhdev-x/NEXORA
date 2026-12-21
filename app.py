@@ -58,7 +58,7 @@ def _journal_md(phrases) -> str:
 
 def _statut_md() -> str:
     modele = llm.modele_qui_repond()
-    return f"**Modèle d'IA :** {modele}" if modele else "**Modèle d'IA :** —"
+    return f"**Modèle d'IA :** {modele}" if modele else "**Modèle d'IA :** -"
 
 
 def _alerte_cle() -> str:
@@ -66,7 +66,7 @@ def _alerte_cle() -> str:
     try:
         fournisseurs = llm.lister_fournisseurs()
     except Exception as erreur:
-        return f"**Configuration :** problème dans le .env — {erreur}"
+        return f"**Configuration :** problème dans le .env - {erreur}"
     noms = {f["nom"] for f in fournisseurs}
     if "groq" not in noms and "gemini" not in noms:
         return ("**Configuration :** aucune clé Groq ni Gemini détectée. "
@@ -122,7 +122,7 @@ def _markdown_tables(resultat: dict) -> str:
     for table in resultat.get("tables", []):
         cles = ", ".join(table.get("cles") or []) or "aucune"
         colonnes = ", ".join(table.get("colonnes") or []) or "aucune"
-        lignes.append(f"**{table.get('nom', '?')}** — clé primaire : {cles} ; colonnes : {colonnes}")
+        lignes.append(f"**{table.get('nom', '?')}** - clé primaire : {cles} ; colonnes : {colonnes}")
         for fk in table.get("cles_etrangeres", []):
             lignes.append(
                 "  - clé étrangère " + ", ".join(fk.get("colonnes", []))
@@ -154,7 +154,7 @@ def proposer_tables_ui(session, chat):
         session["_module_b_sql"] = resultat.get("sql", "")
     except Exception as erreur:
         session["_module_b_md"] = ("Module B impossible : " + type(erreur).__name__
-                                   + " — " + str(erreur))
+                                   + " - " + str(erreur))
         session["_module_b_sql"] = ""
     return _sorties(session, chat)
 
@@ -171,7 +171,7 @@ def _bilan_affichage(session) -> str:
                 session["_bilan"] = contenu
             except Exception as erreur:
                 contenu = ("Le bilan n'a pas pu être fabriqué : "
-                           + type(erreur).__name__ + " — " + str(erreur))
+                           + type(erreur).__name__ + " - " + str(erreur))
         return contenu
     restants = len(session.get("erreurs") or [])
     phrase = ("Le bilan final n'est pas encore prêt. État actuel : **"
@@ -216,11 +216,11 @@ def _sorties(session, chat, journal_md=None, rapport_md=None, bilan_md=None):
 # Callbacks
 # ---------------------------------------------------------------------------
 
-CHOIX_METHODES = [("UML", "uml"), ("Merise — MCD", "merise")]
-CHOIX_METHODES_L1 = [("Merise — MCD", "merise")]
+CHOIX_METHODES = [("UML", "uml"), ("Merise - MCD", "merise")]
+CHOIX_METHODES_L1 = [("Merise - MCD", "merise")]
 MESSAGE_UML_L1 = (
     "UML est enseigné en L2 et L3 : en L1, seul Merise (MCD) est accessible. "
-    "Le choix de la méthode a été ramené à Merise — MCD."
+    "Le choix de la méthode a été ramené à Merise - MCD."
 )
 
 
@@ -450,9 +450,9 @@ def creer_interface():
 
         gr.Markdown(
             "**Accès par niveau :** UML est enseigné en L2 et L3. En L1, le choix "
-            "de la méthode est limité à Merise — MCD (le sélecteur UML est désactivé)."
+            "de la méthode est limité à Merise - MCD (le sélecteur UML est désactivé)."
         )
-        statut = gr.Markdown("**Modèle d'IA :** —")
+        statut = gr.Markdown("**Modèle d'IA :** -")
         gr.Markdown(_alerte_cle())
 
         with gr.Tabs() as onglets_principaux:
@@ -519,7 +519,7 @@ def creer_interface():
             with gr.Tab("Bilan", id="bilan"):
                 bilan_md = gr.Markdown()
 
-            with gr.Tab("Module B — Tables & SQL", id="module-b"):
+            with gr.Tab("Module B - Tables & SQL", id="module-b"):
                 gr.Markdown(
                     "Module B (souhaitable) : propose les tables relationnelles et le SQL "
                     "à partir du modèle courant. Ce sont des **propositions à vérifier** "

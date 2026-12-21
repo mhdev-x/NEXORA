@@ -745,7 +745,7 @@ def donner_indice(code_erreur: str, niveau: int) -> str:
 
 
 # ---------------------------------------------------------------------------
-# 4. chercher_dans_documents — fonction du kit, gardée telle quelle
+# 4. chercher_dans_documents - fonction du kit, gardée telle quelle
 # ---------------------------------------------------------------------------
 
 def chercher_dans_documents(mots):
@@ -942,7 +942,7 @@ def _indice_entite(entites, nom):
 
 
 # ---------------------------------------------------------------------------
-# 5 bis. Autres diagrammes UML — rendus Mermaid
+# 5 bis. Autres diagrammes UML - rendus Mermaid
 # ---------------------------------------------------------------------------
 
 def _diagramme_cas_utilisation(modele: dict) -> str:
@@ -1274,7 +1274,7 @@ def diagramme_textuel(modele: dict) -> str:
             lignes.append(f"- {c['nom'] or '?'} : {attrs or '(aucun attribut)'}")
         lignes.append("Associations :")
         for a in propre["associations"]:
-            bouts = " — ".join(
+            bouts = " - ".join(
                 f"{e['classe']} [{e['multiplicite'] or '?'}]" for e in a["extremites"]
             )
             lignes.append(f"- {a['nom'] or '(sans nom)'} : {bouts}")
@@ -1288,7 +1288,7 @@ def diagramme_textuel(modele: dict) -> str:
             lignes.append(f"- {e['nom'] or '?'} : {attrs or '(aucun attribut)'}")
         lignes.append("Associations :")
         for a in propre["associations"]:
-            bouts = " — ".join(
+            bouts = " - ".join(
                 f"{p['entite']} ({p['cardinalite'] or '?'})" for p in a["pattes"]
             )
             lignes.append(f"- {a['nom'] or '(sans nom)'} : {bouts}")
@@ -1296,7 +1296,7 @@ def diagramme_textuel(modele: dict) -> str:
 
 
 # ---------------------------------------------------------------------------
-# 6. proposer_tables — Module B (souhaitable, première version)
+# 6. proposer_tables - Module B (souhaitable, première version)
 # ---------------------------------------------------------------------------
 
 def _nom_table(nom: str) -> str:

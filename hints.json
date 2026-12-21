@@ -52,7 +52,7 @@
     "message_technique": "Composition ou agrégation invalide",
     "niveau_1": "Dans cette relation, quel est le tout et quelle est la partie ? Sont-ils différents ?",
     "niveau_2": "Composition ou agrégation : le tout et la partie doivent être deux classes différentes. En composition, la multiplicité côté tout doit être 1 ou 0..1.",
-    "niveau_3": "Une Maison est composée de Pièces : le tout (Maison) est différent de la partie (Pièce). Si la maison disparaît, ses pièces disparaissent aussi — c'est ça, la composition.",
+    "niveau_3": "Une Maison est composée de Pièces : le tout (Maison) est différent de la partie (Pièce). Si la maison disparaît, ses pièces disparaissent aussi - c'est ça, la composition.",
     "niveau_4": "Corrige la relation : deux classes différentes, et côté tout de la composition écris 1 ou 0..1."
   },
   "U9": {

@@ -1,4 +1,4 @@
-Méthode : UML — diagramme d'objets
+Méthode : UML - diagramme d'objets
 Sujet : exemple concret d'une bibliothèque
 Objets : client1 (classe Client) avec nom = Awa et telephone = 770000000 ; livre1 (classe Livre) avec titre = UML.
 Liens : un lien emprunte relie client1 à livre1 ; un lien emprunte relie aussi client1 à ouvrage1.

@@ -1,4 +1,4 @@
-# Bases de données — notions essentielles
+# Bases de données - notions essentielles
 
 *Fiche alignée sur `BDR.docx` (voir `sources/`).*
 

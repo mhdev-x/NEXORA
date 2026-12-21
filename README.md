@@ -1,4 +1,4 @@
-# NEXORA — Agent Mentor de Conception (UML & Merise)
+# NEXORA - Agent Mentor de Conception (UML & Merise)
 
 Agent IA du **Hackathon Agents IA ISI 2026** (Tech Galsen × AMEA).
 Il aide les étudiants en Génie Logiciel à vérifier et comprendre leurs
@@ -15,7 +15,7 @@ activité) et leurs MCD Merise.
 > indices progressifs. L'IA extrait et rédige ; le code Python décide.
 
 **Pourquoi « UML et Merise » et pas « UML et bases de données » ?**
-UML est un langage de modélisation ; Merise est une méthode de conception, enseignée dans le cours de bases de données. Le projet couvre les diagrammes UML du cours et le MCD Merise — et garde « bases de données » comme domaine et comme suite : le passage au relationnel (MLD), puis le SQL, est le Module B.
+UML est un langage de modélisation ; Merise est une méthode de conception, enseignée dans le cours de bases de données. Le projet couvre les diagrammes UML du cours et le MCD Merise - et garde « bases de données » comme domaine et comme suite : le passage au relationnel (MLD), puis le SQL, est le Module B.
 
 ![Mode autonome après un audit](docs/captures/02_mode_autonome.png)
 
@@ -38,7 +38,7 @@ UML est un langage de modélisation ; Merise est une méthode de conception, ens
 - **Deux méthodes** : UML (neuf types : classes, cas d'utilisation, séquence,
   états-transitions, activité, objets, communication, composants, déploiement)
   ou Merise (MCD), au choix. **UML est réservé aux L2 et L3** ; en L1,
-  l'interface ne propose que Merise — MCD.
+  l'interface ne propose que Merise - MCD.
 - **Mode autonome** : un seul prompt détaillé → extraction, vérification,
   diagramme, recherche dans le cours, rapport complet, sans aucune question.
   Le **journal des actions** s'affiche au fur et à mesure. On peut aussi
@@ -59,7 +59,7 @@ UML est un langage de modélisation ; Merise est une méthode de conception, ens
   parcours complet (extraction, JSON modifiable, règles, indices, Mermaid,
   rapport, mentor, bilan). Voir [`docs/autres-diagrammes.md`](docs/autres-diagrammes.md).
 - **Conception de base de données** : le MCD Merise est vérifié par M1–M9 ;
-  l'onglet **Module B — Tables & SQL** propose les tables, clés primaires/étrangères,
+  l'onglet **Module B - Tables & SQL** propose les tables, clés primaires/étrangères,
   tables de jonction et un SQL simple à vérifier avec l'étudiant.
 - **Pannes gérées** : bascule auto Groq → Gemini → OpenRouter → Mistral → DeepSeek → OpenAI → Ollama, JSON invalide redemandé,
   clé absente signalée clairement, question hors sujet ramenée vers le projet.
@@ -71,13 +71,13 @@ UML est un langage de modélisation ; Merise est une méthode de conception, ens
 
 ```mermaid
 flowchart TD
-    E["Étudiant"] --> UI["app.py — interface Gradio"]
-    UI --> AG["agent.py — boucle d'états<br/>CLARIFIER → MODELISER → VERIFIER → MENTORER → BILAN"]
+    E["Étudiant"] --> UI["app.py - interface Gradio"]
+    UI --> AG["agent.py - boucle d'états<br/>CLARIFIER → MODELISER → VERIFIER → MENTORER → BILAN"]
     AG --> OUT["outils.py<br/>extraire_modele, verifier_modele, donner_indice,<br/>chercher_dans_documents, dessiner_diagramme"]
-    OUT --> LLM["llm.py — fournisseurs LLM avec bascule"]
+    OUT --> LLM["llm.py - fournisseurs LLM avec bascule"]
     OUT --> R["rules.py + regles_autres_uml.py<br/>U1–U11, M1–M9, UC, SQ, ET, AC"]
-    OUT --> H["hints.json — 4 niveaux par règle"]
-    OUT --> DOC["documents/ — cours .md"]
+    OUT --> H["hints.json - 4 niveaux par règle"]
+    OUT --> DOC["documents/ - cours .md"]
     AG --> MEM[("mémoire de session<br/>methode, type_diagramme, niveau, etat, modele,<br/>erreurs, niveau_indice, essais, notions, journal")]
     UI --> DIA["diagramme Mermaid<br/>iframe srcdoc + plan B textuel"]
 ```
@@ -134,7 +134,7 @@ l'interface. Détails et exemples dans `.env.exemple`.
    seulement pour UML : classes, cas d'utilisation, séquence, états-transitions,
    activité, objets, communication, composants, déploiement) et **Niveau**
    (L1, L2, L3). Changer l'un des trois relance une nouvelle session.
-   **En L1, UML est masqué et la session bascule sur Merise — MCD** : UML
+   **En L1, UML est masqué et la session bascule sur Merise - MCD** : UML
    s'apprend en L2 et L3.
 2. **Mode autonome** : colle un prompt détaillé (le modèle est prérempli) ou
    directement un énoncé d'exercice, puis clique sur **Lancer l'audit**.
@@ -151,7 +151,7 @@ l'interface. Détails et exemples dans `.env.exemple`.
    actuel et le nombre de problèmes restants. Après le bilan, le chat reste
    ouvert : une question comme « Explique-moi comment on résout cet exercice »
    reçoit une explication basée sur le modèle final et le cours.
-6. **Module B — Tables & SQL** : clique sur « Proposer les tables et le SQL »
+6. **Module B - Tables & SQL** : clique sur « Proposer les tables et le SQL »
    pour obtenir le passage au relationnel (clés étrangères, tables de jonction)
    et un `CREATE TABLE` simple à vérifier.
 
@@ -238,7 +238,7 @@ python -m pytest -q
 - `tests_agent.py` (35) : boucle d'états, audit autonome, rapport, compréhension,
   mémoire de session, extraction avec un modèle simulé ;
 - `tests_acces_niveaux.py` (6) : en L1, UML est refusé et l'interface basculte
-  sur Merise — MCD ; en L2/L3, UML est autorisé ;
+  sur Merise - MCD ; en L2/L3, UML est autorisé ;
 - `tests_llm.py` (17) : fournisseurs (Groq, Gemini, OpenRouter, Mistral, DeepSeek, OpenAI, Ollama), `FOURNISSEUR`, bascule, erreurs, repli JSON.
 
 Les modèles de test sont dans `tests_data/modeles_tests.json` (un modèle
@@ -271,7 +271,7 @@ La répartition par niveau suit le tableau de travail ; la [documentation d'équ
 
 ## Documentation
 
-- [Conception — diagrammes](docs/conception.md)
+- [Conception - diagrammes](docs/conception.md)
 - [Architecture technique](docs/architecture.md)
 - [Règles de vérification](docs/regles.md)
 - [Guide d'utilisation](docs/guide-utilisation.md)

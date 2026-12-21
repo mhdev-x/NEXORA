@@ -1,4 +1,4 @@
-Méthode : UML — diagramme de composants
+Méthode : UML - diagramme de composants
 Architecture : IHM requiert IEmprunt ; ServiceEmprunt fournit IEmprunt et requiert ICompte ; ServiceCompte fournit ICompte.
 Dépendances : IHM dépend de ServiceEmprunt via ICompte ; ServiceEmprunt dépend de ServiceCompte via ICompte.
 Ce que je veux : un audit complet de mon diagramme de composants.

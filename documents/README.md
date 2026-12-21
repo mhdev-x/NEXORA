@@ -1,4 +1,4 @@
-# documents/ — extraits de cours pour la recherche documentaire
+# documents/ - extraits de cours pour la recherche documentaire
 
 Ces fichiers `.md` sont lus par l'outil `chercher_dans_documents(mots)` de
 `outils.py`. Chaque paragraphe (séparé par une ligne vide) est un passage

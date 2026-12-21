@@ -47,7 +47,7 @@ En haut :
   relance une nouvelle session ; le prompt détaillé est adapté au type choisi.
 - **Niveau de l'étudiant** : L1, L2 ou L3. Il change la façon dont l'agent
   parle (plus d'analogies pour un L1). **En L1, UML est interdit** : le choix
-  de la méthode est limité à Merise — MCD et le sélecteur de type UML est
+  de la méthode est limité à Merise - MCD et le sélecteur de type UML est
   désactivé, car UML est enseigné en L2 et L3.
 - **Modèle d'IA** : le nom du modèle qui a répondu au dernier appel.
 
@@ -60,7 +60,7 @@ Six onglets :
 | Modèle JSON | voir et corriger le modèle pivot avant de cliquer sur « Valider le modèle et vérifier » |
 | Diagramme | le diagramme Mermaid, + le plan B textuel |
 | Bilan | notions maîtrisées, notions à revoir, nombre d'indices utilisés |
-| Module B — Tables & SQL | passage au relationnel : tables, clés étrangères, SQL simple à vérifier |
+| Module B - Tables & SQL | passage au relationnel : tables, clés étrangères, SQL simple à vérifier |
 
 ## 4. Le mode autonome (pour aller vite)
 
@@ -118,10 +118,10 @@ donner la réponse.
 Tu peux aussi écrire un modèle JSON entier dans l'onglet **Modèle JSON** et
 cliquer sur **Valider le modèle et vérifier** sans passer par le chat.
 
-### L'onglet Module B — Tables & SQL
+### L'onglet Module B - Tables & SQL
 
 Quand un modèle existe dans la session (après un audit ou une validation), ouvre
-l'onglet **Module B — Tables & SQL** et clique sur **Proposer les tables et le
+l'onglet **Module B - Tables & SQL** et clique sur **Proposer les tables et le
 SQL (Module B)**. L'agent propose :
 
 - une table par classe/entité, avec sa clé primaire ;
@@ -188,7 +188,7 @@ puis Ollama. Les variables sont dans `.env.exemple`.
 ## 7. Les exemples fournis
 
 Le dossier `exemples/` contient des prompts prêts à coller pour la démo :
-bibliothèque, boutique de quartier, notes d'une classe — en UML et en Merise,
+bibliothèque, boutique de quartier, notes d'une classe - en UML et en Merise,
 avec un modèle volontairement faux. Voir [demo.md](demo.md).
 
 Le dossier `tests_data/` contient les modèles JSON des tests (plusieurs

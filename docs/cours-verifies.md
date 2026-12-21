@@ -30,7 +30,7 @@ suivants ont été appliqués.
 
 ## Changements appliqués
 
-### 1. U4 — multiplicité absente (cours : elle vaut 1)
+### 1. U4 - multiplicité absente (cours : elle vaut 1)
 
 `Diagramme des Classes.pdf` (p. 7/12) : « *En l'absence de spécification, la
 cardinalité vaut 1.* »
@@ -42,7 +42,7 @@ cardinalité vaut 1.* »
 - Testé : `test_u4_multiplicite_absente_est_un_avertissement`,
   `test_u4_multiplicite_invalide_reste_une_erreur`.
 
-### 2. M8 — propriété unique dans tout le MCD
+### 2. M8 - propriété unique dans tout le MCD
 
 `SUPPORT-SI-DD-ET-MCD.docx` : « *une propriété ne peut pas apparaître plusieurs
 fois dans un MCD. Autrement dit, toutes les propriétés d'un MCD doivent être
@@ -55,7 +55,7 @@ et FACTURE, à renommer `Date_commande` et `Date_facture`.
   maintenant **M7 + M8** (la propriété `id_client` existe aussi dans Client).
 - Testé : `merise_propriete_en_double`.
 
-### 3. M6 — propriétés au singulier, et M9 — propriétés élémentaires
+### 3. M6 - propriétés au singulier, et M9 - propriétés élémentaires
 
 `SUPPORT-SI-DD-ET-MCD.docx` : « *un nom de propriété doit toujours être au
 singulier* » et « *données élémentaires, c'est-à-dire non composées (comme
@@ -68,7 +68,7 @@ adresse) et non calculées (comme Montant total de la commande)* ».
   découper ou de recalculer la donnée.
 - Testé : `merise_propriete_au_pluriel`, `merise_propriete_non_elementaire`.
 
-### 4. U9 / M7 — identifiants du cours : `IDClient`, `NumCli`, `CodeCla`
+### 4. U9 / M7 - identifiants du cours : `IDClient`, `NumCli`, `CodeCla`
 
 Les cours utilisent des identifiants sans `_` et abrégés :
 `IDClient`, `NumCli`, `CodeCla` (`MODELE-ENTITE-ASSOCIATION-2.docx`, exemples
@@ -81,7 +81,7 @@ du MCD et `BDR.docx`, relations).
 - Testé : `test_u9_detecte_les_formes_de_cle_etrangere` avec `id_client`,
   `clientId`, `IDClient`, `NumCli`, `CodeCla`.
 
-### 5. U11 — association n-aire
+### 5. U11 - association n-aire
 
 `uml-cours-slides.pdf` p. 58 : « *Les associations n-aires sont peu fréquentes
 et concernent surtout les cas où les multiplicités sont toutes « * ». Dans la
@@ -92,7 +92,7 @@ plusieurs relations binaires.* »
   deux classes. Elle ne bloque pas : elle invite à vérifier / décomposer.
 - Testé : `uml_association_naire`.
 
-### 6. M5 — heuristic revue pour éviter un faux positif
+### 6. M5 - heuristic revue pour éviter un faux positif
 
 Le cours exige de placer dans l'association une propriété qui dépend de
 plusieurs entités (« date d'emprunt », « quantité »).

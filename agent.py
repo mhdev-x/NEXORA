@@ -398,7 +398,7 @@ def composer_rapport(modele: dict, constats: list[dict], diagramme: str,
     La correction complète (niveau 4) n'est ajoutée que si explicitement demandée.
     """
     methode = _texte(modele.get("methode", "?")).upper()
-    lignes = [f"# Rapport d'audit — {methode}", ""]
+    lignes = [f"# Rapport d'audit - {methode}", ""]
     lignes.append(f"**Niveau de l'étudiant :** {niveau_etudiant}")
     lignes.append("")
 
@@ -430,11 +430,11 @@ def composer_rapport(modele: dict, constats: list[dict], diagramme: str,
         for numero, constat in enumerate(constats, start=1):
             lignes.append(
                 f"### 3.{numero} [{constat.get('gravite', 'erreur')}] "
-                f"{constat.get('code', '?')} — {constat.get('message_technique', '')}"
+                f"{constat.get('code', '?')} - {constat.get('message_technique', '')}"
             )
             lignes.append("")
             elements = ", ".join(str(x) for x in (constat.get("elements") or []))
-            lignes.append(f"**Éléments concernés :** {elements or '—'}")
+            lignes.append(f"**Éléments concernés :** {elements or '-'}")
             lignes.append("")
             lignes.append(f"**Question (niveau 1) :** {constat.get('question', '')}")
             lignes.append("")
@@ -454,7 +454,7 @@ def composer_rapport(modele: dict, constats: list[dict], diagramme: str,
             if constat.get("code") in vus:
                 continue
             vus.add(constat.get("code"))
-            lignes.append(f"**{constat.get('code', '?')}** — {extrait or 'Aucun extrait trouvé.'}")
+            lignes.append(f"**{constat.get('code', '?')}** - {extrait or 'Aucun extrait trouvé.'}")
             lignes.append("")
     else:
         lignes.append("Aucun extrait nécessaire : aucune erreur détectée.")
@@ -632,7 +632,7 @@ def audit_automatique(description: str, methode: str, niveau: str = "L2",
         erreurs = outils.verifier_modele(modele)
     except Exception as erreur:
         message = ("Je n'ai pas réussi à vérifier ce modèle : "
-                   f"{type(erreur).__name__} — {erreur}")
+                   f"{type(erreur).__name__} - {erreur}")
         dire(message)
         return {"modele": modele, "erreurs": [], "diagramme": "",
                 "rapport": _rapport_impossible(message),
@@ -809,7 +809,7 @@ def valider_modele(session: dict, modele_ou_texte) -> str:
                     f"({session.get('type_diagramme', 'classes')}).")
         erreurs = outils.verifier_modele(propre)
     except Exception as erreur:
-        return f"Le modèle JSON n'est pas lisible : {type(erreur).__name__} — {erreur}"
+        return f"Le modèle JSON n'est pas lisible : {type(erreur).__name__} - {erreur}"
 
     session["modele"] = propre
     session["erreurs"] = _trier_erreurs(erreurs)
@@ -844,9 +844,9 @@ def _presenter_erreur_courante(session: dict) -> str:
 
     elements = ", ".join(str(x) for x in (erreur.get("elements") or []))
     lignes = [
-        f"### Prochaine erreur : {erreur.get('code')} — {erreur.get('message_technique')}",
+        f"### Prochaine erreur : {erreur.get('code')} - {erreur.get('message_technique')}",
         "",
-        f"**Éléments concernés :** {elements or '—'}",
+        f"**Éléments concernés :** {elements or '-'}",
         "",
     ]
     if niveau == 1:
@@ -993,9 +993,9 @@ def _generer_bilan(session: dict) -> str:
         "## Bilan",
         "",
         "**Notions maîtrisées :** "
-        + (", ".join(maitrisees) if maitrisees else "—"),
+        + (", ".join(maitrisees) if maitrisees else "-"),
         "",
-        "**Notions à revoir :** " + (", ".join(a_revoir) if a_revoir else "—"),
+        "**Notions à revoir :** " + (", ".join(a_revoir) if a_revoir else "-"),
         "",
         f"**Nombre d'indices utilisés :** {session.get('nb_indices_utilises', 0)}",
         "",

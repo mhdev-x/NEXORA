@@ -26,7 +26,7 @@ Un constat a exactement quatre clés :
 > [cours-verifies.md](cours-verifies.md). À reporter dans la section 8 du
 > cahier lors de la prochaine mise à jour du document.
 
-## UML — codes U1 à U11
+## UML - codes U1 à U11
 
 | Code | Règle | Gravité | Ce que le code vérifie réellement |
 |---|---|---|---|
@@ -63,7 +63,7 @@ Un constat a exactement quatre clés :
 - **U11** est un ajout issu du cours `uml-cours-slides.pdf` (p. 58) : il ne
   bloque pas, il demande de vérifier si l'association n-aire est nécessaire.
 
-## Merise — codes M1 à M9
+## Merise - codes M1 à M9
 
 | Code | Règle | Gravité | Ce que le code vérifie réellement |
 |---|---|---|---|
@@ -90,7 +90,7 @@ Un constat a exactement quatre clés :
 - Les cours emploient indifféremment **propriété** et **attribut**
   (`MODELE-ENTITE-ASSOCIATION-2.docx`), c'est accepté.
 
-## Autres diagrammes UML — 52 règles
+## Autres diagrammes UML - 52 règles
 
 En plus du diagramme de classes, le même moteur vérifie :
 
@@ -129,7 +129,7 @@ Règles pédagogiques (cahier §5) :
 1. niveau 1 : question ouverte ;
 2. niveau 2 : indice précis ;
 3. niveau 3 : exemple sur un cas voisin ;
-4. niveau 4 : explication complète — **seulement après deux essais ou sur
+4. niveau 4 : explication complète - **seulement après deux essais ou sur
    demande explicite**.
 
 Le rapport du mode autonome ne montre que les niveaux 1 et 2. Il n'affiche le

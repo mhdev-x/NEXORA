@@ -161,7 +161,7 @@ contrat : `_sujet`, `_questions_posees`, `_comprehension`, et dans l'interface
 
 - `nouvelle_session` : crée le dictionnaire de mémoire. `verifier_acces_niveau`
   refuse UML en L1 (UML est enseigné en L2 et L3) ; l'interface masque alors
-  l'option et bascule sur Merise — MCD.
+  l'option et bascule sur Merise - MCD.
 - `envoyer_message` : fait avancer la boucle d'états (mode mentor).
 - `valider_modele` : passe de MODELISER à VERIFIER, puis MENTORER ou BILAN.
 - `demarrer_mentor` : reprend le modèle et les erreurs d'un audit (état direct

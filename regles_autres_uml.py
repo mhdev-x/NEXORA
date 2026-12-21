@@ -36,7 +36,7 @@ CODES_ACTIVITE = ["AC1", "AC2", "AC3", "AC4", "AC5", "AC6", "AC7"]
 
 
 # ---------------------------------------------------------------------------
-# Cas d'utilisation — UC1 à UC6
+# Cas d'utilisation - UC1 à UC6
 # ---------------------------------------------------------------------------
 
 def _noms(items) -> list[str]:
@@ -202,7 +202,7 @@ def _verifier_uc6(modele: dict) -> list[dict]:
 
 
 # ---------------------------------------------------------------------------
-# Diagramme de séquence — SQ1 à SQ8
+# Diagramme de séquence - SQ1 à SQ8
 # ---------------------------------------------------------------------------
 
 _TYPES_MESSAGE = {"synchrone", "asynchrone", "retour"}
@@ -347,7 +347,7 @@ def _verifier_sq8(modele: dict) -> list[dict]:
 
 
 # ---------------------------------------------------------------------------
-# Diagramme d'états-transitions — ET1 à ET6
+# Diagramme d'états-transitions - ET1 à ET6
 # ---------------------------------------------------------------------------
 
 def _etats_noms(modele: dict) -> list[str]:
@@ -447,7 +447,7 @@ def _verifier_et6(modele: dict) -> list[dict]:
 
 
 # ---------------------------------------------------------------------------
-# Diagramme d'activité — AC1 à AC7
+# Diagramme d'activité - AC1 à AC7
 # ---------------------------------------------------------------------------
 
 _TYPES_NOEUD = {"debut", "fin", "action", "decision", "barre"}
@@ -566,7 +566,7 @@ def _verifier_ac7(modele: dict) -> list[dict]:
 
 
 # ---------------------------------------------------------------------------
-# Diagramme d'objets — OBJ1 à OBJ5
+# Diagramme d'objets - OBJ1 à OBJ5
 # ---------------------------------------------------------------------------
 
 CODES_OBJETS = ["OBJ1", "OBJ2", "OBJ3", "OBJ4", "OBJ5"]
@@ -650,7 +650,7 @@ def _verifier_obj5(modele: dict) -> list[dict]:
 
 
 # ---------------------------------------------------------------------------
-# Diagramme de communication — COM1 à COM7
+# Diagramme de communication - COM1 à COM7
 # ---------------------------------------------------------------------------
 
 CODES_COMMUNICATION = ["COM1", "COM2", "COM3", "COM4", "COM5", "COM6", "COM7"]
@@ -752,7 +752,7 @@ def _verifier_com7(modele: dict) -> list[dict]:
 
 
 # ---------------------------------------------------------------------------
-# Diagramme de composants — CMP1 à CMP6
+# Diagramme de composants - CMP1 à CMP6
 # ---------------------------------------------------------------------------
 
 CODES_COMPOSANTS = ["CMP1", "CMP2", "CMP3", "CMP4", "CMP5", "CMP6"]
@@ -862,7 +862,7 @@ def _verifier_cmp6(modele: dict) -> list[dict]:
 
 
 # ---------------------------------------------------------------------------
-# Diagramme de déploiement — DEP1 à DEP7
+# Diagramme de déploiement - DEP1 à DEP7
 # ---------------------------------------------------------------------------
 
 CODES_DEPLOIEMENT = ["DEP1", "DEP2", "DEP3", "DEP4", "DEP5", "DEP6", "DEP7"]

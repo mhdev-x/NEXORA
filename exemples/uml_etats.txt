@@ -1,4 +1,4 @@
-Méthode : UML — diagramme d'états-transitions
+Méthode : UML - diagramme d'états-transitions
 Classe suivie : Emprunt
 États : Emprunte, Rendu, En retard, Perdu, Reserve
 État initial : Emprunte

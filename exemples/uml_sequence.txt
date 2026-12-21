@@ -1,13 +1,13 @@
-Méthode : UML — diagramme de séquence
+Méthode : UML - diagramme de séquence
 Scénario : Emprunter un livre
 Participants : Adherent (acteur), Application (objet), Livre (objet)
 Messages, de haut en bas :
-1. Adherent → Application : chercherLivre("UML") — synchrone
-2. Application → Livre : estDisponible() — synchrone
-3. Livre → Application : true — retour
-4. Application → Adherent : afficherResultat() — synchrone
-5. Adherent → Application : confirmerEmprunt() — synchrone
-6. Application → Adherent : confirmation — retour
-8. Application → Livre : marquerEmprunte() — asynchrone
+1. Adherent → Application : chercherLivre("UML") - synchrone
+2. Application → Livre : estDisponible() - synchrone
+3. Livre → Application : true - retour
+4. Application → Adherent : afficherResultat() - synchrone
+5. Adherent → Application : confirmerEmprunt() - synchrone
+6. Application → Adherent : confirmation - retour
+8. Application → Livre : marquerEmprunte() - asynchrone
 Fragment : alt, condition (aucune), messages 1 à 6.
 Ce que je veux : un audit complet de mon diagramme de séquence.

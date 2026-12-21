@@ -1,6 +1,6 @@
-Méthode : UML — diagramme de communication
+Méthode : UML - diagramme de communication
 Scénario : Retirer de l'argent
 Rôles : Client (classe Client, acteur), dab (classe DAB, objet), compte (classe Compte, objet).
-Connecteurs : Client — dab ; dab — compte.
-Messages : 1. Client → dab : insererCarte() — synchrone. 1.1. dab → compte : debiter() — synchrone. 2. Client → compte : retirer() — synchrone.
+Connecteurs : Client - dab ; dab - compte.
+Messages : 1. Client → dab : insererCarte() - synchrone. 1.1. dab → compte : debiter() - synchrone. 2. Client → compte : retirer() - synchrone.
 Ce que je veux : un audit complet de mon diagramme de communication.

@@ -1,4 +1,4 @@
-# Merise — le modèle conceptuel de données (MCD)
+# Merise - le modèle conceptuel de données (MCD)
 
 *Fiche alignée sur les cours `SUPPORT-SI-DD-ET-MCD.docx` et `MODELE-ENTITE-ASSOCIATION-2.docx` (voir `sources/`).*
 

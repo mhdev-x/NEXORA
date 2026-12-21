@@ -257,7 +257,7 @@ def appeler_llm(messages: list[dict], json_mode: bool = False) -> tuple[str, str
             return texte, fournisseur["modele"]
         except Exception as erreur:  # panne, quota, clé invalide, réponse vide...
             erreurs.append(f"{nom} ({fournisseur['modele']}) : "
-                           f"{type(erreur).__name__} — {str(erreur)[:240]}")
+                           f"{type(erreur).__name__} - {str(erreur)[:240]}")
             continue
 
     if not erreurs:

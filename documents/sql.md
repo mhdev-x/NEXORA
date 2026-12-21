@@ -1,4 +1,4 @@
-# SQL — les commandes de base
+# SQL - les commandes de base
 
 *Fiche alignée sur `INTRODUCTION-AU-SQL.docx` (voir `sources/`).*
 
