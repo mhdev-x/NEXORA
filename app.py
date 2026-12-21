@@ -198,6 +198,17 @@ def passer_en_mentor(session, chat):
     return _sorties(session, chat)
 
 
+def passer_en_mentor_et_afficher(session, chat):
+    """Comme passer_en_mentor, puis ouvre l'onglet Mode mentor (sinon on ne voit rien)."""
+    return (*passer_en_mentor(session, chat), gr.update(selected="mentor"))
+
+
+def valider_et_afficher_mentor(json_text, chat, session, methode, niveau):
+    """Valider le JSON puis ouvrir l'onglet Mode mentor pour voir la suite."""
+    return (*valider_modele_ui(json_text, chat, session, methode, niveau),
+            gr.update(selected="mentor"))
+
+
 def lancer_audit(description, methode, niveau, session, chat):
     """Générateur : lance l'audit dans un fil et affiche le journal au fur et à mesure."""
     if not (description or "").strip():
@@ -288,8 +299,8 @@ def creer_interface():
         statut = gr.Markdown("**Modèle d'IA :** —")
         gr.Markdown(_alerte_cle())
 
-        with gr.Tabs():
-            with gr.Tab("Mode autonome"):
+        with gr.Tabs() as onglets_principaux:
+            with gr.Tab("Mode autonome", id="autonome"):
                 gr.Markdown(
                     "Colle le **prompt détaillé** ci-dessous (ou ta propre description), "
                     "puis clique sur **Lancer l'audit**. L'agent travaille seul : "
@@ -306,7 +317,7 @@ def creer_interface():
                 rapport_md = gr.Markdown()
                 bouton_mentor = gr.Button("Passer en mode mentor")
 
-            with gr.Tab("Mode mentor"):
+            with gr.Tab("Mode mentor", id="mentor"):
                 chatbot = gr.Chatbot(
                     label="Dialogue avec Mentor", height=460,
                     placeholder="Décris ton sujet ou ton modèle…",
@@ -322,7 +333,7 @@ def creer_interface():
                     "Les erreurs sont traitées une par une ; écris ta correction en langage naturel."
                 )
 
-            with gr.Tab("Modèle JSON"):
+            with gr.Tab("Modèle JSON", id="modele-json"):
                 gr.Markdown(
                     "Modèle pivot (section 7 du cahier). Tu peux le corriger à la main, "
                     "puis **Valider le modèle et vérifier**."
@@ -333,7 +344,7 @@ def creer_interface():
                 bouton_valider = gr.Button("Valider le modèle et vérifier",
                                            variant="primary")
 
-            with gr.Tab("Diagramme"):
+            with gr.Tab("Diagramme", id="diagramme"):
                 gr.Markdown(
                     "Le diagramme est fabriqué à partir du JSON (jamais par l'IA). "
                     "S'il ne s'affiche pas (pas d'internet), le plan B textuel est "
@@ -348,7 +359,7 @@ def creer_interface():
                     interactive=False,
                 )
 
-            with gr.Tab("Bilan"):
+            with gr.Tab("Bilan", id="bilan"):
                 bilan_md = gr.Markdown()
 
         session_state = gr.State(None)
@@ -383,15 +394,15 @@ def creer_interface():
         )
 
         bouton_valider.click(
-            valider_modele_ui,
+            valider_et_afficher_mentor,
             inputs=[modele_json, chatbot, session_state, methode, niveau],
-            outputs=sorties,
+            outputs=sorties + [onglets_principaux],
         )
 
         bouton_mentor.click(
-            passer_en_mentor,
+            passer_en_mentor_et_afficher,
             inputs=[session_state, chatbot],
-            outputs=sorties,
+            outputs=sorties + [onglets_principaux],
         )
 
     demo.queue()
