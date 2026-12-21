@@ -355,8 +355,8 @@ def _message_erreur_extraction(erreur: Exception) -> str:
         detail = ""
     detail = detail[:800]
     return ("Je n'ai pas réussi à transformer ta description en modèle après trois essais. "
-            "Reformule ta description (classes ou entités, attributs, associations, "
-            "multiplicités ou cardinalités), puis réessaie.\n\n"
+            "Vérifie que le type de diagramme choisi correspond à l'énoncé, puis réessaie "
+            "en précisant ses éléments (acteurs, cas, classes, entités, messages…).\n\n"
             f"Détail : {detail}")
 
 

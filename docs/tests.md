@@ -7,14 +7,14 @@ cd NEXORA
 python -m pytest -q
 ```
 
-Résultat attendu : **206 tests passent** en moins d'une seconde, **sans clé
+Résultat attendu : **208 tests passent** en moins d'une seconde, **sans clé
 d'API et sans réseau**.
 
 | Fichier | Tests | Ce qu'il vérifie |
 |---|---:|---|
 | `tests_rules.py` | 70 | les règles U1–U11 / M1–M9, le format des constats, les multiplicités et cardinalités, `hints.json`, Mermaid, Module B (`proposer_tables` + SQL) |
-| `tests_agent.py` | 27 | la boucle d'états, `audit_automatique`, le rapport, la compréhension, la mémoire de session, l'extraction (modèle d'IA simulé) |
-| `tests_llm.py` | 10 | l'ordre Groq → Gemini → Ollama, `FOURNISSEUR`, la bascule, les erreurs |
+| `tests_agent.py` | 28 | la boucle d'états, `audit_automatique`, le rapport, la compréhension, la mémoire de session, l'extraction (modèle d'IA simulé) |
+| `tests_llm.py` | 11 | l'ordre Groq → Gemini → Ollama, `FOURNISSEUR`, la bascule, les erreurs |
 | `tests_acces_niveaux.py` | 6 | en L1, UML est refusé et l'interface bascule sur Merise — MCD ; en L2/L3, UML est autorisé |
 | `tests_autres_diagrammes.py` | 51 | cas d'utilisation (UC1–UC6), séquence (SQ1–SQ8), états (ET1–ET6), activité (AC1–AC7) : modèles corrects/faux, normalisation, Mermaid, audit |
 | `tests_diagrammes_avances.py` | 42 | objets (OBJ1–OBJ5), communication (COM1–COM7), composants (CMP1–CMP6), déploiement (DEP1–DEP7) : modèles corrects/faux, normalisation, Mermaid, audit |

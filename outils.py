@@ -664,8 +664,15 @@ def extraire_modele(texte: str, methode: str,
     for essai in range(3):
         try:
             reponse, _modele = llm.appeler_llm(messages, json_mode=True)
-        except llm.ErreurLLM as erreur:
+        except llm.ErreurConfiguration as erreur:
+            # Configuration invalide (FOURNISSEUR inconnu) : inutile de réessayer.
             raise ErreurExtraction(str(erreur)) from erreur
+        except llm.ErreurLLM as erreur:
+            # Le fournisseur peut refuser une sortie JSON une seule fois
+            # (BadRequestError « Failed to validate JSON », coup de réseau) :
+            # on refait la demande avant d'abandonner.
+            derniere_erreur = str(erreur)
+            continue
 
         donnees = _lire_json(reponse)
         if not isinstance(donnees, dict):

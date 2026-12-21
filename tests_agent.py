@@ -329,3 +329,22 @@ def test_extraction_avec_modele_courant_envoie_le_modele(monkeypatch):
     outils.extraire_modele("enlève id_client", "uml", modele_courant=UML_U9)
     assert "MODÈLE COURANT" in appels[0][1]["content"]
     assert "id_client" in appels[0][1]["content"]
+
+
+def test_extraction_reessaie_apres_une_erreur_passagere_du_fournisseur(monkeypatch):
+    """Un 400 « Failed to validate JSON » de Groq ne doit pas tuer l'extraction."""
+    appels = []
+
+    def faux(messages, json_mode=False):
+        appels.append(messages)
+        if len(appels) == 1:
+            raise llm.ErreurLLM(
+                "groq (openai/gpt-oss-20b) : BadRequestError — Error code: 400 — "
+                "Failed to validate JSON. Please adjust your prompt."
+            )
+        return json.dumps(UML_CORRECT), "modele-test"
+
+    monkeypatch.setattr(llm, "appeler_llm", faux)
+    modele = outils.extraire_modele("Une description.", "uml")
+    assert len(appels) == 2
+    assert modele["methode"] == "uml"

@@ -139,3 +139,34 @@ def test_json_mode_est_transmis(monkeypatch):
     texte, _modele = llm.appeler_llm([{"role": "user", "content": "x"}], json_mode=True)
     assert vus["json_mode"] is True
     assert texte == "{}"
+
+
+def test_json_mode_retente_sans_response_format_apres_validation_json(monkeypatch):
+    """Le 400 « Failed to validate JSON » de Groq : second essai sans JSON mode."""
+    import types
+    import openai
+
+    appels = []
+
+    class CompletionsFactices:
+        def create(self, **parametres):
+            appels.append(parametres)
+            if len(appels) == 1:
+                raise RuntimeError("Error code: 400 - Failed to validate JSON.")
+            return types.SimpleNamespace(choices=[types.SimpleNamespace(
+                message=types.SimpleNamespace(content='{"methode": "uml"}'))])
+
+    class ClientFactice:
+        def __init__(self, **kwargs):
+            self.chat = types.SimpleNamespace(completions=CompletionsFactices())
+
+    monkeypatch.setattr(openai, "OpenAI", ClientFactice)
+    fournisseur = {"nom": "groq", "base_url": "https://exemple.invalid/v1",
+                   "cle": "test", "modele": "modele-test"}
+    texte = llm._appeler_un_fournisseur(
+        fournisseur, [{"role": "user", "content": "Réponds en JSON"}], True
+    )
+    assert texte == '{"methode": "uml"}'
+    assert len(appels) == 2
+    assert "response_format" in appels[0]
+    assert "response_format" not in appels[1]

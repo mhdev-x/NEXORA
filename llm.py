@@ -141,7 +141,7 @@ def _appeler_un_fournisseur(fournisseur: dict, messages: list[dict],
         "model": fournisseur["modele"],
         "messages": messages,
         "temperature": 0.2,
-        "max_tokens": 3000,
+        "max_tokens": 8000,
     }
     if json_mode:
         parametres["response_format"] = {"type": "json_object"}
@@ -154,7 +154,12 @@ def _appeler_un_fournisseur(fournisseur: dict, messages: list[dict],
         message_erreur = str(erreur).lower()
         if json_mode and ("response_format" in message_erreur
                           or "json_object" in message_erreur
-                          or "json mode" in message_erreur):
+                          or "json mode" in message_erreur
+                          or "validate json" in message_erreur
+                          or "failed_generation" in message_erreur):
+            # Le fournisseur a refusé le JSON structuré (souvent une sortie
+            # tronquée ou invalide). On retente SANS response_format : le prompt
+            # demande déjà de répondre uniquement par un objet JSON.
             parametres.pop("response_format", None)
             reponse = client.chat.completions.create(**parametres)
         else:
