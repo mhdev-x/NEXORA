@@ -114,9 +114,10 @@ def test_format_des_constats(methode):
 
 
 def test_les_erreurs_sont_avant_les_avertissements():
-    # Ce modèle a U4 (erreur) et U5 (avertissement, nom vide).
+    # Modele avec U4 invalide (erreur) et U5 (avertissement, nom vide).
     modele = copy.deepcopy(DONNEES["uml"]["faux"][0]["modele"])
     modele["associations"][0]["nom"] = ""
+    modele["associations"][0]["extremites"][1]["multiplicite"] = "plusieurs"
     constats = verifier(modele)
     gravites = [c["gravite"] for c in constats]
     assert "avertissement" in gravites and "erreur" in gravites
@@ -186,12 +187,31 @@ def test_cardinalites_refusees(cardinalite):
 # Cas particuliers utiles (heuristiques, clés étrangères)
 # ---------------------------------------------------------------------------
 
-@pytest.mark.parametrize("attribut", ["id_client", "clientId", "IDClient"])
+@pytest.mark.parametrize("attribut", ["id_client", "clientId", "IDClient", "NumCli", "CodeCla"])
 def test_u9_detecte_les_formes_de_cle_etrangere(attribut):
+    # Cours : IDClient, NumCli, CodeCla — préfixes abrégés et majuscules compris.
     modele = copy.deepcopy(DONNEES["uml"]["correct"])
+    modele["classes"].append({"nom": "Classe", "abstraite": False, "parent": None,
+                              "attributs": [{"nom": "id_classe", "type": "Integer"}]})
     commande = next(c for c in modele["classes"] if c["nom"] == "Commande")
     commande["attributs"].append({"nom": attribut, "type": "Integer"})
     assert "U9" in codes(verifier(modele))
+
+
+def test_u4_multiplicite_absente_est_un_avertissement():
+    """Cours : « En l'absence de specification, la cardinalite vaut 1 ». Donc U4 = avertissement."""
+    faux = next(f for f in DONNEES["uml"]["faux"] if f["nom"] == "uml_sans_multiplicite")
+    constats = verifier(faux["modele"])
+    u4 = next(c for c in constats if c["code"] == "U4")
+    assert u4["gravite"] == "avertissement"
+    assert all(c["gravite"] != "erreur" for c in constats)
+
+
+def test_u4_multiplicite_invalide_reste_une_erreur():
+    modele = copy.deepcopy(DONNEES["uml"]["faux"][0]["modele"])
+    modele["associations"][0]["extremites"][1]["multiplicite"] = "plusieurs"
+    u4 = next(c for c in verifier(modele) if c["code"] == "U4")
+    assert u4["gravite"] == "erreur"
 
 
 def test_u9_ne_detecte_pas_son_propre_identifiant():
@@ -247,7 +267,7 @@ def test_m5_signale_toujours_date_emprunt_dans_livre():
 # hints.json : format imposé, 4 niveaux pour chaque règle
 # ---------------------------------------------------------------------------
 
-def test_hints_contiennent_les_17_codes_et_les_4_niveaux():
+def test_hints_contiennent_tous_les_codes_et_les_4_niveaux():
     assert set(rules.HINTS) == set(CODES_UML) | set(CODES_MERISE)
     for code, entree in rules.HINTS.items():
         for cle in ("message_technique", "niveau_1", "niveau_2", "niveau_3", "niveau_4"):

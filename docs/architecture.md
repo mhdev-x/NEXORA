@@ -19,7 +19,7 @@ app.py (Gradio)  ──►  agent.py (boucle d'états)
 - **`agent.py`** : orchestration, mémoire de session, états, mode autonome
   (`audit_automatique`) et mode mentor (`envoyer_message`).
 - **`outils.py`** : les cinq outils du cahier (+ `proposer_tables`, Module B).
-- **`rules.py`** : les règles U1–U10 et M1–M7, en Python pur, testables.
+- **`rules.py`** : les règles U1–U11 et M1–M9, en Python pur, testables.
 - **`hints.json`** : message technique + 4 niveaux d'indice pour chaque code.
 - **`llm.py`** : un seul endroit qui appelle un fournisseur gratuit ; bascule
   Groq → Gemini → Ollama (ou un seul fournisseur si `FOURNISSEUR` est fixé).

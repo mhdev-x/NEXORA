@@ -5,9 +5,10 @@ modèle pivot JSON (outils.extraire_modele), puis CES FONCTIONS Python
 vérifient le modèle et renvoient des constats. Un même modèle donne toujours
 le même résultat.
 
-Codes et gravités : section 8 du cahier des charges v4.0 (figés) :
-  UML   U1 à U10
-  Merise M1 à M7
+Codes et gravités : section 8 du cahier des charges v4.0, complétée par les
+cours (le cours fait foi) :
+  UML    U1 à U10, plus U11 (association n-aire, avertissement) ;
+  Merise M1 à M7, plus M8 (propriété en double) et M9 (propriété non élémentaire).
 
 Chaque constat est un dictionnaire avec exactement :
     code               « U4 », « M1 »…
@@ -37,8 +38,8 @@ with open(DOSSIER / "hints.json", encoding="utf-8") as _fichier:
     HINTS = json.load(_fichier)
 
 # Codes figés (sert aux tests et à la documentation)
-CODES_UML = ["U1", "U2", "U3", "U4", "U5", "U6", "U7", "U8", "U9", "U10"]
-CODES_MERISE = ["M1", "M2", "M3", "M4", "M5", "M6", "M7"]
+CODES_UML = ["U1", "U2", "U3", "U4", "U5", "U6", "U7", "U8", "U9", "U10", "U11"]
+CODES_MERISE = ["M1", "M2", "M3", "M4", "M5", "M6", "M7", "M8", "M9"]
 
 
 # ---------------------------------------------------------------------------
@@ -77,11 +78,21 @@ def _elements(*valeurs) -> list[str]:
     return resultat
 
 
-def _constat(code: str, elements: list[str]) -> dict:
-    """Construit un constat au format exact du contrat (section 6)."""
+_CODES_AVERTISSEMENT = {"U5", "U6", "U10", "U11", "M5", "M6", "M8", "M9"}
+
+
+def _constat(code: str, elements: list[str], gravite: str | None = None) -> dict:
+    """Construit un constat au format exact du contrat (section 6).
+
+    La gravité vient du code, sauf pour U4 : une multiplicité absente est un
+    avertissement (le cours dit qu'elle vaut 1), une multiplicité invalide
+    reste une erreur.
+    """
+    if gravite is None:
+        gravite = "avertissement" if code in _CODES_AVERTISSEMENT else "erreur"
     return {
         "code": code,
-        "gravite": "avertissement" if code in {"U5", "U6", "U10", "M5", "M6"} else "erreur",
+        "gravite": gravite,
         "elements": elements,
         "message_technique": HINTS[code]["message_technique"],
     }
@@ -215,9 +226,14 @@ def _verifier_u4(modele: dict) -> list[dict]:
             if not isinstance(extremite, dict):
                 continue
             multiplicite = extremite.get("multiplicite")
-            if not _multiplicite_valide(multiplicite):
-                classe = _texte(extremite.get("classe")) or "classe inconnue"
-                constats.append(_constat("U4", _elements(nom, classe)))
+            classe = _texte(extremite.get("classe")) or "classe inconnue"
+            if not _texte(multiplicite):
+                # Cours : « En l'absence de spécification, la cardinalité vaut 1. »
+                constats.append(_constat("U4", _elements(nom, classe),
+                                         gravite="avertissement"))
+            elif not _multiplicite_valide(multiplicite):
+                constats.append(_constat("U4", _elements(nom, classe),
+                                         gravite="erreur"))
     return constats
 
 
@@ -367,8 +383,17 @@ def _cle_etrangere_deguisee(nom_attribut, nom_classe, noms_classes) -> str | Non
         a = _cle(autre)
         if not a or a == courante or len(a) < 3:
             continue
-        if n == "id" + a or n == a + "id":
-            return _texte(autre)
+        for marque in ("id", "num", "code"):
+            # IDClient, id_client, NumCli, CodeCla… (préfixe, éventuellement abrégé)
+            if n.startswith(marque):
+                reste = n[len(marque):]
+                if len(reste) >= 3 and (a.startswith(reste) or reste.startswith(a)):
+                    return _texte(autre)
+            # clientId, client_id, codeClient…
+            if n.endswith(marque):
+                reste = n[:-len(marque)]
+                if len(reste) >= 3 and (a.startswith(reste) or reste.startswith(a)):
+                    return _texte(autre)
     return None
 
 
@@ -422,6 +447,19 @@ def _verifier_u10(modele: dict) -> list[dict]:
         nom = _texte(classe.get("nom"))
         if not _classe_a_un_identifiant(_cle(nom), par_cle):
             constats.append(_constat("U10", [nom or "classe sans nom"]))
+    return constats
+
+
+def _verifier_u11(modele: dict) -> list[dict]:
+    """Association n-aire (plus de deux classes) : le cours la dit peu fréquente."""
+    constats = []
+    for index, association in enumerate(_liste(modele.get("associations"))):
+        if not isinstance(association, dict):
+            continue
+        extremites = _liste(association.get("extremites"))
+        if len(extremites) > 2:
+            nom = _etiquette(association.get("nom"), f"association #{index + 1}")
+            constats.append(_constat("U11", [nom]))
     return constats
 
 
@@ -597,8 +635,21 @@ def _ressemble_a_un_verbe(nom: str) -> bool:
 
 
 def _verifier_m6(modele: dict) -> list[dict]:
-    """Noms explicites et sans doublon : entité au singulier, association qui se lit comme un verbe."""
+    """Noms explicites et sans doublon : entité et propriété au singulier, association verbale."""
     constats = []
+    # Le cours : « un nom de propriété doit toujours être au singulier ».
+    for entite in _liste(modele.get("entites")):
+        if not isinstance(entite, dict):
+            continue
+        for attribut in _liste(entite.get("attributs")):
+            if isinstance(attribut, dict) and _est_pluriel(attribut.get("nom")):
+                constats.append(_constat("M6", _elements(attribut.get("nom"))))
+    for association in _liste(modele.get("associations")):
+        if not isinstance(association, dict):
+            continue
+        for attribut in _liste(association.get("attributs")):
+            if isinstance(attribut, dict) and _est_pluriel(attribut.get("nom")):
+                constats.append(_constat("M6", _elements(attribut.get("nom"))))
     vus_entites = set()
     for index, entite in enumerate(_liste(modele.get("entites"))):
         if not isinstance(entite, dict):
@@ -645,6 +696,52 @@ def _verifier_m7(modele: dict) -> list[dict]:
     return constats
 
 
+def _proprietes_du_mcd(modele: dict):
+    """Rend (nom de propriété, endroit) pour toutes les propriétés du MCD."""
+    for entite in _liste(modele.get("entites")):
+        if not isinstance(entite, dict):
+            continue
+        for attribut in _liste(entite.get("attributs")):
+            if isinstance(attribut, dict):
+                yield _texte(attribut.get("nom")), "entité " + _texte(entite.get("nom"))
+    for association in _liste(modele.get("associations")):
+        if not isinstance(association, dict):
+            continue
+        for attribut in _liste(association.get("attributs")):
+            if isinstance(attribut, dict):
+                yield (_texte(attribut.get("nom")),
+                       "association " + (_texte(association.get("nom")) or "(sans nom)"))
+
+
+def _verifier_m8(modele: dict) -> list[dict]:
+    """Une propriété ne peut pas apparaître plusieurs fois dans tout le MCD (cours)."""
+    constats = []
+    vus = {}
+    for nom, endroit in _proprietes_du_mcd(modele):
+        cle = _cle(nom)
+        if not cle:
+            continue
+        if cle in vus:
+            constats.append(_constat("M8", _elements(nom, vus[cle], endroit)))
+        else:
+            vus[cle] = endroit
+    return constats
+
+
+_NON_ELEMENTAIRE = re.compile(
+    r"adresse|nomcomplet|montanttotal|nombrede|anciennete|^age$|total"
+)
+
+
+def _verifier_m9(modele: dict) -> list[dict]:
+    """Heuristique M9 : propriété composée (adresse) ou calculée (montant total)."""
+    constats = []
+    for nom, endroit in _proprietes_du_mcd(modele):
+        if _NON_ELEMENTAIRE.search(_cle(nom)):
+            constats.append(_constat("M9", _elements(nom, endroit)))
+    return constats
+
+
 # ---------------------------------------------------------------------------
 # Assemblage, tri, points d'entrée
 # ---------------------------------------------------------------------------
@@ -653,13 +750,13 @@ REGLES_UML = {
     "U1": _verifier_u1, "U2": _verifier_u2, "U3": _verifier_u3,
     "U4": _verifier_u4, "U5": _verifier_u5, "U6": _verifier_u6,
     "U7": _verifier_u7, "U8": _verifier_u8, "U9": _verifier_u9,
-    "U10": _verifier_u10,
+    "U10": _verifier_u10, "U11": _verifier_u11,
 }
 
 REGLES_MERISE = {
     "M1": _verifier_m1, "M2": _verifier_m2, "M3": _verifier_m3,
     "M4": _verifier_m4, "M5": _verifier_m5, "M6": _verifier_m6,
-    "M7": _verifier_m7,
+    "M7": _verifier_m7, "M8": _verifier_m8, "M9": _verifier_m9,
 }
 
 
@@ -682,7 +779,7 @@ def _trier_et_dedoublonner(constats: list[dict]) -> list[dict]:
 
 
 def verifier_uml(modele: dict) -> list[dict]:
-    """Applique toutes les règles UML U1 à U10."""
+    """Applique toutes les règles UML U1 à U11."""
     constats = []
     for fonction in REGLES_UML.values():
         constats.extend(fonction(modele))
@@ -690,7 +787,7 @@ def verifier_uml(modele: dict) -> list[dict]:
 
 
 def verifier_merise(modele: dict) -> list[dict]:
-    """Applique toutes les règles Merise M1 à M7."""
+    """Applique toutes les règles Merise M1 à M9."""
     constats = []
     for fonction in REGLES_MERISE.values():
         constats.extend(fonction(modele))

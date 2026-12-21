@@ -42,8 +42,9 @@ UML est un langage de modélisation ; Merise est une méthode de conception, ens
   d'indices, question de compréhension après chaque correction, bilan final.
 - **Modèle JSON modifiable** avant vérification ; diagramme Mermaid avant/après
   correction (plus un plan B textuel).
-- **Règles de vérification** : U1–U10 (UML) et M1–M7 (Merise), en Python pur.
-- **Conception de base de données** : le MCD Merise est vérifié par M1–M7 ;
+- **Règles de vérification** : U1–U11 (UML) et M1–M9 (Merise), en Python pur,
+  alignées sur les cours.
+- **Conception de base de données** : le MCD Merise est vérifié par M1–M9 ;
   l'onglet **Module B — Tables & SQL** propose les tables, clés primaires/étrangères,
   tables de jonction et un SQL simple à vérifier avec l'étudiant.
 - **Pannes gérées** : bascule Groq → Gemini → Ollama, JSON invalide redemandé,
@@ -60,7 +61,7 @@ flowchart TD
     UI --> AG["agent.py — boucle d'états<br/>CLARIFIER → MODELISER → VERIFIER → MENTORER → BILAN"]
     AG --> OUT["outils.py<br/>extraire_modele, verifier_modele, donner_indice,<br/>chercher_dans_documents, dessiner_diagramme"]
     OUT --> LLM["llm.py — Groq → Gemini → Ollama"]
-    OUT --> R["rules.py — U1–U10, M1–M7"]
+    OUT --> R["rules.py — U1–U11, M1–M9"]
     OUT --> H["hints.json — 4 niveaux par règle"]
     OUT --> DOC["documents/ — cours .md"]
     AG --> MEM[("mémoire de session<br/>methode, niveau, etat, modele, erreurs,<br/>niveau_indice, essais, notions, historique, journal")]
@@ -138,14 +139,21 @@ Guide complet : [`docs/guide-utilisation.md`](docs/guide-utilisation.md).
 ## Règles de vérification
 
 - **UML** : U1 nom de classe valide ; U2 classe non abstraite a un attribut ;
-  U3 association vers des classes existantes ; U4 multiplicité valide ;
+  U3 association vers des classes existantes ; U4 multiplicité (absente =
+  avertissement, car le cours dit qu'elle vaut 1 ; invalide = erreur) ;
   U5 association nommée sans doublon ; U6 attribut d'association dans une
   classe (plusieurs-à-plusieurs) ; U7 héritage valide ; U8 composition/
-  agrégation ; U9 clé étrangère déguisée ; U10 identifiant (optionnelle,
-  `EXIGER_IDENTIFIANT = False` par défaut).
+  agrégation ; U9 clé étrangère déguisée (`id_client`, `IDClient`, `NumCli`,
+  `CodeCla`…) ; U10 identifiant (optionnelle, `EXIGER_IDENTIFIANT = False`
+  par défaut) ; U11 association n-aire (avertissement).
 - **Merise** : M1 identifiant ; M2 attribut en plus de l'identifiant ;
   M3 association et entités ; M4 cardinalité ; M5 propriété mal placée
-  (heuristique) ; M6 noms ; M7 clé étrangère dans le MCD.
+  (heuristique) ; M6 noms (entité et propriété au singulier, association
+  verbale) ; M7 clé étrangère dans le MCD ; M8 propriété en double dans le
+  MCD (avertissement) ; M9 propriété composée ou calculée (avertissement).
+
+Les règles U11, M8, M9 et la nouvelle gravité de U4 viennent des cours :
+voir [`docs/cours-verifies.md`](docs/cours-verifies.md).
 
 Chaque règle a `message_technique` + `niveau_1` … `niveau_4` dans
 `hints.json`. Le rapport du mode autonome s'arrête aux niveaux 1 et 2 ; le
@@ -160,9 +168,9 @@ NEXORA/
   agent.py            boucle d'états, audit_automatique, repondre
   outils.py           les 6 outils du cahier + FONCTIONS
   llm.py              Groq → Gemini → Ollama, appeler_llm()
-  rules.py            règles U1–U10, M1–M7 (+ EXIGER_IDENTIFIANT)
+  rules.py            règles U1–U11, M1–M9 (+ EXIGER_IDENTIFIANT)
   prompts.py          prompts du cahier (section 9) + prompts techniques
-  hints.json          17 codes × 4 niveaux d'indice
+  hints.json          20 codes × 4 niveaux d'indice
   tests_rules.py      tests des règles (pytest)
   tests_data/modeles_tests.json   modèles faux + corrects
   tests_agent.py      tests de l'orchestration (modèle simulé)
@@ -184,9 +192,9 @@ NEXORA/
 python -m pytest -q
 ```
 
-**103 tests passent**, sans clé d'API et sans réseau :
+**107 tests passent**, sans clé d'API et sans réseau :
 
-- `tests_rules.py` (66) : règles U1–U9, M1–M7, le format des constats, les
+- `tests_rules.py` (70) : règles U1–U11, M1–M9, le format des constats, les
   multiplicités/cardinalités, `hints.json`, Mermaid, `proposer_tables` ;
 - `tests_agent.py` (27) : boucle d'états, audit autonome, rapport, compréhension,
   mémoire de session, extraction avec un modèle simulé ;
@@ -229,6 +237,7 @@ devant le jury. Répartition de travail (cahier §16) :
 - [Démonstration](docs/demo.md)
 - [Tests](docs/tests.md)
 - [Corrections apportées à la première ébauche](docs/corrections.md)
+- [Vérification avec les cours](docs/cours-verifies.md)
 
 ## Limites connues et suite
 

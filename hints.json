@@ -21,7 +21,7 @@
     "niveau_4": "Ajoute l'extrémité manquante ou corrige le nom de la classe citée. Une association relie au moins deux extrémités, vers des classes existantes."
   },
   "U4": {
-    "message_technique": "Multiplicité absente ou invalide sur une extrémité",
+    "message_technique": "Multiplicité absente (vaut 1 par défaut) ou invalide sur une extrémité",
     "niveau_1": "Combien d'objets de cette classe peuvent être liés à un objet de l'autre classe ?",
     "niveau_2": "Regarde l'extrémité signalée : sa multiplicité manque ou ne suit pas une écriture acceptée. Les écritures du cours : 1, 0..1, *, 0..*, 1..*, n ou n..m.",
     "niveau_3": "Entre un Client et ses Commandes, on écrit 1 côté Client et 0..* côté Commande. La multiplicité se lit à côté de la classe qu'elle concerne : c'est le nombre de formulaires de ce côté pour un seul formulaire de l'autre.",
@@ -117,5 +117,26 @@
     "niveau_2": "Un attribut ressemble à l'identifiant d'une autre entité (id_client...) alors que cette entité existe.",
     "niveau_3": "Dans un MCD on ne recopie pas la clé de l'autre fiche : un trait (l'association) suffit. La clé étrangère, c'est pour plus tard, au MLD.",
     "niveau_4": "Enlève cet attribut et relie les deux entités par une association avec ses cardinalités."
+  },
+  "U11": {
+    "message_technique": "Association n-aire (plus de deux classes)",
+    "niveau_1": "Cette association relie-t-elle vraiment plus de deux classes ? Peux-tu la décomposer ?",
+    "niveau_2": "L'association signalée a plus de deux extrémités : c'est une association n-aire.",
+    "niveau_3": "Le cours dit que les associations n-aires sont peu fréquentes et qu'on peut souvent les remplacer par une classe-association ou plusieurs relations binaires. Pense au carnet de présence entre élèves et cours : ce carnet est une classe-association.",
+    "niveau_4": "Vérifie si l'association n-aire est indispensable. Sinon, remplace-la par des associations binaires ou par une classe-association qui porte les informations communes."
+  },
+  "M8": {
+    "message_technique": "Propriété présente plusieurs fois dans le MCD",
+    "niveau_1": "Deux propriétés portent-elles le même nom dans des entités différentes ?",
+    "niveau_2": "Le même nom de propriété apparaît à plusieurs endroits du MCD.",
+    "niveau_3": "Le cours dit qu'une propriété ne peut pas apparaître deux fois dans un MCD : « Date » dans Commande et dans Facture doit devenir Date_commande et Date_facture.",
+    "niveau_4": "Renomme ou supprime le doublon pour que chaque propriété ait un nom unique dans tout le MCD."
+  },
+  "M9": {
+    "message_technique": "Propriété composée ou calculée (donnée non élémentaire)",
+    "niveau_1": "Cette propriété peut-elle être découpée ou calculée à partir d'autres données ?",
+    "niveau_2": "La propriété signalée ressemble à une donnée composée (adresse, nom complet) ou calculée (montant total, âge).",
+    "niveau_3": "Le cours demande des données élémentaires : une adresse se découpe en numéro, rue, ville ; un montant total se calcule à partir des lignes.",
+    "niveau_4": "Découpe cette propriété en données élémentaires ou recalcule-la : par exemple numéro, rue, ville au lieu d'adresse."
   }
 }

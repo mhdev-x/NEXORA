@@ -202,7 +202,7 @@ Les valeurs normalisées sont celles du cahier :
 - cardinalités Merise : `0,1`, `1,1`, `0,N`, `1,N` ;
 - type d'association : `association`, `composition`, `agregation`.
 
-`hints.json` a aussi un format imposé : pour chaque code U1–U10 et M1–M7,
+`hints.json` a aussi un format imposé : pour chaque code U1–U11 et M1–M9,
 `message_technique` + `niveau_1`, `niveau_2`, `niveau_3`, `niveau_4`.
 
 ## 7. Données — la mémoire de session

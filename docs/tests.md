@@ -7,12 +7,12 @@ cd NEXORA
 python -m pytest -q
 ```
 
-Résultat attendu : **103 tests passent** en moins d'une seconde, **sans clé
+Résultat attendu : **107 tests passent** en moins d'une seconde, **sans clé
 d'API et sans réseau**.
 
 | Fichier | Tests | Ce qu'il vérifie |
 |---|---:|---|
-| `tests_rules.py` | 66 | les règles U1–U10 / M1–M7, le format des constats, les multiplicités et cardinalités, `hints.json`, Mermaid, Module B (`proposer_tables` + SQL) |
+| `tests_rules.py` | 70 | les règles U1–U11 / M1–M9, le format des constats, les multiplicités et cardinalités, `hints.json`, Mermaid, Module B (`proposer_tables` + SQL) |
 | `tests_agent.py` | 27 | la boucle d'états, `audit_automatique`, le rapport, la compréhension, la mémoire de session, l'extraction (modèle d'IA simulé) |
 | `tests_llm.py` | 10 | l'ordre Groq → Gemini → Ollama, `FOURNISSEUR`, la bascule, les erreurs |
 
@@ -54,7 +54,7 @@ Les trois modèles faux exigés par le cahier (§8) sont :
 | Merise | patte sans cardinalité | M4 |
 | Merise | `id_client` dans `Commande` | M7 |
 
-D'autres modèles faux couvrent U1, U2, U3, U5, U7, U8 et M2, M3, M5, M6.
+D'autres modèles faux couvrent U1, U2, U3, U5, U7, U8, U11 et M2, M3, M5, M6, M8, M9.
 U10 (optionnelle) est testée en mettant `EXIGER_IDENTIFIANT = True` pendant
 le test.
 
