@@ -19,7 +19,9 @@ app.py (Gradio)  ──►  agent.py (boucle d'états)
 - **`agent.py`** : orchestration, mémoire de session, états, mode autonome
   (`audit_automatique`) et mode mentor (`envoyer_message`).
 - **`outils.py`** : les cinq outils du cahier (+ `proposer_tables`, Module B).
-- **`rules.py`** : les règles U1–U11 et M1–M9, en Python pur, testables.
+- **`rules.py`** : les règles U1–U11 et M1–M9 du diagramme de classes et du MCD, en Python pur.
+- **`regles_autres_uml.py`** : UC1–UC6 (cas d’utilisation), SQ1–SQ8 (séquence),
+  ET1–ET6 (états-transitions), AC1–AC7 (activité), même format de constat.
 - **`hints.json`** : message technique + 4 niveaux d'indice pour chaque code.
 - **`llm.py`** : un seul endroit qui appelle un fournisseur gratuit ; bascule
   Groq → Gemini → Ollama (ou un seul fournisseur si `FOURNISSEUR` est fixé).
@@ -34,7 +36,8 @@ Le principe à retenir : **l'IA extrait et rédige, le code Python décide.**
 ### Outils (`outils.py`)
 
 ```python
-extraire_modele(texte: str, methode: str, modele_courant: dict | None = None) -> dict
+extraire_modele(texte: str, methode: str, modele_courant: dict | None = None,
+                type_diagramme: str = "classes") -> dict   # extension optionnelle
 verifier_modele(modele: dict) -> list[dict]
 donner_indice(code_erreur: str, niveau: int) -> str
 chercher_dans_documents(mots: str) -> str
@@ -67,7 +70,8 @@ Les adresses de base sont dans `llm.py` (conformément à la section 11) :
 ### Mode autonome (`agent.py`)
 
 ```python
-audit_automatique(description: str, methode: str, niveau: str, on_etape=None) -> dict
+audit_automatique(description: str, methode: str, niveau: str, on_etape=None,
+                  type_diagramme: str = "classes") -> dict   # extension optionnelle
 ```
 
 Retour : uniquement les six clés du contrat
@@ -94,6 +98,9 @@ et à mesure. L'interface l'utilise pour remplir le journal en direct.
 Clés figées de la session : `methode`, `niveau_etudiant`, `etat`, `modele`,
 `erreurs`, `niveau_indice`, `essais`, `notions_maitrisees`, `notions_a_revoir`,
 `nb_indices_utilises`, `historique` (10 derniers messages), `journal`.
+L'extension ajoute `type_diagramme` (`classes`, `cas_utilisation`, `sequence`,
+`etats`, `activite`, ou `mcd` pour Merise) ; les anciens appels gardent
+`classes` par défaut.
 
 Quelques clés internes préfixées `_` complètent le dialogue sans modifier le
 contrat : `_sujet`, `_questions_posees`, `_comprehension`, et dans l'interface
@@ -110,6 +117,8 @@ contrat : `_sujet`, `_questions_posees`, `_comprehension`, et dans l'interface
 - `EXIGER_IDENTIFIANT = False` en tête de fichier : la règle U10 est optionnelle.
 - Aucune dépendance à un modèle : uniquement `rules.py`, `hints.json`, Python.
 - Détails des définitions et des heuristiques : [regles.md](regles.md).
+- Les autres types ont leurs règles dans `regles_autres_uml.py` ; voir
+  [autres-diagrammes.md](autres-diagrammes.md).
 
 ### `outils.py`
 
@@ -120,13 +129,19 @@ contrat : `_sujet`, `_questions_posees`, `_comprehension`, et dans l'interface
   complet (pour le mode mentor).
 - `normaliser_modele` (interne) : complète les champs manquants et accepte de
   petites variantes (types `int` → `Integer`, `str` → `String`, etc.), sans
-  jamais corriger le fond du modèle.
-- `verifier_modele` : normalise puis appelle les règles selon la clé `methode`.
+  jamais corriger le fond du modèle. Le champ `type_diagramme` choisit le
+  schéma normalisé (valeurs par défaut : `classes` pour UML, `mcd` pour Merise).
+- `verifier_modele` : normalise puis appelle les règles selon `methode` et
+  `type_diagramme`.
 - `donner_indice` : lit `hints.json`, `niveau_1` à `niveau_4`.
-- `dessiner_diagramme` : Mermaid `classDiagram` (UML) ou `flowchart` (Merise) ;
-  les noms sont nettoyés pour Mermaid, les guillemets échappés.
+- `dessiner_diagramme` : Mermaid `classDiagram` pour les classes, `flowchart`
+  pour Merise et pour les cas d’utilisation/activité, `sequenceDiagram` pour
+  la séquence, `stateDiagram-v2` pour les états ; les noms sont nettoyés pour
+  Mermaid, les guillemets échappés.
 - `diagramme_textuel` : plan B (liste des classes/entités et des associations).
-- `proposer_tables` : Module B. Traduit le modèle validé en tables (clés
+- `proposer_tables` : Module B. Réservé au diagramme de classes et au MCD ;
+  pour les diagrammes comportementaux, il renvoie une liste vide et une remarque.
+  Il traduit le modèle validé en tables (clés
   primaires, clés étrangères, tables de jonction, classe d'association,
   héritage) et ajoute un `sql` simple (`CREATE TABLE`, `PRIMARY KEY`,
   `FOREIGN KEY`) à vérifier avec l'étudiant.

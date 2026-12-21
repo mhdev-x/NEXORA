@@ -1,0 +1,11 @@
+Méthode : UML — diagramme d'activité
+Processus : Emprunter un livre
+Nœuds : Debut (debut), Verifier la disponibilite (action), Livre disponible ? (decision), Enregistrer l'emprunt (action), Refuser l'emprunt (action), Fin (fin).
+Transitions :
+- Debut → Verifier la disponibilite
+- Verifier la disponibilite → Livre disponible ?
+- Livre disponible ? → Enregistrer l'emprunt : condition oui
+- Livre disponible ? → Refuser l'emprunt : condition (vide)
+- Enregistrer l'emprunt → Fin
+- Refuser l'emprunt → Fin
+Ce que je veux : un audit complet de mon diagramme d'activité.

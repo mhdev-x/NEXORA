@@ -78,7 +78,11 @@ def _elements(*valeurs) -> list[str]:
     return resultat
 
 
-_CODES_AVERTISSEMENT = {"U5", "U6", "U10", "U11", "M5", "M6", "M8", "M9"}
+_CODES_AVERTISSEMENT = {
+    "U5", "U6", "U10", "U11", "M5", "M6", "M8", "M9",
+    "UC3", "UC5", "SQ3", "SQ5", "SQ7", "SQ8",
+    "ET5", "ET6", "AC4", "AC5", "AC6",
+}
 
 
 def _constat(code: str, elements: list[str], gravite: str | None = None) -> dict:
@@ -800,7 +804,11 @@ def verifier(modele: dict) -> list[dict]:
         raise ValueError("Le modèle doit être un dictionnaire JSON.")
     methode = _texte(modele.get("methode")).lower()
     if methode == "uml":
-        return verifier_uml(modele)
+        type_ = _texte(modele.get("type_diagramme") or "classes").lower()
+        if type_ == "classes":
+            return verifier_uml(modele)
+        from regles_autres_uml import verifier_autre_uml
+        return verifier_autre_uml(modele)
     if methode == "merise":
         return verifier_merise(modele)
     raise ValueError("La clé « methode » doit valoir « uml » ou « merise ».")

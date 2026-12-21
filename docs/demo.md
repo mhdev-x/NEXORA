@@ -2,10 +2,10 @@
 
 ## Checklist avant de passer
 
-- [ ] `python -m pytest -q` → 107 tests passent.
+- [ ] `python -m pytest -q` → 155 tests passent.
 - [ ] `python app.py` démarre et la page s'ouvre.
 - [ ] Clé Groq dans `.env` (ou Ollama prêt, testé sur ce portable).
-- [ ] Les six prompts de `exemples/` sont prêts.
+- [ ] Les dix prompts de `exemples/` et le type UML associé sont prêts.
 - [ ] Le lien `*.gradio.live` du notebook Colab est testé (plan B).
 - [ ] Les captures de l'écran sont dans `docs/captures/`.
 - [ ] Pas de clé, de token ou de `.env` dans le dépôt GitHub.
@@ -26,7 +26,7 @@
 
 ### Cas 1 — le mode autonome (environ 1 min 15)
 
-1. Onglet **Mode autonome**, méthode UML, niveau L2.
+1. Onglet **Mode autonome**, méthode UML, type « Diagramme de classes », niveau L2.
 2. Coller `exemples/uml_bibliotheque.txt` (ou la question du jury, traduite
    dans le même format).
 3. Cliquer **Lancer l'audit** : montrer le **journal qui se remplit** (lecture,
@@ -62,6 +62,17 @@ niveau 4 n'arrive qu'après deux essais ou si l'étudiant le demande. »
 - Revenir à une question sans rapport : le prompt système répond poliment et
   ramène vers la conception.
 
+### Cas 4 — les autres diagrammes UML (optionnel, 30 s)
+
+Choisir **Type de diagramme UML** = « Cas d'utilisation », coller
+`exemples/uml_cas_utilisation.txt` puis lancer l'audit. Montrer que le code
+**UC3/UC5** sort, que le diagramme s'affiche et que le rapport est le même
+parcours. Les exemples `uml_sequence.txt`, `uml_etats.txt` et
+`uml_activite.txt` montrent respectivement SQ5/SQ6, ET5/ET6 et AC6.
+
+Le type se change tout en haut ; le prompt détaillé s'adapte tout seul.
+Le Module B (tables & SQL) reste réservé au diagramme de classes et au MCD.
+
 ## Trois sujets de secours (modèles volontairement faux)
 
 | Sujet | UML | Merise | Erreur à montrer |
@@ -80,13 +91,15 @@ détaillé** (le modèle de prompt de l'interface est prérempli).
   rapport) et affiche son journal ; il utilise des outils Python (règles) et
   décide. Le chat du mode mentor est l'autre façon de l'utiliser.
 - **« Qu'est-ce qui garantit que l'IA ne se trompe pas ? »** — Elle ne décide
-  pas : `rules.py` est du Python testé (107 tests). L'IA extrait et reformule.
+  pas : `rules.py` est du Python testé (155 tests). L'IA extrait et reformule.
 - **« Et si l'extraction se trompe ? »** — Le JSON est validé, on redemande
   deux fois avec l'erreur, on peut coller/modifier le JSON à la main et le
   modèle extrait est affiché.
 - **« Montrez-nous une erreur. »** — `id_client` dans `Commande` → U9 (UML)
   ou M7 (MCD) : c'est une clé étrangère déguisée.
-- **« Combien de règles ? »** — 10 règles UML (dont U10 optionnelle) et 7
-  règles Merise ; chacune a 4 niveaux d'indice et ses tests.
+- **« Combien de règles ? »** — 47 codes : 11 pour le diagramme de classes
+  (dont U10 optionnelle), 6 cas d'utilisation, 8 séquence, 6 états-transitions,
+  7 activité et 9 Merise ; chacun a 4 niveaux d'indice et ses tests.
+  Détail : `docs/regles.md` et `docs/autres-diagrammes.md`.
 - **« Que se passe-t-il sans internet ? »** — Bascule Groq → Gemini → Ollama ;
   message clair si rien ne répond ; le plan B textuel du diagramme est toujours là.

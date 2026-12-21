@@ -25,7 +25,7 @@ import gradio as gr
 import agent
 import llm
 import outils
-from prompts import MODELE_PROMPT_DETAILLE
+from prompts import MODELE_PROMPT_DETAILLE, MODELES_PROMPTS_DETAILLES
 
 # Font Awesome uniquement : aucun emoji dans l'interface (cahier §12).
 FONT_AWESOME = (
@@ -216,8 +216,15 @@ def _sorties(session, chat, journal_md=None, rapport_md=None, bilan_md=None):
 # Callbacks
 # ---------------------------------------------------------------------------
 
-def nouvelle_session(methode: str, niveau: str):
-    session = agent.nouvelle_session(methode, niveau)
+def description_pour(methode: str, type_uml: str):
+    """Le prompt détaillé affiché correspond au type de diagramme UML choisi."""
+    if methode == "merise":
+        return MODELE_PROMPT_DETAILLE
+    return MODELES_PROMPTS_DETAILLES.get(type_uml, MODELE_PROMPT_DETAILLE)
+
+
+def nouvelle_session(methode: str, niveau: str, type_uml: str = "classes"):
+    session = agent.nouvelle_session(methode, niveau, type_uml)
     bienvenue = (
         "Bonjour, je suis Mentor. Je t'aide à concevoir en UML ou en Merise, "
         "et à comprendre tes erreurs avec des questions et des indices.\n\n"
@@ -228,9 +235,9 @@ def nouvelle_session(methode: str, niveau: str):
     return _sorties(session, chat, journal_md="", rapport_md="")
 
 
-def envoyer_chat(message, chat, session, methode, niveau):
+def envoyer_chat(message, chat, session, methode, niveau, type_uml: str = "classes"):
     if session is None:
-        session = agent.nouvelle_session(methode, niveau)
+        session = agent.nouvelle_session(methode, niveau, type_uml)
     message = (message or "").strip()
     if not message:
         return _sorties(session, chat)
@@ -245,20 +252,22 @@ def envoyer_chat(message, chat, session, methode, niveau):
     return _sorties(session, chat)
 
 
-def envoyer_chat_et_afficher(message, chat, session, methode, niveau):
+def envoyer_chat_et_afficher(message, chat, session, methode, niveau,
+                             type_uml: str = "classes"):
     """Envoie un message au mentor et, quand le modèle vient d'être extrait,
     ouvre l'onglet Diagramme pour que l'étudiant le voie tout de suite."""
     avant = session.get("etat") if isinstance(session, dict) else None
-    resultat = envoyer_chat(message, chat, session, methode, niveau)
+    resultat = envoyer_chat(message, chat, session, methode, niveau, type_uml)
     apres = resultat[0].get("etat") if resultat[0] else None
     if avant != "MODELISER" and apres == "MODELISER":
         return (*resultat, gr.update(selected="diagramme"))
     return (*resultat, gr.update())
 
 
-def valider_modele_ui(json_text, chat, session, methode, niveau):
+def valider_modele_ui(json_text, chat, session, methode, niveau,
+                      type_uml: str = "classes"):
     if session is None:
-        session = agent.nouvelle_session(methode, niveau)
+        session = agent.nouvelle_session(methode, niveau, type_uml)
     session.pop("_module_b_md", None)
     session.pop("_module_b_sql", None)
     reponse = agent.valider_modele(session, json_text)
@@ -288,13 +297,15 @@ def passer_en_mentor_et_afficher(session, chat):
     return (*passer_en_mentor(session, chat), gr.update(selected="mentor"))
 
 
-def valider_et_afficher_mentor(json_text, chat, session, methode, niveau):
+def valider_et_afficher_mentor(json_text, chat, session, methode, niveau,
+                               type_uml: str = "classes"):
     """Valider le JSON puis ouvrir l'onglet Mode mentor pour voir la suite."""
-    return (*valider_modele_ui(json_text, chat, session, methode, niveau),
+    return (*valider_modele_ui(json_text, chat, session, methode, niveau, type_uml),
             gr.update(selected="mentor"))
 
 
-def lancer_audit(description, methode, niveau, session, chat):
+def lancer_audit(description, methode, niveau, session, chat,
+                 type_uml: str = "classes"):
     """Générateur : lance l'audit dans un fil et affiche le journal au fur et à mesure."""
     if not (description or "").strip():
         chat = list(chat or []) + [{"role": "assistant", "content":
@@ -312,7 +323,8 @@ def lancer_audit(description, methode, niveau, session, chat):
     def travail():
         try:
             resultat["valeur"] = agent.audit_automatique(
-                description, methode, niveau, on_etape=on_etape
+                description, methode, niveau, on_etape=on_etape,
+                type_diagramme=type_uml
             )
         except Exception as erreur:  # filet de sécurité, l'agent gère déjà les pannes usuelles
             resultat["erreur"] = f"{type(erreur).__name__} : {erreur}"
@@ -373,9 +385,17 @@ def creer_interface():
 
         with gr.Row():
             methode = gr.Radio(
-                choices=[("UML — diagramme de classes", "uml"),
-                         ("Merise — MCD", "merise")],
+                choices=[("UML", "uml"), ("Merise — MCD", "merise")],
                 value="uml", label="Méthode",
+            )
+            type_uml = gr.Dropdown(
+                choices=[("Diagramme de classes", "classes"),
+                         ("Cas d'utilisation", "cas_utilisation"),
+                         ("Diagramme de séquence", "sequence"),
+                         ("États-transitions", "etats"),
+                         ("Diagramme d'activité", "activite")],
+                value="classes", label="Type de diagramme UML",
+                info="S'applique à la méthode UML ; ignoré pour Merise.",
             )
             niveau = gr.Radio(choices=["L1", "L2", "L3"], value="L2",
                               label="Niveau de l'étudiant")
@@ -466,34 +486,39 @@ def creer_interface():
                    moduleb_md, moduleb_sql]
 
         # Au chargement de la page : une session prête à l'emploi.
-        demo.load(nouvelle_session, inputs=[methode, niveau], outputs=sorties)
+        demo.load(nouvelle_session, inputs=[methode, niveau, type_uml], outputs=sorties)
 
-        bouton_nouvelle.click(nouvelle_session, inputs=[methode, niveau], outputs=sorties)
+        bouton_nouvelle.click(nouvelle_session, inputs=[methode, niveau, type_uml], outputs=sorties)
 
         # Changer de méthode relance une nouvelle session (cahier §10).
-        methode.change(nouvelle_session, inputs=[methode, niveau], outputs=sorties)
-        niveau.change(nouvelle_session, inputs=[methode, niveau], outputs=sorties)
+        methode.change(nouvelle_session, inputs=[methode, niveau, type_uml], outputs=sorties)
+        niveau.change(nouvelle_session, inputs=[methode, niveau, type_uml], outputs=sorties)
+
+        # Changer de type de diagramme UML relance une session et adapte le prompt.
+        type_uml.change(nouvelle_session, inputs=[methode, niveau, type_uml], outputs=sorties)
+        methode.change(description_pour, inputs=[methode, type_uml], outputs=[description])
+        type_uml.change(description_pour, inputs=[methode, type_uml], outputs=[description])
 
         bouton_audit.click(
             lancer_audit,
-            inputs=[description, methode, niveau, session_state, chatbot],
+            inputs=[description, methode, niveau, session_state, chatbot, type_uml],
             outputs=sorties,
         )
 
         bouton_envoyer.click(
             envoyer_chat_et_afficher,
-            inputs=[message_box, chatbot, session_state, methode, niveau],
+            inputs=[message_box, chatbot, session_state, methode, niveau, type_uml],
             outputs=sorties + [onglets_principaux],
         )
         message_box.submit(
             envoyer_chat_et_afficher,
-            inputs=[message_box, chatbot, session_state, methode, niveau],
+            inputs=[message_box, chatbot, session_state, methode, niveau, type_uml],
             outputs=sorties + [onglets_principaux],
         )
 
         bouton_valider.click(
             valider_et_afficher_mentor,
-            inputs=[modele_json, chatbot, session_state, methode, niveau],
+            inputs=[modele_json, chatbot, session_state, methode, niveau, type_uml],
             outputs=sorties + [onglets_principaux],
         )
 

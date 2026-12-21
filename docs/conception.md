@@ -202,7 +202,13 @@ Les valeurs normalisées sont celles du cahier :
 - cardinalités Merise : `0,1`, `1,1`, `0,N`, `1,N` ;
 - type d'association : `association`, `composition`, `agregation`.
 
-`hints.json` a aussi un format imposé : pour chaque code U1–U11 et M1–M9,
+Le schéma dépend du type de diagramme UML (`type_diagramme` : `classes` par
+défaut, `cas_utilisation`, `sequence`, `etats` ou `activite`). Les schémas
+des autres diagrammes, leurs règles UC/SQ/ET/AC et leurs exemples Mermaid sont
+décrits dans [autres-diagrammes.md](autres-diagrammes.md).
+
+`hints.json` a aussi un format imposé : pour chaque code U1–U11, UC1–UC6,
+SQ1–SQ8, ET1–ET6, AC1–AC7 et M1–M9,
 `message_technique` + `niveau_1`, `niveau_2`, `niveau_3`, `niveau_4`.
 
 ## 7. Données — la mémoire de session

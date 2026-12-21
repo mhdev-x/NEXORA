@@ -1,0 +1,8 @@
+Méthode : UML — cas d'utilisation
+Sujet : gestion d'une bibliothèque
+Système : application de bibliothèque
+Acteurs : Adherent, Bibliothecaire, Adherent premium (une sorte d'Adherent)
+Cas d'utilisation : Emprunter un livre, Rendre un livre, Chercher un livre, Gerer le catalogue, Retrait d'un livre
+Associations : Adherent — Emprunter un livre ; Adherent — Chercher un livre ; Bibliothecaire — Gerer le catalogue ; Adherent premium — Rendre un livre.
+Relations : Emprunter un livre inclut Chercher un livre. Adherent premium est une généralisation d'Adherent.
+Ce que je veux : un audit complet de mon diagramme de cas d'utilisation.

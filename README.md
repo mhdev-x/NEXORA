@@ -2,10 +2,11 @@
 
 Agent IA du **Hackathon Agents IA ISI 2026** (Tech Galsen × AMEA).
 Il aide les étudiants en Génie Logiciel à vérifier et comprendre leurs
-diagrammes de classes UML et leurs MCD Merise.
+diagrammes UML (classes, cas d'utilisation, séquence, états-transitions,
+activité) et leurs MCD Merise.
 
 > **Le problème.** En soutenance, les jurys regardent d'abord la conception :
-> le diagramme de classes UML et la conception de la base de données (Merise :
+> un diagramme UML et la conception de la base de données (Merise :
 > MCD, puis MLD/SQL). Beaucoup d'étudiants y échouent parce qu'ils recopient
 > la réponse sans la comprendre.
 >
@@ -14,7 +15,7 @@ diagrammes de classes UML et leurs MCD Merise.
 > indices progressifs. L'IA extrait et rédige ; le code Python décide.
 
 **Pourquoi « UML et Merise » et pas « UML et bases de données » ?**
-UML est un langage de modélisation ; Merise est une méthode de conception, enseignée dans le cours de bases de données. Le projet couvre deux méthodes de conception — le diagramme de classes UML et le MCD Merise — et garde « bases de données » comme domaine et comme suite : le passage au relationnel (MLD), puis le SQL, est le Module B.
+UML est un langage de modélisation ; Merise est une méthode de conception, enseignée dans le cours de bases de données. Le projet couvre les diagrammes UML du cours et le MCD Merise — et garde « bases de données » comme domaine et comme suite : le passage au relationnel (MLD), puis le SQL, est le Module B.
 
 ![Mode autonome après un audit](docs/captures/02_mode_autonome.png)
 
@@ -34,7 +35,8 @@ UML est un langage de modélisation ; Merise est une méthode de conception, ens
 
 ## Ce que l'agent sait faire
 
-- **Deux méthodes** : UML (diagramme de classes) ou Merise (MCD), au choix.
+- **Deux méthodes** : UML (cinq types : classes, cas d'utilisation, séquence,
+  états-transitions, activité) ou Merise (MCD), au choix.
 - **Mode autonome** : un seul prompt détaillé → extraction, vérification,
   diagramme, recherche dans le cours, rapport complet, sans aucune question.
   Le **journal des actions** s'affiche au fur et à mesure.
@@ -42,8 +44,13 @@ UML est un langage de modélisation ; Merise est une méthode de conception, ens
   d'indices, question de compréhension après chaque correction, bilan final.
 - **Modèle JSON modifiable** avant vérification ; diagramme Mermaid avant/après
   correction (plus un plan B textuel).
-- **Règles de vérification** : U1–U11 (UML) et M1–M9 (Merise), en Python pur,
-  alignées sur les cours.
+- **Règles de vérification** : 47 codes en Python pur, alignés sur les cours :
+  U1–U11 pour le diagramme de classes, UC1–UC6 (cas d'utilisation),
+  SQ1–SQ8 (séquence), ET1–ET6 (états-transitions), AC1–AC7 (activité),
+  M1–M9 pour Merise.
+- **Autres diagrammes UML** : sélection du type dans l'interface ; même
+  parcours complet (extraction, JSON modifiable, règles, indices, Mermaid,
+  rapport, mentor, bilan). Voir [`docs/autres-diagrammes.md`](docs/autres-diagrammes.md).
 - **Conception de base de données** : le MCD Merise est vérifié par M1–M9 ;
   l'onglet **Module B — Tables & SQL** propose les tables, clés primaires/étrangères,
   tables de jonction et un SQL simple à vérifier avec l'étudiant.
@@ -61,10 +68,10 @@ flowchart TD
     UI --> AG["agent.py — boucle d'états<br/>CLARIFIER → MODELISER → VERIFIER → MENTORER → BILAN"]
     AG --> OUT["outils.py<br/>extraire_modele, verifier_modele, donner_indice,<br/>chercher_dans_documents, dessiner_diagramme"]
     OUT --> LLM["llm.py — Groq → Gemini → Ollama"]
-    OUT --> R["rules.py — U1–U11, M1–M9"]
+    OUT --> R["rules.py + regles_autres_uml.py<br/>U1–U11, M1–M9, UC, SQ, ET, AC"]
     OUT --> H["hints.json — 4 niveaux par règle"]
     OUT --> DOC["documents/ — cours .md"]
-    AG --> MEM[("mémoire de session<br/>methode, niveau, etat, modele, erreurs,<br/>niveau_indice, essais, notions, historique, journal")]
+    AG --> MEM[("mémoire de session<br/>methode, type_diagramme, niveau, etat, modele,<br/>erreurs, niveau_indice, essais, notions, journal")]
     UI --> DIA["diagramme Mermaid<br/>iframe srcdoc + plan B textuel"]
 ```
 
@@ -106,8 +113,10 @@ Le nom du modèle qui a répondu est affiché dans l'interface.
 
 ## Utilisation
 
-1. Choisis **Méthode** (UML ou Merise) et **Niveau** (L1, L2, L3). Changer
-   l'un des deux relance une nouvelle session.
+1. Choisis **Méthode** (UML ou Merise), **Type de diagramme UML** (visible
+   uniquement pour UML : classes, cas d'utilisation, séquence, états-transitions,
+   activité) et **Niveau** (L1, L2, L3). Changer l'un des trois relance une
+   nouvelle session.
 2. **Mode autonome** : colle un prompt détaillé (le modèle est prérempli) et
    clique sur **Lancer l'audit**. Le journal se remplit, puis le rapport arrive.
 3. **Mode mentor** : décris ton sujet dans le chat. L'agent pose 3 à 5
@@ -169,9 +178,11 @@ NEXORA/
   outils.py           les 6 outils du cahier + FONCTIONS
   llm.py              Groq → Gemini → Ollama, appeler_llm()
   rules.py            règles U1–U11, M1–M9 (+ EXIGER_IDENTIFIANT)
-  prompts.py          prompts du cahier (section 9) + prompts techniques
-  hints.json          20 codes × 4 niveaux d'indice
-  tests_rules.py      tests des règles (pytest)
+  regles_autres_uml.py  règles UC1–UC6, SQ1–SQ8, ET1–ET6, AC1–AC7
+  prompts.py          prompts du cahier (section 9) + schémas par type
+  hints.json          47 codes × 4 niveaux d'indice
+  tests_rules.py      tests des règles du diagramme de classes et de Merise
+  tests_autres_diagrammes.py  tests des quatre autres diagrammes UML
   tests_data/modeles_tests.json   modèles faux + corrects
   tests_agent.py      tests de l'orchestration (modèle simulé)
   tests_llm.py        tests de la bascule de fournisseurs
@@ -181,7 +192,7 @@ NEXORA/
   .env.exemple        variables de la section 11
   .gitignore          exclut .env
   documents/          fiches de cours .md (lus par chercher_dans_documents)
-  exemples/           six prompts de démonstration
+  exemples/           prompts de démonstration (classes, Merise et autres UML)
   docs/               conception, architecture, règles, guide, tests, démo…
   README.md
 ```
@@ -192,10 +203,12 @@ NEXORA/
 python -m pytest -q
 ```
 
-**107 tests passent**, sans clé d'API et sans réseau :
+**155 tests passent**, sans clé d'API et sans réseau :
 
 - `tests_rules.py` (70) : règles U1–U11, M1–M9, le format des constats, les
   multiplicités/cardinalités, `hints.json`, Mermaid, `proposer_tables` ;
+- `tests_autres_diagrammes.py` (48) : UC1–UC6, SQ1–SQ8, ET1–ET6, AC1–AC7,
+  normalisation et rendu Mermaid des quatre autres diagrammes UML ;
 - `tests_agent.py` (27) : boucle d'états, audit autonome, rapport, compréhension,
   mémoire de session, extraction avec un modèle simulé ;
 - `tests_llm.py` (10) : ordre des fournisseurs, `FOURNISSEUR`, bascule, erreurs.
@@ -238,6 +251,7 @@ devant le jury. Répartition de travail (cahier §16) :
 - [Tests](docs/tests.md)
 - [Corrections apportées à la première ébauche](docs/corrections.md)
 - [Vérification avec les cours](docs/cours-verifies.md)
+- [Les autres diagrammes UML](docs/autres-diagrammes.md)
 
 ## Limites connues et suite
 

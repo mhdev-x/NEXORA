@@ -7,7 +7,7 @@ cd NEXORA
 python -m pytest -q
 ```
 
-Résultat attendu : **107 tests passent** en moins d'une seconde, **sans clé
+Résultat attendu : **155 tests passent** en moins d'une seconde, **sans clé
 d'API et sans réseau**.
 
 | Fichier | Tests | Ce qu'il vérifie |
@@ -15,6 +15,7 @@ d'API et sans réseau**.
 | `tests_rules.py` | 70 | les règles U1–U11 / M1–M9, le format des constats, les multiplicités et cardinalités, `hints.json`, Mermaid, Module B (`proposer_tables` + SQL) |
 | `tests_agent.py` | 27 | la boucle d'états, `audit_automatique`, le rapport, la compréhension, la mémoire de session, l'extraction (modèle d'IA simulé) |
 | `tests_llm.py` | 10 | l'ordre Groq → Gemini → Ollama, `FOURNISSEUR`, la bascule, les erreurs |
+| `tests_autres_diagrammes.py` | 48 | cas d'utilisation (UC1–UC6), séquence (SQ1–SQ8), états (ET1–ET6), activité (AC1–AC7) : modèles corrects/faux, normalisation, Mermaid, audit |
 
 `pytest.ini` déclare `python_files = tests_*.py test_*.py` : le cahier impose
 le nom `tests_rules.py` (au pluriel), que pytest ne découvrirait pas avec
@@ -41,7 +42,11 @@ son motif par défaut.
 Pour chaque méthode :
 
 - 1 modèle **correct** : aucun constat (ni erreur, ni avertissement) ;
-- des modèles **faux** avec la liste `attendu` des codes ;
+- des modèles **faux** avec la liste `attendu` des codes.
+
+Les autres diagrammes UML ont leurs modèles corrects et faux dans
+`tests_autres_diagrammes.py` : les fabriques `CAS_UTILISATION`, `SEQUENCE`,
+`ETATS` et `ACTIVITE`, puis une trentaine de variantes fausses, une par code.
 
 Les trois modèles faux exigés par le cahier (§8) sont :
 
@@ -72,10 +77,20 @@ le test.
   `outils.extraire_modele` par un retour du modèle corrigé.
 - `tests_rules.py` vérifie qu'un modèle correct ne déclenche **aucun constat**.
 
+## Tests des autres diagrammes UML
+
+`tests_autres_diagrammes.py` vérifie les 27 codes UC1–UC6, SQ1–SQ8, ET1–ET6
+et AC1–AC7. Chaque code a au moins un modèle faux ; les quatre modèles
+corrects ne déclenchent aucun constat. On y teste aussi la normalisation du
+`type_diagramme`, la conservation du type dans l'audit et la session, le
+début du code Mermaid pour chaque type, et le refus du Module B hors classes.
+Aucun test n'appelle le fournisseur : `llm.appeler_llm` est remplacé par
+une fonction qui refuse.
+
 ## Ajouter un test pour une nouvelle règle
 
 1. Ajouter le modèle faux et son `attendu` dans `tests_data/modeles_tests.json`.
-2. Vérifier que le code apparaît dans `rules.CODES_UML` ou `CODES_MERISE`.
+2. Vérifier que le code apparaît dans `rules.CODES_UML` / `CODES_MERISE`, ou dans `regles_autres_uml.py` pour UC/SQ/ET/AC.
 3. Ajouter le texte `message_technique` et les 4 niveaux dans `hints.json`.
 4. Lancer `python -m pytest -q`.
 

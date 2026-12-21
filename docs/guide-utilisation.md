@@ -40,13 +40,15 @@ ces deux noms sont conservés.
 
 En haut :
 
-- **Méthode** : UML (diagramme de classes) ou Merise (MCD). Changer de
-  méthode relance une nouvelle session.
+- **Méthode** : UML ou Merise (MCD). Si tu choisis UML, précise le
+  **Type de diagramme UML** : classes, cas d'utilisation, séquence,
+  états-transitions ou activité. Changer de méthode, de type ou de niveau
+  relance une nouvelle session ; le prompt détaillé est adapté au type choisi.
 - **Niveau de l'étudiant** : L1, L2 ou L3. Il change la façon dont l'agent
   parle (plus d'analogies pour un L1).
 - **Modèle d'IA** : le nom du modèle qui a répondu au dernier appel.
 
-Cinq onglets :
+Six onglets :
 
 | Onglet | À quoi il sert |
 |---|---|
@@ -59,7 +61,7 @@ Cinq onglets :
 
 ## 4. Le mode autonome (pour aller vite)
 
-1. Choisis la méthode et le niveau.
+1. Choisis la méthode, le type de diagramme UML et le niveau.
 2. Dans l'onglet **Mode autonome**, remplace les `...` du prompt détaillé :
 
 ```

@@ -1,0 +1,12 @@
+Méthode : UML — diagramme d'états-transitions
+Classe suivie : Emprunt
+États : Emprunte, Rendu, En retard, Perdu, Reserve
+État initial : Emprunte
+États finaux : Rendu, Perdu
+Transitions :
+- Emprunte → Rendu : événement retour
+- Emprunte → En retard : événement depassement
+- En retard → Rendu : événement retour
+- En retard → Perdu : événement perte
+- Rendu → Perdu : aucune événement, garde ni action
+Ce que je veux : un audit complet de mon diagramme d'états-transitions.

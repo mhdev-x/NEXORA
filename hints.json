@@ -138,5 +138,194 @@
     "niveau_2": "La propriété signalée ressemble à une donnée composée (adresse, nom complet) ou calculée (montant total, âge).",
     "niveau_3": "Le cours demande des données élémentaires : une adresse se découpe en numéro, rue, ville ; un montant total se calcule à partir des lignes.",
     "niveau_4": "Découpe cette propriété en données élémentaires ou recalcule-la : par exemple numéro, rue, ville au lieu d'adresse."
+  },
+  "UC1": {
+    "message_technique": "Acteur sans nom ou acteur en double",
+    "niveau_1": "Chaque acteur a-t-il un nom distinct des autres ?",
+    "niveau_2": "Regarde la liste des acteurs : un nom est vide, ou le même acteur apparaît deux fois.",
+    "niveau_3": "Un acteur est un utilisateur externe au système (une personne, un autre système…). Sur un autre exemple, on écrirait « Client » et « Banque », sans répéter deux fois « Client ».",
+    "niveau_4": "Donne un nom différent à chaque acteur ; supprime le doublon ou complète le nom vide."
+  },
+  "UC2": {
+    "message_technique": "Cas d'utilisation sans nom ou cas en double",
+    "niveau_1": "Chaque cas d'utilisation a-t-il un nom qui lui est propre ?",
+    "niveau_2": "Un cas d'utilisation a un nom vide, ou le même nom apparaît deux fois.",
+    "niveau_3": "Un cas d'utilisation est une fonctionnalité vue de l'extérieur : par exemple « Retirer de l'argent » ou « Consulter le solde ».",
+    "niveau_4": "Donne un nom unique et précis à chaque cas d'utilisation."
+  },
+  "UC3": {
+    "message_technique": "Nom de cas d'utilisation sans verbe à l'infinitif",
+    "niveau_1": "Par quel verbe à l'infinitif commence ce cas d'utilisation ?",
+    "niveau_2": "Un nom de cas d'utilisation ne commence pas par un verbe à l'infinitif.",
+    "niveau_3": "Le cours demande une phrase qui commence par un verbe à l'infinitif : « Retirer de l'argent », « Consulter le solde ». Compare avec « Retrait d'argent », qui est un nom.",
+    "niveau_4": "Reformule le nom pour commencer par un verbe à l'infinitif, par exemple « Consulter le solde »."
+  },
+  "UC4": {
+    "message_technique": "Association ou relation de cas d'utilisation invalide",
+    "niveau_1": "La relation relie-t-elle deux éléments qui existent dans le diagramme ?",
+    "niveau_2": "Une association acteur-cas, ou une relation inclusion/extension/généralisation, cite un élément inconnu ou relie mal ses deux bouts.",
+    "niveau_3": "Une inclusion va d'un cas de base vers le cas inclus ; une extension part du cas qui étend vers le cas étendu ; une généralisation relie deux acteurs ou deux cas. Exemple : « Retirer de l'argent » --include--> « Vérifier la carte ».",
+    "niveau_4": "Corrige le nom cité ou recrée la relation avec deux éléments existants et du même genre (acteur-acteur, cas-cas, etc.)."
+  },
+  "UC5": {
+    "message_technique": "Acteur ou cas d'utilisation isolé (aucun lien)",
+    "niveau_1": "À quoi sert cet acteur ou ce cas d'utilisation s'il n'est relié à rien ?",
+    "niveau_2": "Un acteur n'a aucune association, ou un cas d'utilisation n'est relié à aucun acteur ni aucune autre relation.",
+    "niveau_3": "Un cas d'utilisation doit être utile à au moins un acteur : par exemple « Client » est relié à « Retirer de l'argent ». Un cas inclus est déjà relié par sa relation d'inclusion.",
+    "niveau_4": "Relie cet élément par une association ou une relation, ou supprime-le s'il ne sert pas."
+  },
+  "UC6": {
+    "message_technique": "Cycle dans une généralisation d'acteurs ou de cas",
+    "niveau_1": "En suivant les flèches de généralisation, reviens-tu au point de départ ?",
+    "niveau_2": "Les relations de généralisation forment une boucle.",
+    "niveau_3": "Une généralisation dit « est une sorte de ». Un Client de la banque est une sorte de Client, mais Client ne peut pas être une sorte de Client de la banque. C'est comme une poupée russe : on ne revient pas à la plus grande.",
+    "niveau_4": "Supprime ou inverse la relation qui crée le cycle dans la généralisation."
+  },
+  "SQ1": {
+    "message_technique": "Participant sans nom ou participant en double",
+    "niveau_1": "Chaque participant du diagramme de séquence a-t-il un nom unique ?",
+    "niveau_2": "Un participant a un nom vide, ou le même nom apparaît deux fois.",
+    "niveau_3": "Un participant est un objet ou un acteur qui échange des messages ; sur un autre exemple, on va écrire « Client », « DAB », « Compte », chacun une fois.",
+    "niveau_4": "Donne un nom unique à chaque participant ; corrige le nom vide ou le doublon."
+  },
+  "SQ2": {
+    "message_technique": "Message vers un participant inconnu",
+    "niveau_1": "Qui envoie le message et qui le reçoit ? Ces participants sont-ils dans le diagramme ?",
+    "niveau_2": "Un message cite un expéditeur ou un destinataire qui n'est pas dans la liste des participants.",
+    "niveau_3": "Une ligne de vie doit exister avant de recevoir une flèche : comme un appel téléphonique, il faut que le destinataire ait une ligne.",
+    "niveau_4": "Corrige le nom du participant dans le message ou ajoute sa ligne de vie."
+  },
+  "SQ3": {
+    "message_technique": "Message sans nom",
+    "niveau_1": "Que se disent les deux participants ?",
+    "niveau_2": "Un message n'a pas de nom.",
+    "niveau_3": "Un message de séquence s'écrit comme un appel : par exemple « insererCarte() » ou « debiter(100) ».",
+    "niveau_4": "Donne un nom au message qui dit ce que l'expéditeur demande."
+  },
+  "SQ4": {
+    "message_technique": "Type de message inconnu",
+    "niveau_1": "Ce message est-il un appel qui attend une réponse, un envoi sans attente, ou une réponse ?",
+    "niveau_2": "Le type du message n'est pas « synchrone », « asynchrone » ou « retour ».",
+    "niveau_3": "Le cours distingue le message synchrone (appel bloquant), le message asynchrone (signal) et le message de retour (pointillés).",
+    "niveau_4": "Choisis un type parmi « synchrone », « asynchrone », « retour »."
+  },
+  "SQ5": {
+    "message_technique": "Numérotation des messages non chronologique",
+    "niveau_1": "Les messages sont-ils numérotés 1, 2, 3… dans l'ordre où ils se produisent ?",
+    "niveau_2": "Les numéros des messages ne sont pas 1, 2, 3… sans trou ni doublon.",
+    "niveau_3": "Dans un diagramme de séquence, le temps coule de haut en bas : le premier message porte le numéro 1, le suivant 2, etc.",
+    "niveau_4": "Renumérote les messages de 1 à N dans l'ordre du haut vers le bas."
+  },
+  "SQ6": {
+    "message_technique": "Fragment d'interaction invalide (type, condition ou bornes)",
+    "niveau_1": "Ce fragment alt/opt/loop est-il bien formé et couvre-t-il des messages qui existent ?",
+    "niveau_2": "Le type du fragment est inconnu, sa condition manque (pour alt ou opt), ou ses bornes debut/fin ne sont pas des numéros de messages valides.",
+    "niveau_3": "Un fragment d'interaction est un cadre : alt = alternatives, opt = optionnel, loop = boucle. Il encadre des messages existants et porte une condition pour alt et opt.",
+    "niveau_4": "Corrige le type (alt, opt, loop), ajoute la condition, et fais pointer debut et fin vers des messages existants avec debut ≤ fin."
+  },
+  "SQ7": {
+    "message_technique": "Message de retour sans appel synchrone antérieur",
+    "niveau_1": "Ce message de retour répond-il à un appel déjà envoyé ?",
+    "niveau_2": "Un message de type « retour » n'a pas d'appel synchrone antérieur dans l'autre sens.",
+    "niveau_3": "Quand un objet appelle une méthode d'un autre, ils échangent un synchrone puis un retour en pointillés. On ne peut pas répondre à un appel qui n'a pas eu lieu.",
+    "niveau_4": "Ajoute l'appel synchrone avant le retour (émetteur et destinataire inversés), ou change le type du message."
+  },
+  "SQ8": {
+    "message_technique": "Diagramme de séquence sans participants ou sans messages",
+    "niveau_1": "Un diagramme de séquence a-t-il au moins deux participants et un message ?",
+    "niveau_2": "Le diagramme a moins de deux participants, ou aucun message.",
+    "niveau_3": "Un diagramme de séquence montre un échange : il faut au moins un émetteur, un destinataire, et un message entre eux.",
+    "niveau_4": "Ajoute le participant manquant et le premier message du scénario."
+  },
+  "ET1": {
+    "message_technique": "État sans nom ou état en double",
+    "niveau_1": "Chaque état a-t-il un nom distinct ?",
+    "niveau_2": "Un état n'a pas de nom, ou le même nom apparaît deux fois.",
+    "niveau_3": "Un état décrit une situation de l'objet : par exemple « En préparation » ou « Livrée ». Une même fiche ne peut pas avoir deux états qui portent le même nom.",
+    "niveau_4": "Donne un nom unique à chaque état et supprime le doublon."
+  },
+  "ET2": {
+    "message_technique": "Transition vers un état inconnu",
+    "niveau_1": "Les deux bouts de cette transition sont-ils des états définis dans le diagramme ?",
+    "niveau_2": "Une transition part d'un état ou arrive vers un état qui n'est pas dans la liste des états.",
+    "niveau_3": "Une transition est une flèche entre deux états existants : comme une route sur une carte, elle doit relier deux villes qui y figurent.",
+    "niveau_4": "Corrige le nom de l'état inconnu ou ajoute l'état manquant."
+  },
+  "ET3": {
+    "message_technique": "État initial manquant ou inconnu",
+    "niveau_1": "Par quel état commence l'objet ?",
+    "niveau_2": "L'état initial n'est pas indiqué, ou il ne correspond à aucun état du diagramme.",
+    "niveau_3": "Le cours dit que l'objet entre dans l'état initial à sa création : c'est le point de départ du cycle de vie.",
+    "niveau_4": "Ajoute un état initial et désigne-le dans le champ initial ; il doit exister dans la liste des états."
+  },
+  "ET4": {
+    "message_technique": "État final manquant ou inconnu",
+    "niveau_1": "Où s'arrête le cycle de vie ?",
+    "niveau_2": "Aucun état final n'est indiqué, ou un état final cité n'existe pas dans le diagramme.",
+    "niveau_3": "Un état final dit que l'exécution est terminée : c'est le point d'arrivée du cycle de vie.",
+    "niveau_4": "Ajoute au moins un état final existant dans la liste et déclare-le dans finaux."
+  },
+  "ET5": {
+    "message_technique": "État inatteignable depuis l'état initial",
+    "niveau_1": "Comment peut-on arriver à cet état en partant du début ?",
+    "niveau_2": "Aucune suite de transitions ne part de l'état initial pour atteindre cet état.",
+    "niveau_3": "Un état sans chemin depuis l'état initial ne sera jamais atteint : comme une pièce sans porte dans un plan.",
+    "niveau_4": "Ajoute une transition qui mène à cet état, ou supprime-le s'il est inutile."
+  },
+  "ET6": {
+    "message_technique": "Transition sans événement, garde ni action",
+    "niveau_1": "Quel événement déclenche cette transition ?",
+    "niveau_2": "La transition n'a ni événement, ni garde, ni action.",
+    "niveau_3": "Le cours dit que les transitions sont déclenchées par un événement (parfois une garde). Une flèche sans déclencheur est peut-être un oubli.",
+    "niveau_4": "Ajoute l'événement qui déclenche la transition (ou une garde), sinon vérifie que cette transition est volontaire."
+  },
+  "AC1": {
+    "message_technique": "Nœud sans nom ou nœud en double",
+    "niveau_1": "Chaque nœud du diagramme a-t-il un nom distinct ?",
+    "niveau_2": "Un nœud n'a pas de nom, ou le même nom apparaît deux fois.",
+    "niveau_3": "Un nœud d'activité est une action ou une décision : par exemple « Recevoir la commande » ou « Commande valide ? ».",
+    "niveau_4": "Donne un nom unique à chaque nœud et supprime le doublon."
+  },
+  "AC2": {
+    "message_technique": "Type de nœud d'activité inconnu",
+    "niveau_1": "Ce nœud est-il un début, une fin, une action, une décision ou une barre ?",
+    "niveau_2": "Le type du nœud n'est pas dans la liste acceptée.",
+    "niveau_3": "Le cours distingue le nœud initial (début), le nœud final (fin), l'action, la décision (losange) et la barre de synchronisation.",
+    "niveau_4": "Choisis un type parmi debut, fin, action, decision, barre."
+  },
+  "AC3": {
+    "message_technique": "Transition vers un nœud inconnu",
+    "niveau_1": "Les deux bouts de cette flèche sont-ils des nœuds qui existent ?",
+    "niveau_2": "Une transition part ou arrive vers un nœud qui n'est pas dans la liste noeuds.",
+    "niveau_3": "Une flèche d'activité relie deux nœuds du diagramme : elle ne peut pas relier un nœud à un endroit qui n'existe pas.",
+    "niveau_4": "Corrige le nom du nœud inconnu ou ajoute le nœud manquant."
+  },
+  "AC4": {
+    "message_technique": "Nœud de début ou de fin manquant",
+    "niveau_1": "Où commence et où s'arrête cette activité ?",
+    "niveau_2": "Le diagramme ne contient aucun nœud de type debut ou aucun nœud de type fin.",
+    "niveau_3": "Le cours montre le nœud initial (disque plein) qui lance le flot et le nœud final (disque entouré) qui le termine.",
+    "niveau_4": "Ajoute le nœud de début et le nœud de fin avec les types debut et fin."
+  },
+  "AC5": {
+    "message_technique": "Nœud inatteignable depuis le début",
+    "niveau_1": "Peut-on arriver à ce nœud en partant du début de l'activité ?",
+    "niveau_2": "Aucune suite de transitions ne mène du nœud début à ce nœud.",
+    "niveau_3": "Un nœud sans chemin depuis le début ne sera jamais exécuté : comme une étape sans chemin pour y aller.",
+    "niveau_4": "Ajoute la transition qui mène à ce nœud, ou supprime-le s'il ne sert pas."
+  },
+  "AC6": {
+    "message_technique": "Décision sans condition sur une branche",
+    "niveau_1": "Quand une décision a plusieurs sorties, comment sait-on quelle branche prendre ?",
+    "niveau_2": "Un nœud decision a plusieurs transitions sortantes, mais une au moins n'a pas de condition.",
+    "niveau_3": "Le cours note les conditions entre crochets sur les flèches : par exemple [solde suffisant] et [sinon]. Chaque branche d'une décision a une garde.",
+    "niveau_4": "Ajoute une condition différente sur chaque branche sortante de la décision."
+  },
+  "AC7": {
+    "message_technique": "Transition qui part d'un nœud final",
+    "niveau_1": "Que peut-on faire après la fin de l'activité ?",
+    "niveau_2": "Une transition part d'un nœud de type fin.",
+    "niveau_3": "Le nœud final termine le flot : comme la dernière ligne d'un formulaire, il n'a pas de suite.",
+    "niveau_4": "Supprime cette transition ou transforme le nœud final en action si l'activité continue."
   }
 }

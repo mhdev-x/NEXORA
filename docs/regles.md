@@ -90,9 +90,23 @@ Un constat a exactement quatre clés :
 - Les cours emploient indifféremment **propriété** et **attribut**
   (`MODELE-ENTITE-ASSOCIATION-2.docx`), c'est accepté.
 
+## Autres diagrammes UML — 27 règles
+
+En plus du diagramme de classes, le même moteur vérifie :
+
+- **cas d'utilisation** : UC1–UC6 ;
+- **séquence** : SQ1–SQ8 ;
+- **états-transitions** : ET1–ET6 ;
+- **activité** : AC1–AC7.
+
+Le détail des schémas JSON, des règles et du rendu Mermaid est dans
+[autres-diagrammes.md](autres-diagrammes.md). Chaque code a aussi quatre
+niveaux d'indice dans `hints.json`.
+
 ## Les quatre niveaux d'indice (`hints.json`)
 
-Pour chaque code (20 codes) `hints.json` contient :
+Pour chaque code (47 codes : 20 pour les classes/Merise + 27 pour les quatre
+autres diagrammes UML) `hints.json` contient :
 
 ```json
 {
@@ -129,6 +143,7 @@ des modèles faux avec leur champ `attendu`. `tests_rules.py` vérifie :
   - Merise : entité sans identifiant → M1 ; patte sans cardinalité → M4 ;
     `id_client` dans Commande → M7 (+ M8 : la propriété est aussi dupliquée) ;
 - les autres codes U1–U11 et M1–M9 ;
+- les codes UC1–UC6, SQ1–SQ8, ET1–ET6 et AC1–AC7 (dans `tests_autres_diagrammes.py`) ;
 - U10 en activant `EXIGER_IDENTIFIANT` ;
 - U4 : absente = avertissement, invalide = erreur ;
 - U9 : id_client, clientId, IDClient, NumCli, CodeCla ;

@@ -69,17 +69,50 @@ def _normaliser_niveau(niveau) -> str:
     raise ValueError("Le niveau doit valoir « L1 », « L2 » ou « L3 ».")
 
 
-def _modele_vide(methode: str) -> dict:
+def _modele_vide(methode: str, type_diagramme: str = "classes") -> dict:
     """Un modèle vide, au bon format, pour une session qui n'a pas encore de modèle."""
     if methode == "uml":
-        return {"methode": "uml", "classes": [], "associations": []}
+        type_ = outils._normaliser_type_uml(type_diagramme)
+        if type_ == "cas_utilisation":
+            return {"methode": "uml", "type_diagramme": type_, "systeme": "",
+                    "acteurs": [], "cas_utilisation": [], "associations": [],
+                    "relations": []}
+        if type_ == "sequence":
+            return {"methode": "uml", "type_diagramme": type_, "nom": "",
+                    "participants": [], "messages": [], "fragments": []}
+        if type_ == "etats":
+            return {"methode": "uml", "type_diagramme": type_, "nom": "",
+                    "classe": "", "etats": [], "initial": "", "finaux": [],
+                    "transitions": []}
+        if type_ == "activite":
+            return {"methode": "uml", "type_diagramme": type_, "nom": "",
+                    "noeuds": [], "transitions": []}
+        return {"methode": "uml", "type_diagramme": "classes",
+                "classes": [], "associations": []}
     return {"methode": "merise", "entites": [], "associations": []}
+
+
+def _type_diagramme(modele: dict) -> str:
+    if not isinstance(modele, dict) or modele.get("methode") != "uml":
+        return "classes"
+    return _texte(modele.get("type_diagramme") or "classes")
 
 
 def _modele_est_vide(modele: dict) -> bool:
     if not isinstance(modele, dict):
         return True
     if modele.get("methode") == "uml":
+        type_ = _type_diagramme(modele)
+        if type_ == "cas_utilisation":
+            return not (_liste(modele.get("acteurs"))
+                        or _liste(modele.get("cas_utilisation")))
+        if type_ == "sequence":
+            return not (_liste(modele.get("participants"))
+                        or _liste(modele.get("messages")))
+        if type_ == "etats":
+            return not _liste(modele.get("etats"))
+        if type_ == "activite":
+            return not _liste(modele.get("noeuds"))
         return not _liste(modele.get("classes"))
     return not _liste(modele.get("entites"))
 
@@ -92,6 +125,22 @@ def _liste(valeur) -> list:
 
 def _resume_modele(modele: dict) -> str:
     if modele.get("methode") == "uml":
+        type_ = _type_diagramme(modele)
+        if type_ == "cas_utilisation":
+            return (f"{len(_liste(modele.get('acteurs')))} acteur(s), "
+                    f"{len(_liste(modele.get('cas_utilisation')))} cas d'utilisation, "
+                    f"{len(_liste(modele.get('associations')))} association(s) et "
+                    f"{len(_liste(modele.get('relations')))} relation(s)")
+        if type_ == "sequence":
+            return (f"{len(_liste(modele.get('participants')))} participant(s), "
+                    f"{len(_liste(modele.get('messages')))} message(s) et "
+                    f"{len(_liste(modele.get('fragments')))} fragment(s)")
+        if type_ == "etats":
+            return (f"{len(_liste(modele.get('etats')))} état(s) et "
+                    f"{len(_liste(modele.get('transitions')))} transition(s)")
+        if type_ == "activite":
+            return (f"{len(_liste(modele.get('noeuds')))} nœud(s) et "
+                    f"{len(_liste(modele.get('transitions')))} transition(s)")
         return (f"{len(modele.get('classes', []))} classe(s) et "
                 f"{len(modele.get('associations', []))} association(s)")
     return (f"{len(modele.get('entites', []))} entité(s) et "
@@ -121,11 +170,24 @@ def _ajouter_historique(session: dict, role: str, contenu: str) -> None:
 # Mémoire de session (clés figées par le cahier, + quelques clés _ internes)
 # ---------------------------------------------------------------------------
 
-def nouvelle_session(methode: str = "uml", niveau_etudiant: str = "L2") -> dict:
-    """Crée le dictionnaire de mémoire d'une session, avec les clés du contrat."""
+def nouvelle_session(methode: str = "uml", niveau_etudiant: str = "L2",
+                     type_diagramme: str = "classes") -> dict:
+    """Crée le dictionnaire de mémoire d'une session, avec les clés du contrat.
+
+    type_diagramme vaut « classes » par défaut ; pour UML on peut aussi choisir
+    « cas_utilisation », « sequence », « etats » ou « activite ».
+    """
     methode = _normaliser_methode(methode)
     niveau_etudiant = _normaliser_niveau(niveau_etudiant)
+    if methode == "uml":
+        type_diagramme = outils._normaliser_type_uml(type_diagramme)
+        types_connus = {"classes", "cas_utilisation", "sequence", "etats", "activite"}
+        if type_diagramme not in types_connus:
+            raise ValueError("Type de diagramme UML inconnu.")
+    else:
+        type_diagramme = "mcd"
     return {
+        "type_diagramme": type_diagramme,
         # --- clés figées (section 6) ---
         "methode": methode,
         "niveau_etudiant": niveau_etudiant,
@@ -156,8 +218,10 @@ def initialiser_suivi_erreurs(session: dict) -> None:
 
 def session_depuis_audit(resultat: dict, methode: str, niveau_etudiant: str = "L2") -> dict:
     """Après un audit autonome, prépare la session pour continuer en mode mentor."""
-    session = nouvelle_session(methode, niveau_etudiant)
-    session["modele"] = resultat.get("modele")
+    modele = resultat.get("modele")
+    type_ = modele.get("type_diagramme") if isinstance(modele, dict) else None
+    session = nouvelle_session(methode, niveau_etudiant, type_ or "classes")
+    session["modele"] = modele
     session["erreurs"] = list(resultat.get("erreurs") or [])
     session["journal"] = list(resultat.get("journal") or [])
     initialiser_suivi_erreurs(session)
@@ -200,6 +264,23 @@ def _hypotheses_modele(modele: dict) -> list[str]:
 # ---------------------------------------------------------------------------
 # Mode autonome : audit_automatique
 # ---------------------------------------------------------------------------
+
+def _extraire_selon_type(texte, methode, type_diagramme="classes", modele_courant=None):
+    """Appelle outils.extraire_modele en ne passant type_diagramme que si utile.
+
+    Pour le diagramme de classes (cas historique), on garde exactement les
+    appels à deux ou trois arguments attendus par les tests et les anciens
+    branchements.
+    """
+    if type_diagramme in (None, "", "classes"):
+        if modele_courant is None:
+            return outils.extraire_modele(texte, methode)
+        return outils.extraire_modele(texte, methode, modele_courant=modele_courant)
+    if modele_courant is None:
+        return outils.extraire_modele(texte, methode, type_diagramme=type_diagramme)
+    return outils.extraire_modele(texte, methode, modele_courant=modele_courant,
+                                  type_diagramme=type_diagramme)
+
 
 def _demande_correction_complete(texte: str) -> bool:
     """Vrai si l'étudiant demande explicitement la solution complète (niveau 4)."""
@@ -394,16 +475,10 @@ def _rediger_rapport(modele: dict, constats: list[dict], diagramme: str,
     return reference
 
 
-def _plan_de_depart_texte(methode: str) -> str:
+def _plan_de_depart_texte(methode: str, type_diagramme: str = "classes") -> str:
     """Plan de départ de repli : des questions, sans donner les classes/entités."""
     if methode == "uml":
-        questions = [
-            "Quels sont les objets importants de ton sujet, et quel nom leur donnerais-tu ?",
-            "Quelles informations faut-il retenir pour chacun de ces objets ?",
-            "Quels liens existent entre eux ? Combien de fois de chaque côté ?",
-            "L'un de ces objets est-il une sorte d'un autre ?",
-            "Comment reconnaît-on un objet précis parmi tous ceux de la même sorte ?",
-        ]
+        questions = _questions_repli(type_diagramme)
     else:
         questions = [
             "Quels sont les types de fiches (entités) dont ton sujet a besoin ?",
@@ -420,13 +495,15 @@ def _plan_de_depart_texte(methode: str) -> str:
     return "\n".join(lignes)
 
 
-def _plan_de_depart(description: str, methode: str, niveau_etudiant: str) -> str:
+def _plan_de_depart(description: str, methode: str, niveau_etudiant: str,
+                    type_diagramme: str = "classes") -> str:
     """Plan de départ : un appel court au modèle, sinon les cinq questions de repli."""
     try:
         texte, _modele = llm.appeler_llm([
             {"role": "system", "content": PROMPT_SYSTEME + "\n\n" + CONSIGNE_PLAN_DEPART},
             {"role": "user", "content": (
-                f"Méthode : {methode}. Niveau de l'étudiant : {niveau_etudiant}.\n"
+                f"Méthode : {methode}. Type de diagramme : {type_diagramme}. "
+                f"Niveau de l'étudiant : {niveau_etudiant}.\n"
                 f"Sujet décrit par l'étudiant :\n{description}"
             )},
         ])
@@ -434,11 +511,11 @@ def _plan_de_depart(description: str, methode: str, niveau_etudiant: str) -> str
             return texte
     except Exception:
         pass
-    return _plan_de_depart_texte(methode)
+    return _plan_de_depart_texte(methode, type_diagramme)
 
 
 def audit_automatique(description: str, methode: str, niveau: str = "L2",
-                      on_etape=None) -> dict:
+                      on_etape=None, type_diagramme: str = "classes") -> dict:
     """Mode autonome : un seul prompt, aucun retour vers l'étudiant.
 
     Signature et retour (cahier §6) :
@@ -450,6 +527,7 @@ def audit_automatique(description: str, methode: str, niveau: str = "L2",
     """
     methode = _normaliser_methode(methode)
     niveau_etudiant = _normaliser_niveau(niveau)
+    type_uml = outils._normaliser_type_uml(type_diagramme) if methode == "uml" else "classes"
 
     journal: list[str] = []
     hypotheses: list[str] = []
@@ -463,11 +541,11 @@ def audit_automatique(description: str, methode: str, niveau: str = "L2",
 
     # 1) Extraction -----------------------------------------------------------
     try:
-        modele = outils.extraire_modele(_texte(description), methode)
+        modele = _extraire_selon_type(_texte(description), methode, type_uml)
     except Exception as erreur:
         message = _message_erreur_extraction(erreur)
         dire(message)
-        vide = _modele_vide(methode)
+        vide = _modele_vide(methode, type_uml)
         return {"modele": vide, "erreurs": [], "diagramme": "",
                 "rapport": _rapport_impossible(message),
                 "journal": journal, "hypotheses": []}
@@ -476,7 +554,7 @@ def audit_automatique(description: str, methode: str, niveau: str = "L2",
 
     if _modele_est_vide(modele):
         dire("Aucun modèle n'a été décrit : je prépare un plan de départ.")
-        rapport = _plan_de_depart(description, methode, niveau_etudiant)
+        rapport = _plan_de_depart(description, methode, niveau_etudiant, type_uml)
         dire("Plan de départ rédigé.")
         return {"modele": modele, "erreurs": [], "diagramme": "",
                 "rapport": rapport, "journal": journal, "hypotheses": hypotheses}
@@ -534,13 +612,55 @@ def audit_automatique(description: str, methode: str, niveau: str = "L2",
 # Mode mentor : la boucle d'états
 # ---------------------------------------------------------------------------
 
+def _questions_repli(type_diagramme: str) -> list[str]:
+    """Questions de repli pour amorcer un sujet, selon le type de diagramme."""
+    questions = {
+        "classes": [
+            "Quels sont les objets importants de ton sujet, et quel nom leur donnerais-tu ?",
+            "Quelles informations faut-il retenir pour chacun de ces objets ?",
+            "Quels liens existent entre eux ? Combien de fois de chaque côté ?",
+            "L'un de ces objets est-il une sorte d'un autre ?",
+            "Comment reconnaît-on un objet précis parmi tous ceux de la même sorte ?",
+        ],
+        "cas_utilisation": [
+            "Qui utilise le système ? Quels acteurs externes agissent sur lui ?",
+            "Quelles grandes fonctionnalités le système offre-t-il ?",
+            "Pour chaque fonctionnalité, quel acteur l'utilise ?",
+            "Certaines fonctionnalités incluent-elles un cas commun, ou l'étendent-elles ?",
+            "Certains acteurs ou cas sont-ils des variantes d'un autre ?",
+        ],
+        "sequence": [
+            "Quel scénario ou cas d'utilisation veux-tu dérouler ?",
+            "Quels objets et acteurs participent à cet échange ?",
+            "Quels messages s'envoient-ils, dans quel ordre ?",
+            "Quels appels attendent une réponse, et lesquels sont des signaux ?",
+            "Y a-t-il une alternative, une boucle ou une option dans le scénario ?",
+        ],
+        "etats": [
+            "Quel objet (classe) veux-tu suivre au cours de son cycle de vie ?",
+            "Quels états cet objet peut-il prendre ?",
+            "Par quel état commence-t-il, et par quel état se termine-t-il ?",
+            "Quel événement déclenche chaque passage d'un état à un autre ?",
+        ],
+        "activite": [
+            "Quel traitement ou processus veux-tu décrire ?",
+            "Quelles actions se succèdent, et où commence et finit le flot ?",
+            "Quelles décisions ou conditions orientent le flot ?",
+            "Y a-t-il des branches parallèles à représenter par une barre ?",
+        ],
+    }
+    return questions.get(type_diagramme, questions["classes"])
+
+
 def _questions_clarification(session: dict, sujet: str) -> str:
     """Trois à cinq questions pour clarifier le sujet (repli : questions types)."""
     try:
         texte, _modele = llm.appeler_llm([
             {"role": "system", "content": PROMPT_SYSTEME + "\n\n" + CONSIGNE_CLARIFICATION},
             {"role": "user", "content": (
-                f"Méthode : {session['methode']}. Niveau : {session['niveau_etudiant']}.\n"
+                f"Méthode : {session['methode']}. "
+                f"Type de diagramme : {session.get('type_diagramme', 'classes')}. "
+                f"Niveau : {session['niveau_etudiant']}.\n"
                 f"Ce que l'étudiant a écrit :\n{sujet}"
             )},
         ])
@@ -548,13 +668,7 @@ def _questions_clarification(session: dict, sujet: str) -> str:
             return texte
     except Exception:
         pass
-    questions = [
-        "Quels sont les objets importants de ton sujet ?",
-        "Quelles informations faut-il retenir sur chacun ?",
-        "Quels liens existent entre eux, et combien de fois de chaque côté ?",
-        "L'un de ces objets est-il une sorte d'un autre ?",
-        "Comment reconnaît-on un objet précis parmi ceux de la même sorte ?",
-    ]
+    questions = _questions_repli(session.get("type_diagramme", "classes"))
     return ("Je n'ai pas pu appeler le modèle d'IA pour préparer mes questions. "
             "En attendant, réponds à celles-ci :\n\n"
             + "\n".join(f"{i}. {q}" for i, q in enumerate(questions, start=1)))
@@ -569,7 +683,9 @@ def _etape_clarifier(session: dict, message: str) -> str:
 
     session["_sujet"] = (session.get("_sujet") or "") + "\n\n" + message
     try:
-        modele = outils.extraire_modele(session["_sujet"], session["methode"])
+        modele = _extraire_selon_type(
+            session["_sujet"], session["methode"],
+            session.get("type_diagramme", "classes"))
     except Exception as erreur:
         return ("Je n'ai pas réussi à transformer tes réponses en modèle "
                 f"({_texte(erreur)[:400]}). Tu peux préciser les classes ou entités, "
@@ -599,6 +715,11 @@ def valider_modele(session: dict, modele_ou_texte) -> str:
         if propre.get("methode") != session.get("methode"):
             return ("La méthode du modèle ne correspond pas à la méthode de la session "
                     f"({session.get('methode')}).")
+        if (propre.get("methode") == "uml"
+                and propre.get("type_diagramme", "classes")
+                != session.get("type_diagramme", "classes")):
+            return ("Le type de diagramme du modèle ne correspond pas à celui de la session "
+                    f"({session.get('type_diagramme', 'classes')}).")
         erreurs = outils.verifier_modele(propre)
     except Exception as erreur:
         return f"Le modèle JSON n'est pas lisible : {type(erreur).__name__} — {erreur}"
@@ -735,9 +856,10 @@ def _etape_mentorer(session: dict, message: str) -> str:
 
     # Sinon l'étudiant propose une correction : on ré-extrait tout le modèle.
     try:
-        nouveau = outils.extraire_modele(
-            message, session["methode"], modele_courant=session["modele"]
-        )
+        nouveau = _extraire_selon_type(
+            message, session["methode"],
+            session.get("type_diagramme", "classes"),
+            modele_courant=session["modele"])
     except Exception as erreur:
         return ("Je n'ai pas réussi à transformer ta réponse en correction "
                 f"({_texte(erreur)[:400]}). Reformule-la, ou dis-moi « donne-moi la solution ».")

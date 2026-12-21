@@ -215,6 +215,164 @@ def _normaliser_modele_merise(brut: dict) -> dict:
     return {"methode": "merise", "entites": entites, "associations": associations}
 
 
+
+def _normaliser_type_uml(type_brut) -> str:
+    """Ramène le type de diagramme UML à sa clé canonique."""
+    t = _sans_accents(_texte(type_brut)).lower().strip().replace(" ", "_").replace("-", "_")
+    correspondances = {
+        "": "classes", "classes": "classes", "classe": "classes", "class": "classes",
+        "diagramme_de_classes": "classes", "diagramme_classes": "classes",
+        "cas_utilisation": "cas_utilisation", "cas_d_utilisation": "cas_utilisation",
+        "cas_utilisation_uml": "cas_utilisation", "usecase": "cas_utilisation",
+        "sequence": "sequence", "diagramme_de_sequence": "sequence",
+        "etats": "etats", "etat": "etats", "etats_transitions": "etats",
+        "etats_transition": "etats", "diagramme_d_etats": "etats",
+        "diagramme_d_etats_transitions": "etats", "machine_a_etats": "etats",
+        "activite": "activite", "activites": "activite", "diagramme_d_activite": "activite",
+        "diagramme_d_activites": "activite",
+    }
+    return correspondances.get(t, t)
+
+
+def _normaliser_cas_utilisation(brut: dict) -> dict:
+    def nom_item(item):
+        return _texte(item.get("nom") if isinstance(item, dict) else item)
+
+    acteurs = [{"nom": nom_item(a)} for a in _liste(brut.get("acteurs"))]
+    cas = [{"nom": nom_item(c)} for c in _liste(brut.get("cas_utilisation")
+                                               or brut.get("cas") or brut.get("use_cases"))]
+    associations = []
+    for a in _liste(brut.get("associations")):
+        if isinstance(a, dict):
+            associations.append({
+                "acteur": _texte(a.get("acteur") or a.get("actor") or ""),
+                "cas": _texte(a.get("cas") or a.get("cas_utilisation") or a.get("use_case") or ""),
+            })
+
+    noms_types = {
+        "include": "inclusion", "inclusion": "inclusion", "inclut": "inclusion",
+        "extend": "extension", "extension": "extension", "etend": "extension",
+        "generalisation": "generalisation", "généralisation": "generalisation",
+        "generalization": "generalisation",
+    }
+    relations = []
+    for r in _liste(brut.get("relations")):
+        if not isinstance(r, dict):
+            continue
+        type_ = _sans_accents(_texte(r.get("type"))).lower().strip()
+        relations.append({
+            "type": noms_types.get(type_, type_),
+            "source": _texte(r.get("source") or r.get("de") or ""),
+            "cible": _texte(r.get("cible") or r.get("vers") or ""),
+        })
+    return {
+        "methode": "uml", "type_diagramme": "cas_utilisation",
+        "systeme": _texte(brut.get("systeme") or brut.get("nom_systeme") or ""),
+        "acteurs": acteurs, "cas_utilisation": cas,
+        "associations": associations, "relations": relations,
+    }
+
+
+def _normaliser_sequence(brut: dict) -> dict:
+    participants = []
+    for p in _liste(brut.get("participants") or brut.get("lignes_de_vie")):
+        if isinstance(p, str):
+            p = {"nom": p}
+        if not isinstance(p, dict):
+            continue
+        type_ = _sans_accents(_texte(p.get("type") or "objet")).lower().strip()
+        if type_ in {"actor", "acteur"}:
+            type_ = "acteur"
+        elif type_ in {"objet", "object", "participant", "classe", "class"}:
+            type_ = "objet"
+        participants.append({"nom": _texte(p.get("nom") or p.get("name") or ""), "type": type_})
+
+    def entier(valeur):
+        try:
+            return int(valeur)
+        except (TypeError, ValueError):
+            return valeur
+
+    messages = []
+    for i, m in enumerate(_liste(brut.get("messages"))):
+        if not isinstance(m, dict):
+            continue
+        type_ = _sans_accents(_texte(m.get("type") or "")).lower().strip()
+        type_ = {"sync": "synchrone", "synchronous": "synchrone",
+                 "async": "asynchrone", "asynchronous": "asynchrone",
+                 "return": "retour", "reponse": "retour"}.get(type_, type_)
+        messages.append({
+            "numero": entier(m.get("numero", m.get("num", i + 1))),
+            "de": _texte(m.get("de") or m.get("source") or m.get("from") or ""),
+            "vers": _texte(m.get("vers") or m.get("cible") or m.get("to") or ""),
+            "nom": _texte(m.get("nom") or m.get("libelle") or m.get("message") or m.get("label") or ""),
+            "type": type_,
+        })
+
+    fragments = []
+    for f in _liste(brut.get("fragments")):
+        if not isinstance(f, dict):
+            continue
+        fragments.append({
+            "type": _sans_accents(_texte(f.get("type"))).lower().strip(),
+            "condition": _texte(f.get("condition") or f.get("garde") or ""),
+            "debut": entier(f.get("debut")),
+            "fin": entier(f.get("fin")),
+        })
+
+    return {"methode": "uml", "type_diagramme": "sequence",
+            "nom": _texte(brut.get("nom") or brut.get("titre") or ""),
+            "participants": participants, "messages": messages, "fragments": fragments}
+
+
+def _normaliser_etats(brut: dict) -> dict:
+    etats = []
+    for e in _liste(brut.get("etats")):
+        etats.append({"nom": _texte(e.get("nom") if isinstance(e, dict) else e)})
+    transitions = []
+    for t in _liste(brut.get("transitions")):
+        if not isinstance(t, dict):
+            continue
+        transitions.append({
+            "de": _texte(t.get("de") or t.get("source") or ""),
+            "vers": _texte(t.get("vers") or t.get("cible") or ""),
+            "evenement": _texte(t.get("evenement") or t.get("event") or ""),
+            "garde": _texte(t.get("garde") or t.get("guard") or ""),
+            "action": _texte(t.get("action") or ""),
+        })
+    initial = _texte(brut.get("initial") or "")
+    finaux = [_texte(f) for f in _liste(brut.get("finaux") or brut.get("final") or []) if _texte(f)]
+    return {"methode": "uml", "type_diagramme": "etats",
+            "nom": _texte(brut.get("nom") or ""), "classe": _texte(brut.get("classe") or ""),
+            "etats": etats, "initial": initial, "finaux": finaux,
+            "transitions": transitions}
+
+
+def _normaliser_activite(brut: dict) -> dict:
+    noeuds = []
+    for n in _liste(brut.get("noeuds") or brut.get("activites") or brut.get("actions")):
+        if isinstance(n, str):
+            n = {"nom": n}
+        if not isinstance(n, dict):
+            continue
+        type_ = _sans_accents(_texte(n.get("type") or "action")).lower().strip()
+        type_ = {"start": "debut", "initial": "debut", "end": "fin", "final": "fin",
+                 "action": "action", "decision": "decision", "barre": "barre",
+                 "fork": "barre", "join": "barre"}.get(type_, type_)
+        noeuds.append({"nom": _texte(n.get("nom") or ""), "type": type_})
+    transitions = []
+    for t in _liste(brut.get("transitions")):
+        if not isinstance(t, dict):
+            continue
+        transitions.append({
+            "de": _texte(t.get("de") or t.get("source") or ""),
+            "vers": _texte(t.get("vers") or t.get("cible") or ""),
+            "condition": _texte(t.get("condition") or t.get("garde") or ""),
+        })
+    return {"methode": "uml", "type_diagramme": "activite",
+            "nom": _texte(brut.get("nom") or ""), "noeuds": noeuds,
+            "transitions": transitions}
+
 def normaliser_modele(modele) -> dict:
     """Remet un modèle au format exact de la section 7.
 
@@ -225,7 +383,20 @@ def normaliser_modele(modele) -> dict:
         raise ModeleInvalide("Un modèle doit être un objet JSON (dictionnaire).")
     methode = _texte(modele.get("methode")).lower()
     if methode == "uml":
-        return _normaliser_modele_uml(modele)
+        type_ = _normaliser_type_uml(modele.get("type_diagramme"))
+        if type_ == "classes":
+            resultat = _normaliser_modele_uml(modele)
+            resultat["type_diagramme"] = "classes"
+            return resultat
+        if type_ == "cas_utilisation":
+            return _normaliser_cas_utilisation(modele)
+        if type_ == "sequence":
+            return _normaliser_sequence(modele)
+        if type_ == "etats":
+            return _normaliser_etats(modele)
+        if type_ == "activite":
+            return _normaliser_activite(modele)
+        raise ModeleInvalide(f"Type de diagramme UML inconnu : {type_!r}.")
     if methode == "merise":
         return _normaliser_modele_merise(modele)
     raise ModeleInvalide(
@@ -269,7 +440,8 @@ def _lire_json(texte: str):
 
 
 def extraire_modele(texte: str, methode: str,
-                    modele_courant: dict | None = None) -> dict:
+                    modele_courant: dict | None = None,
+                    type_diagramme: str = "classes") -> dict:
     """Transforme la description de l'étudiant en modèle pivot (JSON de la section 7).
 
     - Si l'étudiant colle déjà un modèle JSON, on le lit sans appeler le modèle.
@@ -283,18 +455,23 @@ def extraire_modele(texte: str, methode: str,
     methode = _texte(methode).lower()
     if methode not in {"uml", "merise"}:
         raise ValueError("La méthode doit être « uml » ou « merise ».")
+    type_uml = _normaliser_type_uml(type_diagramme) if methode == "uml" else "classes"
 
     # Cas pratique : un JSON de modèle est collé directement.
     if not modele_courant:
         colle = _lire_json(texte)
-        if isinstance(colle, dict) and ("classes" in colle or "entites" in colle):
+        if isinstance(colle, dict) and any(
+                cle in colle for cle in ("classes", "entites", "type_diagramme",
+                                         "acteurs", "participants", "noeuds", "etats")):
             try:
                 colle["methode"] = methode
+                if methode == "uml" and not _texte(colle.get("type_diagramme")):
+                    colle["type_diagramme"] = type_uml
                 return normaliser_modele(colle)
             except (ModeleInvalide, TypeError, KeyError):
                 pass
 
-    systeme = prompt_extraction(methode)
+    systeme = prompt_extraction(methode, type_uml)
     if modele_courant is not None:
         systeme = systeme + "\n\n" + CONSIGNE_CORRECTION
 
@@ -332,6 +509,8 @@ def extraire_modele(texte: str, methode: str,
             continue
 
         donnees["methode"] = methode
+        if methode == "uml" and not _texte(donnees.get("type_diagramme")):
+            donnees["type_diagramme"] = type_uml
         try:
             return normaliser_modele(donnees)
         except (ModeleInvalide, TypeError, KeyError) as erreur:
@@ -582,10 +761,178 @@ def _indice_entite(entites, nom):
     return None
 
 
+
+
+# ---------------------------------------------------------------------------
+# 5 bis. Autres diagrammes UML — rendus Mermaid
+# ---------------------------------------------------------------------------
+
+def _diagramme_cas_utilisation(modele: dict) -> str:
+    """Diagramme de cas d'utilisation en flowchart (Mermaid n'a pas de type dédié)."""
+    lignes = ["flowchart LR"]
+    acteurs = modele.get("acteurs", [])
+    cas = modele.get("cas_utilisation", [])
+    ids_acteurs = {}
+    for i, acteur in enumerate(acteurs):
+        nom = _texte(acteur.get("nom")) or f"Acteur {i + 1}"
+        ids_acteurs.setdefault(_cle_meme_key(nom), f"A{i}")
+        lignes.append(f'    A{i}(["{_texte_mermaid(nom)}"])')
+    ids_cas = {}
+    systeme = _texte(modele.get("systeme"))
+    if systeme:
+        lignes.append(f'    subgraph SYS["{_texte_mermaid(systeme)}"]')
+    for i, u in enumerate(cas):
+        nom = _texte(u.get("nom")) or f"Cas {i + 1}"
+        ids_cas.setdefault(_cle_meme_key(nom), f"U{i}")
+        lignes.append(f'    {"    " if systeme else ""}U{i}(["{_texte_mermaid(nom)}"])')
+    if systeme:
+        lignes.append("    end")
+    for association in modele.get("associations", []):
+        a = ids_acteurs.get(_cle_meme_key(association.get("acteur")))
+        u = ids_cas.get(_cle_meme_key(association.get("cas")))
+        if a and u:
+            lignes.append(f"    {a} --- {u}")
+    libelles = {"inclusion": "«include»", "extension": "«extend»", "generalisation": "généralise"}
+    for relation in modele.get("relations", []):
+        type_ = _texte(relation.get("type")).lower()
+        source = _texte(relation.get("source"))
+        cible = _texte(relation.get("cible"))
+        a = ids_acteurs.get(_cle_meme_key(source)) or ids_cas.get(_cle_meme_key(source))
+        b = ids_acteurs.get(_cle_meme_key(cible)) or ids_cas.get(_cle_meme_key(cible))
+        if not (a and b):
+            continue
+        if type_ == "inclusion":
+            lignes.append(f'    {a} -.->|"{libelles[type_]}"| {b}')
+        elif type_ == "extension":
+            lignes.append(f'    {a} -.->|"{libelles[type_]}"| {b}')
+        elif type_ == "generalisation":
+            lignes.append(f'    {a} -->|"{libelles[type_]}"| {b}')
+    return "\n".join(lignes)
+
+
+def _diagramme_sequence(modele: dict) -> str:
+    lignes = ["sequenceDiagram"]
+    ids = {}
+    for i, participant in enumerate(modele.get("participants", [])):
+        nom = _texte(participant.get("nom")) or f"Participant {i + 1}"
+        pid = f"P{i}"
+        ids.setdefault(_cle_meme_key(nom), pid)
+        mot = "actor" if _texte(participant.get("type")).lower() == "acteur" else "participant"
+        lignes.append(f"    {mot} {pid} as {_texte_mermaid(nom)}")
+
+    messages = list(modele.get("messages", []))
+    try:
+        messages.sort(key=lambda m: int(m.get("numero")))
+    except (TypeError, ValueError):
+        pass
+
+    # Seuls les fragments valides sont rendus : les autres sont signalés par SQ6.
+    fragments = []
+    for fragment in modele.get("fragments", []):
+        type_ = _texte(fragment.get("type")).lower()
+        debut, fin = fragment.get("debut"), fragment.get("fin")
+        if (type_ in {"alt", "opt", "loop"} and isinstance(debut, int)
+                and isinstance(fin, int) and 1 <= debut <= fin <= len(messages)):
+            fragments.append(fragment)
+    ouvrir, fermer = {}, {}
+    for fragment in fragments:
+        ouvrir.setdefault(fragment["debut"], []).append(fragment)
+        fermer.setdefault(fragment["fin"], []).append(fragment)
+    numero_reel = {}
+    for i, message in enumerate(messages, start=1):
+        numero_reel.setdefault(str(message.get("numero")), i)
+
+    for indice, message in enumerate(messages, start=1):
+        num = message.get("numero", indice)
+        for fragment in ouvrir.get(num, []):
+            condition = _texte_mermaid(fragment.get("condition"))
+            tete = fragment.get("type", "").strip()
+            lignes.append(f"    {tete} {condition}".rstrip())
+        de, vers = ids.get(_cle_meme_key(message.get("de"))), ids.get(_cle_meme_key(message.get("vers")))
+        if de and vers:
+            fleche = {"synchrone": "->>", "asynchrone": "-)", "retour": "-->>"}.get(
+                _texte(message.get("type")).lower(), "->>")
+            libelle = _texte_mermaid(message.get("nom")) or "?"
+            lignes.append(f"    {de} {fleche} {vers}: {num}. {libelle}")
+        for fragment in fermer.get(num, []):
+            lignes.append("    end")
+    return "\n".join(lignes)
+
+
+def _diagramme_etats(modele: dict) -> str:
+    lignes = ["stateDiagram-v2"]
+    ids = {}
+    for i, etat in enumerate(modele.get("etats", [])):
+        nom = _texte(etat.get("nom")) or f"État {i + 1}"
+        ids.setdefault(_cle_meme_key(nom), f"E{i}")
+        lignes.append(f'    state "{_texte_mermaid(nom)}" as E{i}')
+    initial = ids.get(_cle_meme_key(modele.get("initial")))
+    if initial:
+        lignes.append(f"    [*] --> {initial}")
+    for transition in modele.get("transitions", []):
+        source = ids.get(_cle_meme_key(transition.get("de")))
+        cible = ids.get(_cle_meme_key(transition.get("vers")))
+        if not (source and cible):
+            continue
+        morceaux = []
+        if _texte(transition.get("evenement")):
+            morceaux.append(_texte_mermaid(transition.get("evenement")))
+        if _texte(transition.get("garde")):
+            morceaux.append(f"[{_texte_mermaid(transition.get('garde'))}]")
+        if _texte(transition.get("action")):
+            morceaux.append(f"/ {_texte_mermaid(transition.get('action'))}")
+        libelle = " ".join(morceaux)
+        lignes.append(f"    {source} --> {cible}" + (f" : {libelle}" if libelle else ""))
+    for final in modele.get("finaux", []):
+        identifiant = ids.get(_cle_meme_key(final))
+        if identifiant:
+            lignes.append(f"    {identifiant} --> [*]")
+    return "\n".join(lignes)
+
+
+def _diagramme_activite(modele: dict) -> str:
+    lignes = ["flowchart TD"]
+    ids = {}
+    for i, noeud in enumerate(modele.get("noeuds", [])):
+        nom = _texte(noeud.get("nom")) or f"Nœud {i + 1}"
+        ids.setdefault(_cle_meme_key(nom), f"N{i}")
+        type_ = _texte(noeud.get("type")).lower()
+        if type_ == "debut":
+            lignes.append(f'    N{i}(("{_texte_mermaid(nom)}"))')
+        elif type_ == "fin":
+            lignes.append(f'    N{i}(("{_texte_mermaid(nom)}"))')
+        elif type_ == "decision":
+            lignes.append(f'    N{i}{{"{_texte_mermaid(nom)}"}}')
+        elif type_ == "barre":
+            lignes.append(f'    N{i}["barre"]')
+        else:
+            lignes.append(f'    N{i}["{_texte_mermaid(nom)}"]')
+    for transition in modele.get("transitions", []):
+        source = ids.get(_cle_meme_key(transition.get("de")))
+        cible = ids.get(_cle_meme_key(transition.get("vers")))
+        if not (source and cible):
+            continue
+        condition = _texte_mermaid(transition.get("condition"))
+        if condition:
+            lignes.append(f'    {source} -->|"{condition}"| {cible}')
+        else:
+            lignes.append(f"    {source} --> {cible}")
+    return "\n".join(lignes)
+
+
 def dessiner_diagramme(modele: dict) -> str:
-    """Renvoie le code Mermaid : classDiagram pour UML, flowchart pour Merise."""
+    """Renvoie le code Mermaid du diagramme (UML classes, autres UML, MCD Merise)."""
     propre = normaliser_modele(modele)
     if propre["methode"] == "uml":
+        type_ = propre.get("type_diagramme", "classes")
+        if type_ == "cas_utilisation":
+            return _diagramme_cas_utilisation(propre)
+        if type_ == "sequence":
+            return _diagramme_sequence(propre)
+        if type_ == "etats":
+            return _diagramme_etats(propre)
+        if type_ == "activite":
+            return _diagramme_activite(propre)
         return _diagramme_uml(propre)
     return _diagramme_merise(propre)
 
@@ -593,6 +940,8 @@ def dessiner_diagramme(modele: dict) -> str:
 def diagramme_textuel(modele: dict) -> str:
     """Plan B si Mermaid ne s'affiche pas : liste simple des éléments du modèle."""
     propre = normaliser_modele(modele)
+    if propre["methode"] == "uml" and propre.get("type_diagramme", "classes") != "classes":
+        return json.dumps(propre, ensure_ascii=False, indent=2)
     lignes = []
     if propre["methode"] == "uml":
         lignes.append("Classes :")
@@ -646,6 +995,11 @@ def proposer_tables(modele: dict) -> dict:
     C'est une aide de première version, à vérifier avec l'étudiant (vérification guidée).
     """
     propre = normaliser_modele(modele)
+    if propre["methode"] == "uml" and propre.get("type_diagramme", "classes") != "classes":
+        return {"methode": "uml", "tables": [],
+                "remarques": ["Le Module B (tables & SQL) s'applique au diagramme de "
+                              "classes UML ou au MCD Merise, pas à ce type de diagramme."],
+                "sql": ""}
     if propre["methode"] == "merise":
         resultat = _tables_merise(propre)
     else:
