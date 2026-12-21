@@ -348,3 +348,19 @@ def test_extraction_reessaie_apres_une_erreur_passagere_du_fournisseur(monkeypat
     modele = outils.extraire_modele("Une description.", "uml")
     assert len(appels) == 2
     assert modele["methode"] == "uml"
+
+
+def test_bilan_sans_erreur_ne_dit_pas_qu_elles_ont_ete_corrigees():
+    session = agent.nouvelle_session("uml", "L2")
+    session["modele"] = UML_CORRECT
+    bilan = agent._generer_bilan(session)
+    assert "Aucune erreur détectée" in bilan
+    assert "Toutes les erreurs détectées ont été corrigées" not in bilan
+
+
+def test_bilan_apres_une_erreur_resolue_dit_bravo():
+    session = agent.nouvelle_session("uml", "L2")
+    session["modele"] = UML_CORRECT
+    session["essais"] = {"U9|Commande|id_client": 1}  # une erreur a existé et disparu
+    bilan = agent._generer_bilan(session)
+    assert "Toutes les erreurs détectées ont été corrigées. Bravo !" in bilan

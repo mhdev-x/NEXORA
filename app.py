@@ -396,9 +396,17 @@ def lancer_audit(description, methode, niveau, session, chat,
         # Plan de départ ou modèle sans erreur : on peut continuer en mentor plus tard.
         if agent._modele_est_vide(r.get("modele") or {}):
             session["etat"] = "CLARIFIER"
-    chat = [{"role": "assistant", "content":
-        "L'audit autonome est terminé. Lis le rapport et le journal. "
-        "Clique sur « Passer en mode mentor » pour corriger les erreurs une par une."}]
+    if agent._modele_est_vide(r.get("modele") or {}):
+        message_audit = ("L'audit autonome est terminé, mais il manque encore des éléments "
+                         "pour un modèle complet. Lis le plan de départ dans le rapport.")
+    elif r.get("erreurs"):
+        message_audit = ("L'audit autonome est terminé. Lis le rapport et le journal. "
+                         "Clique sur « Passer en mode mentor » pour corriger les erreurs "
+                         "une par une.")
+    else:
+        message_audit = ("L'audit autonome est terminé. Aucune erreur n'a été détectée "
+                         "par les règles. Lis le rapport et vérifie le diagramme.")
+    chat = [{"role": "assistant", "content": message_audit}]
     selection = gr.update(selected="diagramme") if r.get("diagramme") else gr.update()
     yield (*_sorties(session, chat, journal_md=_journal_md(r.get("journal") or journal),
                       rapport_md=r.get("rapport", "")), selection)

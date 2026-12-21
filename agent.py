@@ -993,7 +993,10 @@ def _generer_bilan(session: dict) -> str:
             lignes.append("")
     lignes += ["```", ""]
     if not session.get("erreurs"):
-        lignes.append("Toutes les erreurs détectées ont été corrigées. Bravo !")
+        if session.get("essais"):
+            lignes.append("Toutes les erreurs détectées ont été corrigées. Bravo !")
+        else:
+            lignes.append("Aucune erreur détectée dans ce modèle. La vérification est terminée.")
     else:
         lignes.append(f"Il reste {len(session.get('erreurs') or [])} problème(s) à revoir.")
     return "\n".join(lignes)
