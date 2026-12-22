@@ -134,3 +134,30 @@ d’IA. Le rapport déterministe reste disponible en cas de panne du fournisseur
 
 - **Mercredi 23 décembre à 12h** : toutes les équipes au campus pour passer les vidéos ; tous les membres présents.
 - **Jeudi** : phase de qualification (deux équipes retenues pour ISI Keur Massar). Le professeur doit encore préciser l’heure, le format et les ressources attendues. Ne pas préparer un deuxième support avant ces précisions.
+
+## Plan B - si Mohamed Dièye TINE est absent
+
+Le professeur a demandé la **présence de tous les membres**. Ne pas laisser
+l’absence au hasard : demander à Mohamed Dièye TINE une réponse claire
+maintenant, puis prévenir le professeur et demander son accord.
+
+Message possible au professeur :
+
+> Bonsoir Professeur. Je vous informe par avance que notre camarade Mohamed
+> Dièye TINE (L3) risque de ne pas pouvoir être présent demain à 12h. Il fait
+> partie de l’équipe NEXORA. Est-ce que la présentation peut se tenir avec les
+> trois autres membres, ou peut-il participer par appel vidéo ? Merci.
+
+Si le professeur accepte la présentation à trois :
+
+- Mohamed BATHILY lit le passage Merise de 1:20 à 2:50 à la place de Mohamed
+  Dièye TINE.
+- Au début, remplacer « Voici Mohamed Dièye TINE, en L3 » par
+  « Notre quatrième membre, Mohamed Dièye TINE, en L3, n’a pas pu être présent
+  aujourd’hui ».
+- Les diapositives et le reste du script restent identiques. Les notes du
+  PowerPoint des slides 4 et 5 peuvent être lues par n’importe quel membre.
+- Ne jamais dire qu’un membre est présent s’il ne l’est pas.
+
+Si le professeur refuse : demander la possibilité d’une visio ou d’un
+justificatif. Ne pas décider seul de modifier le format demandé.
