@@ -27,9 +27,9 @@ en **5 à 7 minutes maximum**.
 | Membre | Temps | Partie |
 |---|---:|---|
 | **Mohamed BATHILY**, L2, capitaine | 0:00 - 0:35 | Présentation de l’équipe présente et du capitaine |
-| **Ndeye Arame SECK**, L1 | 0:35 - 1:20 | Le problème et l’idée de NEXORA |
-| **Mohamed BATHILY**, L2, capitaine | 1:20 - 2:50 | Démonstration Merise : MCD → MLD/SQL (à la place du membre absent) |
-| **El Hadji Mamadou KANE**, L2 | 2:50 - 4:30 | Démonstration UML classes et mentor |
+| **Ndeye Arame SECK**, L1 | 0:35 - 1:35 | Le problème et l’idée de NEXORA |
+| **Mohamed BATHILY**, L2, capitaine | 1:35 - 2:55 | Démonstration Merise : MCD → MLD/SQL (à la place du membre absent) |
+| **El Hadji Mamadou KANE**, L2 | 2:55 - 4:30 | Démonstration UML classes et mentor |
 | **Mohamed BATHILY**, L2, capitaine | 4:30 - 5:30 | Interface, diagramme, cas d’utilisation et séquence |
 | **Ndeye Arame SECK**, L1 | 5:30 - 6:20 | Tests, limites et perspectives |
 | **Mohamed BATHILY**, L2, capitaine | 6:20 - 6:30 | Conclusion |
@@ -42,19 +42,21 @@ en **5 à 7 minutes maximum**.
 
 > Bonjour, nous sommes l’équipe NEXORA. Je m’appelle Mohamed BATHILY, je suis en L2 et je suis le capitaine de l’équipe. Voici El Hadji Mamadou KANE, en L2 ; et Ndeye Arame SECK, en L1. Notre quatrième membre, Mohamed Dièye TINE, en L3, n’a pas pu être présent aujourd’hui. Ensemble, nous avons construit un agent mentor de conception UML et Merise.
 
-### 0:35 - 1:20 - Ndeye Arame SECK
+### 0:35 - 1:35 - Ndeye Arame SECK
 
-**Écran :** titre NEXORA, écran d’accueil, méthode et types disponibles.
+**Écran :** slide 2 « Avant de coder, il faut modéliser », puis slide 3 « NEXORA vérifie. Et il explique ».
 
-> Le constat : avant de coder, il faut modéliser. Beaucoup d’étudiants copient un diagramme sans pouvoir expliquer leurs choix. NEXORA les aide à vérifier et à comprendre leur modèle. L’étudiant choisit la méthode, le type de diagramme et son niveau, colle un énoncé, puis lance l’audit. L’agent transforme l’énoncé en modèle JSON, applique les règles du cours, dessine le diagramme et explique les erreurs avec des indices. Ces règles sont écrites en Python : elles sont déterministes et ne dépendent pas de l’IA. Notre règle d’or : l’IA extrait et rédige, mais c’est le code Python qui décide.
+> Beaucoup d'étudiants en Génie Logiciel (L1 à L3) ont du mal en conception : identifiants, associations, cardinalités, passage au MLD. Nous l'avons vécu nous-mêmes, et les soutenances auxquelles nous avons assisté l'ont confirmé : le jury s'attardait sur la base de données et l'UML, là où beaucoup peinaient.
+> Quand ils bloquent, ils trouvent surtout des corrigés ou des réponses toutes faites, rarement quelqu'un qui démystifie les concepts et explique le raisonnement, à leur rythme.
+> Notre agent Mentor, gratuit, vérifie le modèle avec des règles fiables en code, puis guide pas à pas par des questions et des indices, pour que l'étudiant comprenne enfin la conception, une fois pour toutes, et devienne autonome.
 
-### 1:20 - 2:50 - Mohamed BATHILY (capitaine)
+### 1:35 - 2:55 - Mohamed BATHILY (capitaine)
 
 **Écran :** onglet 1. Audit, méthode Merise - MCD, coller `exemples/merise_bibliotheque.txt`, puis Lancer l’audit ; montrer M7 ; ouvrir 4. MLD & SQL.
 
 > Pour le hackathon, nous avons choisi un MVP : le MCD Merise, avec son passage au MLD et au SQL, et trois diagrammes UML : classes, cas d’utilisation et séquence. Commençons par Merise. Le MCD est le modèle conceptuel : les entités, leurs attributs et leurs associations. Le MLD le traduit en tables. Je choisis Méthode Merise - MCD, je colle l’énoncé de la bibliothèque, puis je lance l’audit. Le journal montre les étapes : lecture, extraction, vérification, diagramme. Le rapport signale M7 : la clé étrangère id_adherent est dessinée dans Livre. C’est la règle M7 qui l’a trouvée, pas l’IA. J’ouvre maintenant l’onglet MLD & SQL. Chaque entité devient une table ; l’association Emprunter, plusieurs-à-plusieurs, devient une table de jonction. Le SQL proposé est à vérifier avec l’étudiant.
 
-### 2:50 - 4:30 - El Hadji Mamadou KANE
+### 2:55 - 4:30 - El Hadji Mamadou KANE
 
 **Écran :** onglet 1. Audit, méthode UML, type classes, coller `exemples/uml_bibliotheque.txt`, Lancer l’audit ; montrer U6, puis Corriger avec le mentor.
 
