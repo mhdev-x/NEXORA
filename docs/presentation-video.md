@@ -77,6 +77,14 @@ en **5 à 7 minutes maximum**.
 
 > Notre règle d’or en une phrase : l’IA lit, le code décide, l’étudiant comprend. Merci de votre attention.
 
+## Introduction de 20 secondes à dire sur place
+
+> Bonjour, nous sommes l’équipe NEXORA, tous les quatre présents. Je suis Mohamed BATHILY, le capitaine. Voici Mohamed Dièye TINE, El Hadji Mamadou KANE et Ndeye Arame SECK. Nous allons vous présenter notre MVP : un agent mentor de conception UML et Merise.
+
+## Pitch de 30 secondes
+
+> Nous sommes l’équipe NEXORA. NEXORA aide les étudiants à vérifier et comprendre leurs diagrammes UML et Merise : l’IA transforme l’énoncé en JSON, le code Python applique les règles et le mentor explique les erreurs avec des indices. Notre MVP couvre le MCD/MLD et trois diagrammes UML, avec 34 règles et 222 tests. L’IA lit, le code décide, l’étudiant comprend.
+
 ## Phrases à bien articuler
 
 - « L’IA extrait et rédige ; le code Python décide. »
