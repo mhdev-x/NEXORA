@@ -291,29 +291,17 @@ def appeler_llm_vision(messages: list[dict], json_mode: bool = False) -> tuple[s
     if not fournisseurs:
         raise ErreurLLM(
             "Aucun fournisseur de vision n'est configuré. Pour lire une image, "
-            "renseigne GEMINI_API_KEY + MODELE_GEMINI (ex. gemini-flash-lite-latest) "
+            "renseigne GEMINI_API_KEY + MODELE_GEMINI (ex. gemini-2.0-flash) "
             "ou OPENAI_API_KEY + MODELE_OPENAI (ex. gpt-4o-mini) dans .env. "
             "Le fournisseur de texte actuel ne lit pas les images."
         )
-    # Si l'alias Gemini configuré est surchargé (503), on retente avec l'alias
-    # Lite avant de passer à OpenAI.
-    completes = []
-    for fournisseur in fournisseurs:
-        completes.append(fournisseur)
-        if (fournisseur["nom"] == "gemini"
-                and fournisseur["modele"] != "gemini-flash-lite-latest"):
-            secours = dict(fournisseur)
-            secours["modele"] = "gemini-flash-lite-latest"
-            secours["nom"] = "gemini-lite"
-            completes.append(secours)
     try:
-        return appeler_llm(messages, json_mode, fournisseurs=completes)
+        return appeler_llm(messages, json_mode, fournisseurs=fournisseurs)
     except ErreurLLM as erreur:
-        detail = str(erreur).split("\n\nVérifie la clé dans .env")[0].strip()
         raise ErreurLLM(
-            detail
-            + "\n\nPour une image, Gemini (avec secours gemini-flash-lite-latest) "
-              "et OpenAI sont essayés. Vérifie leur clé et leur modèle dans .env."
+            str(erreur)
+            + "\n\nPour une image, seuls Gemini et OpenAI sont essayés. "
+              "Vérifie leur clé et leur modèle dans .env."
         ) from erreur
 
 

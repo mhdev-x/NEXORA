@@ -139,32 +139,3 @@ def test_verdict_positif_quand_aucun_constat():
     assert "Verdict" in rapport
     assert "aucune anomalie" in rapport.lower()
     assert "11 contrôle(s) sur 11" in rapport
-
-
-def test_vision_bascule_sur_gemini_lite_si_503(monkeypatch):
-    monkeypatch.setenv("GEMINI_API_KEY", "m")
-    monkeypatch.setenv("MODELE_GEMINI", "gemini-flash-test")
-    appeles = []
-
-    def faux(fournisseur, messages, json_mode):
-        appeles.append(fournisseur["modele"])
-        if fournisseur["modele"] == "gemini-flash-test":
-            raise RuntimeError("503 service unavailable")
-        return "texte de secours"
-
-    monkeypatch.setattr(llm, "_appeler_un_fournisseur", faux)
-    texte, modele = llm.appeler_llm_vision([{"role": "user", "content": "image"}])
-    assert texte == "texte de secours"
-    assert appeles == ["gemini-flash-test", "gemini-flash-lite-latest"]
-    assert modele == "gemini-flash-lite-latest"
-
-
-def test_erreur_photo_parle_du_diagramme_et_non_de_la_description(monkeypatch):
-    def panne(*a, **k):
-        raise outils.ErreurExtraction("Le modèle ne répond pas.")
-
-    monkeypatch.setattr(outils, "extraire_modele_image", panne)
-    r = agent.audit_automatique("Énoncé.", "uml", "L2",
-                                type_diagramme="classes", image="photo.png")
-    assert "lire le diagramme sur la photo" in r["rapport"]
-    assert "Vérifie ta clé Gemini ou OpenAI" in r["rapport"]

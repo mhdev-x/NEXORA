@@ -347,7 +347,7 @@ def _demande_correction_complete(texte: str) -> bool:
     return any(re.search(motif, t) for motif in motifs)
 
 
-def _message_erreur_extraction(erreur: Exception, image: bool = False) -> str:
+def _message_erreur_extraction(erreur: Exception) -> str:
     """Message clair quand l'extraction (ou le fournisseur) n'a pas marché."""
     if isinstance(erreur, ErreurExtraction):
         detail = str(erreur)
@@ -356,26 +356,16 @@ def _message_erreur_extraction(erreur: Exception, image: bool = False) -> str:
     else:
         detail = ""
     detail = detail[:800]
-    if image:
-        return ("Je n'ai pas réussi à lire le diagramme sur la photo après trois essais. "
-                "Vérifie que l'image est nette et complète, que le type de diagramme "
-                "choisi correspond, puis réessaie.\n\n"
-                f"Détail : {detail}")
     return ("Je n'ai pas réussi à transformer ta description en modèle après trois essais. "
             "Vérifie que le type de diagramme choisi correspond à l'énoncé, puis réessaie "
             "en précisant ses éléments (acteurs, cas, classes, entités, messages…).\n\n"
             f"Détail : {detail}")
 
 
-def _rapport_impossible(message: str, image: bool = False) -> str:
-    if image:
-        conseil = ("Vérifie ta clé Gemini ou OpenAI dans .env et la connexion. "
-                   "Si Gemini est occupé (503), réessaie : le secours "
-                   "gemini-flash-lite-latest est essayé automatiquement.")
-    else:
-        conseil = ("Vérifie ta clé dans le fichier .env et ta connexion. "
-                   "En dernier recours, démarre Ollama et mets FOURNISSEUR=ollama dans .env.")
-    return "# Audit impossible\n\n" + message + "\n\n" + conseil
+def _rapport_impossible(message: str) -> str:
+    return ("# Audit impossible\n\n" + message + "\n\n"
+            "Vérifie ta clé dans le fichier .env et ta connexion. "
+            "En dernier recours, démarre Ollama et mets FOURNISSEUR=ollama dans .env.")
 
 
 def _preparer_constats(erreurs: list[dict]) -> list[dict]:
@@ -679,11 +669,11 @@ def audit_automatique(description: str, methode: str, niveau: str = "L2",
         else:
             modele = _extraire_selon_type(_texte(description), methode, type_uml)
     except Exception as erreur:
-        message = _message_erreur_extraction(erreur, image=bool(image))
+        message = _message_erreur_extraction(erreur)
         dire(message)
         vide = _modele_vide(methode, type_uml)
         return {"modele": vide, "erreurs": [], "diagramme": "",
-                "rapport": _rapport_impossible(message, image=bool(image)),
+                "rapport": _rapport_impossible(message),
                 "journal": journal, "hypotheses": []}
 
     hypotheses = _hypotheses_modele(modele)
@@ -707,7 +697,7 @@ def audit_automatique(description: str, methode: str, niveau: str = "L2",
                    f"{type(erreur).__name__} - {erreur}")
         dire(message)
         return {"modele": modele, "erreurs": [], "diagramme": "",
-                "rapport": _rapport_impossible(message, image=bool(image)),
+                "rapport": _rapport_impossible(message),
                 "journal": journal, "hypotheses": hypotheses}
     erreurs = _trier_erreurs(erreurs)
     nb_erreurs, nb_avertissements = _compter(erreurs)
