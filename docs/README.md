@@ -12,6 +12,7 @@
 | [guide-utilisation.md](guide-utilisation.md) | installation pas à pas, modes, dépannage |
 | [presentation-video.md](presentation-video.md) | **script de la vidéo de 5 à 7 minutes**, plan de tournage et questions |
 | [NEXORA_presentation_video.pptx](NEXORA_presentation_video.pptx) | 8 diapositives pour la présentation vidéo (notes de l’orateur incluses) |
+| [NEXORA_presentation_video.docx](NEXORA_presentation_video.docx) | **cahier de préparation Word** : script 6:30, répartition des voix, checklist et Q&A |
 | [demo.md](demo.md) | plan de démo de 5 minutes, checklist, sujets de secours |
 | [tests.md](tests.md) | les 222 tests, comment en ajouter |
 | [corrections.md](corrections.md) | ce qui a été corrigé depuis la première ébauche |
