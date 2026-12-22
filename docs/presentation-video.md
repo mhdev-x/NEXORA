@@ -150,6 +150,8 @@ Message possible au professeur :
 
 Si le professeur accepte la présentation à trois :
 
+La variante prête est `docs/NEXORA_presentation_video_3_membres.docx` (script Word) et `docs/NEXORA_presentation_video_3_membres.pptx` (diapositives). Le texte source est `docs/presentation-video-3-membres.md`.
+
 - Mohamed BATHILY lit le passage Merise de 1:20 à 2:50 à la place de Mohamed
   Dièye TINE.
 - Au début, remplacer « Voici Mohamed Dièye TINE, en L3 » par

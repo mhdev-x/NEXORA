@@ -1,0 +1,137 @@
+# NEXORA - Présentation de secours à trois voix
+
+Le professeur a précisé : **toutes les équipes sont convoquées au campus à 12h**
+pour passer les vidéos de présentation. **Tous les membres doivent être présents.**
+La présentation doit présenter l’équipe, les membres, le capitaine et le projet,
+en **5 à 7 minutes maximum**.
+
+**Capitaine : Mohamed BATHILY (L2).**
+**Version de secours à trois voix, à utiliser uniquement si l’absence du quatrième membre a été signalée au professeur et acceptée par lui.**
+**Cible : 6 min 30 max.** Garder 30 secondes de marge.
+**Diapositives :** `docs/NEXORA_presentation_video_3_membres.pptx` (8 slides, notes de l’orateur incluses).
+
+## À retenir avant l’enregistrement
+
+- Format vidéo 16:9 (1080p), MP4.
+- Commencer par se présenter : nom + niveau de chaque membre, puis le capitaine.
+- Ne pas refaire de développement : le code et la démo sont prêts.
+- Ne jamais montrer `.env`, une clé ou un token.
+- Parler lentement, faire des pauses, ne pas lire mot à mot d’un ton monotone.
+- Prévoir un plan B si l’API d’extraction est lente : coller directement un JSON
+  permet de lancer les règles sans IA (le rapport reste construit par le code).
+- Enregistrer en une fois, puis couper les hésitations au montage.
+- Prévoir une copie sur clé USB et téléphone : la vidéo sera projetée au campus.
+
+## Répartition des voix - version à trois
+
+| Membre | Temps | Partie |
+|---|---:|---|
+| **Mohamed BATHILY**, L2, capitaine | 0:00 - 0:35 | Présentation de l’équipe présente et du capitaine |
+| **Ndeye Arame SECK**, L1 | 0:35 - 1:20 | Le problème et l’idée de NEXORA |
+| **Mohamed BATHILY**, L2, capitaine | 1:20 - 2:50 | Démonstration Merise : MCD → MLD/SQL (à la place du membre absent) |
+| **El Hadji Mamadou KANE**, L2 | 2:50 - 4:30 | Démonstration UML classes et mentor |
+| **Mohamed BATHILY**, L2, capitaine | 4:30 - 5:30 | Interface, diagramme, cas d’utilisation et séquence |
+| **Ndeye Arame SECK**, L1 | 5:30 - 6:20 | Tests, limites et perspectives |
+| **Mohamed BATHILY**, L2, capitaine | 6:20 - 6:30 | Conclusion |
+
+## Plan et texte à dire
+
+### 0:00 - 0:35 - Mohamed BATHILY (capitaine)
+
+**Écran :** visages ou vignettes des trois membres présents, prénom et niveau.
+
+> Bonjour, nous sommes l’équipe NEXORA. Je m’appelle Mohamed BATHILY, je suis en L2 et je suis le capitaine de l’équipe. Voici El Hadji Mamadou KANE, en L2 ; et Ndeye Arame SECK, en L1. Notre quatrième membre, Mohamed Dièye TINE, en L3, n’a pas pu être présent aujourd’hui. Ensemble, nous avons construit un agent mentor de conception UML et Merise.
+
+### 0:35 - 1:20 - Ndeye Arame SECK
+
+**Écran :** titre NEXORA, écran d’accueil, méthode et types disponibles.
+
+> Le constat : avant de coder, il faut modéliser. Beaucoup d’étudiants copient un diagramme sans pouvoir expliquer leurs choix. NEXORA les aide à vérifier et à comprendre leur modèle. L’étudiant choisit la méthode, le type de diagramme et son niveau, colle un énoncé, puis lance l’audit. L’agent transforme l’énoncé en modèle JSON, applique les règles du cours, dessine le diagramme et explique les erreurs avec des indices. Ces règles sont écrites en Python : elles sont déterministes et ne dépendent pas de l’IA. Notre règle d’or : l’IA extrait et rédige, mais c’est le code Python qui décide.
+
+### 1:20 - 2:50 - Mohamed BATHILY (capitaine)
+
+**Écran :** onglet 1. Audit, méthode Merise - MCD, coller `exemples/merise_bibliotheque.txt`, puis Lancer l’audit ; montrer M7 ; ouvrir 4. MLD & SQL.
+
+> Pour le hackathon, nous avons choisi un MVP : le MCD Merise, avec son passage au MLD et au SQL, et trois diagrammes UML : classes, cas d’utilisation et séquence. Commençons par Merise. Le MCD est le modèle conceptuel : les entités, leurs attributs et leurs associations. Le MLD le traduit en tables. Je choisis Méthode Merise - MCD, je colle l’énoncé de la bibliothèque, puis je lance l’audit. Le journal montre les étapes : lecture, extraction, vérification, diagramme. Le rapport signale M7 : la clé étrangère id_adherent est dessinée dans Livre. C’est la règle M7 qui l’a trouvée, pas l’IA. J’ouvre maintenant l’onglet MLD & SQL. Chaque entité devient une table ; l’association Emprunter, plusieurs-à-plusieurs, devient une table de jonction. Le SQL proposé est à vérifier avec l’étudiant.
+
+### 2:50 - 4:30 - El Hadji Mamadou KANE
+
+**Écran :** onglet 1. Audit, méthode UML, type classes, coller `exemples/uml_bibliotheque.txt`, Lancer l’audit ; montrer U6, puis Corriger avec le mentor.
+
+> Passons en UML, avec le diagramme de classes. Je colle l’énoncé de la bibliothèque, puis je lance l’audit. Ici, la règle U6 signale date_emprunt dans Livre : cette information dépend du couple Livre-Adherent ; elle doit aller dans une classe d’association. Je clique sur Corriger avec le mentor. L’agent traite une seule erreur à la fois. Il me pose d’abord une question, puis me donne un indice plus précis. La solution complète n’arrive qu’après deux essais, ou si je la demande. Après la correction, il me demande d’expliquer avec mes mots pourquoi c’était nécessaire, puis il range la notion dans maîtrisées ou à revoir. C’est le cœur de NEXORA : ce n’est pas un chatbot qui donne la réponse, c’est un mentor qui fait réfléchir.
+
+### 4:30 - 5:30 - Mohamed BATHILY (capitaine)
+
+**Écran :** onglet 3. Diagramme ; montrer le sélecteur de type et un modèle de cas d’utilisation ou de séquence.
+
+> Venons-en à l’interface. Elle tient en quatre onglets : Audit, Mentor, Diagramme, MLD & SQL. Les options techniques sont repliées : le Modèle JSON dans Audit, et le Bilan dans Mentor. Le même parcours existe pour le cas d’utilisation et la séquence. J’ouvre l’onglet Diagramme : il est fabriqué à partir du JSON, jamais directement par l’IA. Pour un cas d’utilisation, les acteurs sont dessinés en stick figures. Si le script Mermaid ne se charge pas, le plan B textuel reste disponible.
+
+### 5:30 - 6:20 - Ndeye Arame SECK
+
+**Écran :** écran d’accueil ou page du projet.
+
+> Nous avons 222 tests automatiques pour sécuriser les règles : un même modèle donne toujours le même verdict. Le moteur contient 72 codes de règles ; pour le MVP, nous en présentons 34. Ce que nous n’avons pas mis dans le MVP reste en perspective : les autres types de diagrammes UML, le diagramme de timing, l’import de fichiers Word. Nous préférons le dire clairement : nous avons choisi de faire moins, mais de le faire bien et de pouvoir l’expliquer. NEXORA ne remplace pas le professeur : il aide l’étudiant à comprendre ses erreurs.
+
+### 6:20 - 6:30 - Mohamed BATHILY (capitaine)
+
+**Écran :** logo ou écran titre.
+
+> Notre règle d’or en une phrase : l’IA lit, le code décide, l’étudiant comprend. Merci de votre attention.
+
+## Introduction de 20 secondes à dire sur place
+
+> Bonjour, nous sommes l’équipe NEXORA, les trois membres présents. Je suis Mohamed BATHILY, le capitaine. Voici El Hadji Mamadou KANE et Ndeye Arame SECK. Nous allons vous présenter notre MVP : un agent mentor de conception UML et Merise.
+
+## Pitch de 30 secondes
+
+> Nous sommes l’équipe NEXORA. NEXORA aide les étudiants à vérifier et comprendre leurs diagrammes UML et Merise : l’IA transforme l’énoncé en JSON, le code Python applique les règles et le mentor explique les erreurs avec des indices. Notre MVP couvre le MCD/MLD et trois diagrammes UML, avec 34 règles et 222 tests. L’IA lit, le code décide, l’étudiant comprend.
+
+## Phrases à bien articuler
+
+- « L’IA extrait et rédige ; le code Python décide. »
+- « 34 codes de règles pour le MVP, dont U6/M7 pour les clés étrangères. »
+- « Une erreur à la fois, quatre niveaux d’indice. »
+- « Le reste est en perspective. »
+
+## Checklist juste avant d’enregistrer
+
+- [ ] Serveur 7860 relancé, page rechargée.
+- [ ] Onglet 1. Audit ouvert, texte d’accueil vierge ou exemple choisi.
+- [ ] Les exemples sont prêts : `exemples/merise_bibliotheque.txt` et `exemples/uml_bibliotheque.txt`.
+- [ ] Notifications coupées, aucun message WhatsApp à l’écran.
+- [ ] Onglets du navigateur fermés, aucune clé visible, taille de police lisible.
+- [ ] Micro testé ; pas de musique forte derrière la voix.
+- [ ] Chronomètre lancé.
+- [ ] Le chrono total ne dépasse pas 7:00 (viser 6:30).
+- [ ] Vidéo exportée en MP4 et copiée sur clé USB + téléphone.
+- [ ] Les trois membres présents au campus avant 12h, et accord du professeur confirmé.
+
+## Ordre de travail ce soir
+
+1. Lire le script à voix haute et le raccourcir (30 minutes).
+2. Répéter une fois sans enregistrer (10 minutes).
+3. Enregistrer la vidéo (20 minutes).
+4. Écouter au casque tout le fichier ; vérifier noms, durée et son.
+5. Exporter en MP4, puis le partager selon la consigne du professeur.
+6. Prévoir d’être au campus avant 12h avec les trois membres présents.
+
+## Si l’extraction par IA échoue pendant l’enregistrement
+
+Ne pas montrer l’erreur : arrêter, couper au montage et refaire la séquence.
+En plan B, coller un **modèle JSON** valide à la place de l’énoncé puis cliquer
+sur Lancer l’audit : les règles Python et le diagramme fonctionnent sans appel
+d’IA. Le rapport déterministe reste disponible en cas de panne du fournisseur.
+
+## Après la vidéo : questions probables
+
+- **Pourquoi pas ChatGPT ?** Le verdict doit être reproductible : il vient des règles Python, pas du modèle de langage.
+- **Où l’IA intervient-elle ?** Extraction de l’énoncé, reformulation du rapport, explication en mode mentor.
+- **Que valide le projet ?** Un MCD et trois diagrammes UML : classes, cas d’utilisation, séquence. Le reste est en perspective.
+- **Comment savez-vous que c’est fiable ?** 222 tests, sans réseau.
+- **Combien de règles ?** 34 pour le MVP ; le moteur en contient 72, dont 38 sont en perspective.
+- **Et si l’extraction se trompe ?** On édite le JSON dans l’onglet 1, puis « Valider le modèle et vérifier ».
+
+## Cette semaine
+
+- **Mercredi 23 décembre à 12h** : toutes les équipes au campus pour passer les vidéos ; les trois membres présents, après accord du professeur pour l’absence du quatrième.
+- **Jeudi** : phase de qualification (deux équipes retenues pour ISI Keur Massar). Le professeur doit encore préciser l’heure, le format et les ressources attendues. Ne pas préparer un deuxième support avant ces précisions.
