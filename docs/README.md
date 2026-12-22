@@ -4,6 +4,7 @@
 |---|---|
 | [NEXORA_documentation_equipe.docx](NEXORA_documentation_equipe.docx) | **documentation Word complète pour l’équipe** : parcours, architecture, règles, corrections, soutenance |
 | [../README.md](../README.md) | présentation, installation, lancement, structure, équipe |
+| [mvp.md](mvp.md) | **périmètre MVP du hackathon** et ce qui est en perspective |
 | [conception.md](conception.md) | cas d'utilisation, architecture, séquence, états, flux autonome |
 | [architecture.md](architecture.md) | détail des modules, contrats, gestion des pannes |
 | [regles.md](regles.md) | les règles du diagramme de classes et de Merise, gravités, heuristiques |

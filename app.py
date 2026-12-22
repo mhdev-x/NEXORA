@@ -217,6 +217,17 @@ def _sorties(session, chat, journal_md=None, rapport_md=None, bilan_md=None):
 # ---------------------------------------------------------------------------
 
 CHOIX_METHODES = [("UML", "uml"), ("Merise - MCD", "merise")]
+CHOIX_TYPES_UML_MVP = [("Diagramme de classes", "classes"),
+                         ("Diagramme de cas d'utilisation", "cas_utilisation"),
+                         ("Diagramme de séquence", "sequence")]
+CHAMP_TYPES_UML_HORS_MVP = [
+    ("Diagramme d'états-transitions", "etats"),
+    ("Diagramme d'activité", "activite"),
+    ("Diagramme d'objets", "objets"),
+    ("Diagramme de communication", "communication"),
+    ("Diagramme de composants", "composants"),
+    ("Diagramme de déploiement", "deploiement"),
+]
 CHOIX_METHODES_L1 = [("Merise - MCD", "merise")]
 MESSAGE_UML_L1 = (
     "UML est enseigné en L2 et L3 : en L1, seul Merise (MCD) est accessible. "
@@ -432,15 +443,7 @@ def creer_interface():
                 value="uml", label="Méthode",
             )
             type_uml = gr.Dropdown(
-                choices=[("Diagramme de classes", "classes"),
-                         ("Diagramme de cas d'utilisation", "cas_utilisation"),
-                         ("Diagramme de séquence", "sequence"),
-                         ("Diagramme d'états-transitions", "etats"),
-                         ("Diagramme d'activité", "activite"),
-                         ("Diagramme d'objets", "objets"),
-                         ("Diagramme de communication", "communication"),
-                         ("Diagramme de composants", "composants"),
-                         ("Diagramme de déploiement", "deploiement")],
+                choices=CHOIX_TYPES_UML_MVP,
                 value="classes", label="Type de diagramme UML",
                 info="S'applique à la méthode UML ; ignoré pour Merise.",
             )
@@ -448,6 +451,11 @@ def creer_interface():
                               label="Niveau de l'étudiant")
             bouton_nouvelle = gr.Button("Nouvelle session", variant="secondary")
 
+        gr.Markdown(
+            "**Périmètre MVP :** MCD Merise vers MLD/SQL, diagramme de classes, "
+            "cas d'utilisation et séquence. Les autres types (états-transitions, "
+            "activité, objets, communication, composants, déploiement) sont en perspective."
+        )
         gr.Markdown(
             "**Accès par niveau :** UML est enseigné en L2 et L3. En L1, le choix "
             "de la méthode est limité à Merise - MCD (le sélecteur UML est désactivé)."
@@ -458,16 +466,15 @@ def creer_interface():
         with gr.Tabs() as onglets_principaux:
             with gr.Tab("Mode autonome", id="autonome"):
                 gr.Markdown(
-                    "Colle le **prompt détaillé** ci-dessous (ou ta propre description), "
-                    "puis clique sur **Lancer l'audit**. L'agent travaille seul : "
-                    "il extrait le modèle, vérifie, dessine, cherche dans le cours et "
-                    "rédige le rapport. Le journal se remplit au fur et à mesure. "
-                    "Le diagramme s'affiche ensuite dans l'onglet **Diagramme**."
+                    "1. Choisis la méthode et le type de diagramme. 2. Colle ton énoncé "
+                    "d'exercice ou la description de ton modèle. 3. Clique sur **Lancer "
+                    "l'audit**. Le journal se remplit, puis le rapport apparaît et "
+                    "l'onglet **Diagramme** s'ouvre automatiquement."
                 )
                 description = gr.Textbox(
                     value=MODELE_PROMPT_DETAILLE,
                     lines=15,
-                    label="Ton prompt détaillé (sujet + modèle actuel)",
+                    label="Énoncé ou modèle actuel",
                 )
                 bouton_audit = gr.Button("Lancer l'audit", variant="primary")
                 journal_md = gr.Markdown()
@@ -519,11 +526,11 @@ def creer_interface():
             with gr.Tab("Bilan", id="bilan"):
                 bilan_md = gr.Markdown()
 
-            with gr.Tab("Module B - Tables & SQL", id="module-b"):
+            with gr.Tab("MLD & SQL (Module B)", id="module-b"):
                 gr.Markdown(
-                    "Module B (souhaitable) : propose les tables relationnelles et le SQL "
-                    "à partir du modèle courant. Ce sont des **propositions à vérifier** "
-                    "avec l'étudiant, pas une correction automatique."
+                    "**MLD et SQL (Module B)** : à partir du MCD Merise (ou du diagramme de classes), "
+                    "propose les tables, clés primaires et étrangères et un SQL simple. "
+                    "Ce sont des **propositions à vérifier** avec l'étudiant."
                 )
                 bouton_moduleb = gr.Button("Proposer les tables et le SQL (Module B)",
                                            variant="primary")

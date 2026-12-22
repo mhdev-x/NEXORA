@@ -35,10 +35,14 @@ UML est un langage de modélisation ; Merise est une méthode de conception, ens
 
 ## Ce que l'agent sait faire
 
-- **Deux méthodes** : UML (neuf types : classes, cas d'utilisation, séquence,
-  états-transitions, activité, objets, communication, composants, déploiement)
-  ou Merise (MCD), au choix. **UML est réservé aux L2 et L3** ; en L1,
-  l'interface ne propose que Merise - MCD.
+> **Périmètre MVP du hackathon :** Merise (MCD vérifié, puis MLD et SQL dans
+> l'onglet **MLD & SQL (Module B)**) et UML (diagramme de classes, cas
+> d'utilisation, séquence). Les autres types de diagrammes sont **en perspective**.
+> Détail et plan de démonstration : [`docs/mvp.md`](docs/mvp.md).
+
+- **Deux méthodes** : UML (trois types au MVP : classes, cas d'utilisation,
+  séquence) ou Merise (MCD, puis MLD/SQL). **UML est réservé aux L2 et L3** ;
+  en L1, l'interface ne propose que Merise - MCD.
 - **Mode autonome** : un seul prompt détaillé → extraction, vérification,
   diagramme, recherche dans le cours, rapport complet, sans aucune question.
   Le **journal des actions** s'affiche au fur et à mesure. On peut aussi
@@ -50,14 +54,13 @@ UML est un langage de modélisation ; Merise est une méthode de conception, ens
   l'agent relit le modèle final et le cours pour expliquer la démarche.
 - **Modèle JSON modifiable** avant vérification ; diagramme Mermaid avant/après
   correction (plus un plan B textuel).
-- **Règles de vérification** : 72 codes en Python pur, alignés sur les cours :
-  U1–U11 pour le diagramme de classes, UC1–UC6 (cas d'utilisation),
-  SQ1–SQ8 (séquence), ET1–ET6 (états-transitions), AC1–AC7 (activité),
-  OBJ1–OBJ5 (objets), COM1–COM7 (communication), CMP1–CMP6 (composants),
-  DEP1–DEP7 (déploiement), M1–M9 pour Merise.
-- **Autres diagrammes UML** : sélection du type dans l'interface ; même
-  parcours complet (extraction, JSON modifiable, règles, indices, Mermaid,
-  rapport, mentor, bilan). Voir [`docs/autres-diagrammes.md`](docs/autres-diagrammes.md).
+- **Règles du MVP** : 34 codes en Python pur, alignés sur les cours :
+  U1–U11 (classes), UC1–UC6 (cas d'utilisation), SQ1–SQ8 (séquence),
+  M1–M9 (Merise). Les 38 autres codes (états, activité, objets,
+  communication, composants, déploiement) sont des **extensions en perspective**.
+- **Extensions en perspective** : les autres diagrammes restent dans le code et
+  les tests, mais ne sont pas proposés dans le sélecteur de l'interface.
+  Voir [`docs/autres-diagrammes.md`](docs/autres-diagrammes.md).
 - **Conception de base de données** : le MCD Merise est vérifié par M1–M9 ;
   l'onglet **Module B - Tables & SQL** propose les tables, clés primaires/étrangères,
   tables de jonction et un SQL simple à vérifier avec l'étudiant.
@@ -279,6 +282,7 @@ La répartition par niveau suit le tableau de travail ; la [documentation d'équ
 - [Tests](docs/tests.md)
 - [Corrections apportées à la première ébauche](docs/corrections.md)
 - [Vérification avec les cours](docs/cours-verifies.md)
+- [Périmètre MVP et perspectives](docs/mvp.md)
 - [Les autres diagrammes UML](docs/autres-diagrammes.md)
 - [Documentation d’équipe (Word)](docs/NEXORA_documentation_equipe.docx)
 
