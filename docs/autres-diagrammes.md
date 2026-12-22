@@ -1,8 +1,10 @@
 # Les autres diagrammes UML
 
-En plus du diagramme de classes (U1–U11), NEXORA vérifie huit autres
-diagrammes UML du cours. Le choix se fait dans l'interface : **Méthode = UML**
-puis **Type de diagramme UML** :
+> **Hors périmètre MVP depuis le recentrage hackathon :** seuls le diagramme de classes, les cas d'utilisation et la séquence sont proposés dans l'interface. Ce document décrit le moteur complet et sert de perspective.
+
+En plus du diagramme de classes (U1–U11), le moteur NEXORA vérifie huit autres
+diagrammes UML du cours. Dans le moteur complet, le type se choisit par
+**Méthode = UML** puis **Type de diagramme UML** :
 
 | Type (valeur JSON) | Diagramme | Règles |
 |---|---|---|
