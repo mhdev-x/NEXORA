@@ -47,7 +47,8 @@ UML est un langage de modélisation ; Merise est une méthode de conception, ens
   du diagramme dans la zone prévue, puis cliquer sur **Lire la photo et vérifier
   le diagramme**. L'image est transcrite en JSON (Gemini ou OpenAI vision), le
   modèle lu est montré, puis les mêmes règles Python rendent un verdict : ce qui
-  est correct, ce qui est à corriger, avec les indices du mentor.
+  est correct, ce qui est à corriger, avec les indices du mentor. Si Gemini
+  répond 503, l'agent retente avec `gemini-flash-lite-latest` avant OpenAI.
 - **Mode autonome** : un seul prompt détaillé → extraction, vérification,
   diagramme, recherche dans le cours, rapport complet, sans aucune question.
   Le **journal des actions** s'affiche au fur et à mesure. On peut aussi
@@ -97,7 +98,7 @@ Le schéma détaillé (cas d'utilisation, architecture, séquence, états) est d
 
 Prérequis : Python 3.10 ou plus. Une clé Groq gratuite :
 <https://console.groq.com/keys>. Pour la photo : une clé Gemini
-(`MODELE_GEMINI=gemini-flash-latest`) ou OpenAI (`MODELE_OPENAI=gpt-4o-mini`).
+(`MODELE_GEMINI=gemini-flash-lite-latest`) ou OpenAI (`MODELE_OPENAI=gpt-4o-mini`).
 
 Sur macOS ou Linux :
 
@@ -142,7 +143,7 @@ GROQ_API_KEY=gsk_votre_cle_ici
 MODELE=openai/gpt-oss-20b
 # FOURNISSEUR=ollama
 GEMINI_API_KEY=
-MODELE_GEMINI=gemini-flash-latest    # vision
+MODELE_GEMINI=gemini-flash-lite-latest    # vision
 OPENROUTER_API_KEY=
 MODELE_OPENROUTER=
 MISTRAL_API_KEY=
@@ -260,7 +261,7 @@ NEXORA/
 python -m pytest -q
 ```
 
-**229 tests passent**, sans clé d'API et sans réseau :
+**231 tests passent**, sans clé d'API et sans réseau :
 
 - `tests_rules.py` (70) : règles U1–U11, M1–M9, le format des constats, les
   multiplicités/cardinalités, `hints.json`, Mermaid, `proposer_tables` ;
@@ -272,7 +273,7 @@ python -m pytest -q
 - `tests_acces_niveaux.py` (6) : en L1, UML est refusé et l'interface basculte
   sur Merise - MCD ; en L2/L3, UML est autorisé ;
 - `tests_llm.py` (17) : fournisseurs (Groq, Gemini, OpenRouter, Mistral, DeepSeek, OpenAI, Ollama), `FOURNISSEUR`, bascule, erreurs, repli JSON.
-- `tests_vision.py` (7) : prompt image, data URL, fournisseurs de vision, audit photo et verdict.
+- `tests_vision.py` (9) : prompt image, data URL, fournisseurs de vision, audit photo et verdict.
 
 Les modèles de test sont dans `tests_data/modeles_tests.json` (un modèle
 correct par méthode + les trois cas faux imposés par le cahier : U4/U9/U6 et

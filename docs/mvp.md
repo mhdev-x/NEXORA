@@ -36,7 +36,7 @@ relire, pas une correction automatique.
 
 L'IA ne décide pas si le diagramme est correct : elle décrit ce qu'elle lit.
 Le verdict vient des règles. Le lecteur d'image doit être Gemini ou OpenAI
-(par exemple `MODELE_GEMINI=gemini-flash-latest` ou `MODELE_OPENAI=gpt-4o-mini`).
+(par exemple `MODELE_GEMINI=gemini-flash-lite-latest` ou `MODELE_OPENAI=gpt-4o-mini`). Si Gemini renvoie 503, l'agent retente avec `gemini-flash-lite-latest` avant OpenAI.
 
 ## Ce qui est mis en perspective
 
@@ -94,7 +94,7 @@ d'objets et un diagramme de classes, ainsi qu'un vrai dépôt de plusieurs diagr
 - **Pas de nouvelle fonctionnalité hors MVP.** On termine d'abord le chemin principal.
 - **Un bug du chemin principal passe avant tout.** On le reproduit, on le corrige,
   on ajoute un test si possible.
-- **On n'ajoute pas de règles ni de fournisseurs pour le plaisir.** Les 229 tests
+- **On n'ajoute pas de règles ni de fournisseurs pour le plaisir.** Les 231 tests
   existants restent comme filet de sécurité ; on ne les supprime pas.
 - **Chaque membre sait expliquer le MVP avec ses mots.** Le reste de la documentation
   est disponible, mais on ne le récite pas pendant la démo.
