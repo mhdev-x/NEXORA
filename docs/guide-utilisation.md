@@ -5,13 +5,30 @@
 Prérequis : Python 3.10 ou plus, une clé gratuite Groq
 (<https://console.groq.com/keys>) et Internet.
 
+Sur macOS ou Linux :
+
 ```bash
 cd NEXORA
 python3 -m venv .venv
-source .venv/bin/activate          # Windows : .venv\Scripts\activate
-pip install -r requirements.txt
+source .venv/bin/activate
+python -m pip install -r requirements.txt
 cp .env.exemple .env
 ```
+
+Sous **Windows PowerShell** :
+
+```powershell
+cd NEXORA
+python -m venv .venv
+.\.venv\Scripts\Activate.ps1
+python -m pip install -r requirements.txt
+Copy-Item .env.exemple .env
+```
+
+Si l'activation est bloquée, utilise directement
+`.\.venv\Scripts\python.exe app.py` après avoir lancé
+`.\.venv\Scripts\python.exe -m pip install -r requirements.txt`.
+`.venv` et `.env` ne sont pas sur GitHub : ils se recréent sur chaque PC.
 
 Ouvre `.env` et mets ta clé dans `GROQ_API_KEY=...`. Ne mets jamais cette clé
 dans le code, ni dans un message, ni sur GitHub (`.env` est dans `.gitignore`).

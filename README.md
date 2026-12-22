@@ -93,13 +93,36 @@ Le schéma détaillé (cas d'utilisation, architecture, séquence, états) est d
 Prérequis : Python 3.10 ou plus. Une clé Groq gratuite :
 <https://console.groq.com/keys>.
 
+Sur macOS ou Linux :
+
 ```bash
 python3 -m venv .venv
-source .venv/bin/activate        # Windows : .venv\Scripts\activate
-pip install -r requirements.txt
+source .venv/bin/activate
+python -m pip install -r requirements.txt
 cp .env.exemple .env             # mets ta clé dans GROQ_API_KEY
 python app.py                    # puis ouvre http://127.0.0.1:7860
 ```
+
+Sous **Windows PowerShell**, dans le dossier `NEXORA` :
+
+```powershell
+python -m venv .venv
+.\.venv\Scripts\Activate.ps1
+python -m pip install -r requirements.txt
+Copy-Item .env.exemple .env
+notepad .env
+python app.py
+```
+
+Si PowerShell refuse `Activate.ps1`, lance d'abord
+`Set-ExecutionPolicy -Scope Process Bypass`, ou n'active pas l'environnement
+et utilise directement `.\.venv\Scripts\python.exe app.py` (après
+`.\.venv\Scripts\python.exe -m pip install -r requirements.txt`).
+
+Le dossier `.venv` et le fichier `.env` ne sont pas sur GitHub : chacun les
+recrée sur son PC. L'erreur `ModuleNotFoundError: No module named 'gradio'`
+signifie que `pip install -r requirements.txt` n'a pas été lancé dans le bon
+environnement Python.
 
 **Google Colab** (plan B de démo) : ouvre `demarrage.ipynb`, ajoute
 `GROQ_API_KEY` dans les Secrets (icône clé), puis exécute les cellules.
