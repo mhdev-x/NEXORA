@@ -17,6 +17,21 @@
 | [cours-verifies.md](cours-verifies.md) | ce que les cours ont fait changer dans les règles |
 | [reference/](reference/) | les documents originaux de l'équipe (cahier v4.0, guide…) |
 
+## Par où commencer (parcours conseillé)
+
+1. **Comprendre le projet en 5 minutes** : la section « Ce que l'agent sait faire »
+   du [README](../README.md), puis [mvp.md](mvp.md).
+2. **Voir comment on l'utilise** : [guide-utilisation.md](guide-utilisation.md),
+   puis [demo.md](demo.md) et [presentation-video.md](presentation-video.md).
+3. **Comprendre qui fait quoi** : [architecture.md](architecture.md) et
+   [conception.md](conception.md).
+4. **Comprendre le juge Python** : [regles.md](regles.md), puis [tests.md](tests.md)
+   pour vérifier que tout est reproductible.
+5. **Tout relire tranquillement** : le
+   [document Word d'équipe](NEXORA_documentation_equipe.docx), qui reprend le
+   parcours, l'architecture, les règles, les corrections et la préparation de
+   la soutenance avec des encadrés « EN CLAIR ».
+
 ## En une phrase
 
 L'IA transforme la description en JSON ; `rules.py` décide ce qui est faux

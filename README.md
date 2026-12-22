@@ -275,7 +275,7 @@ Plan de 5 minutes, checklist et trois sujets de secours :
 
 ```bash
 python app.py
-# onglet Mode autonome : coller exemples/uml_bibliotheque.txt, lancer l'audit
+# onglet 1. Audit : coller exemples/uml_bibliotheque.txt, lancer l'audit
 ```
 
 ## Équipe
