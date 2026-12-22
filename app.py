@@ -345,11 +345,16 @@ def changer_niveau(methode, niveau, type_uml):
 
 
 def lancer_audit(description, methode, niveau, session, chat,
-                 type_uml: str = "classes"):
-    """Générateur : lance l'audit dans un fil et affiche le journal au fur et à mesure."""
+                 type_uml: str = "classes", image=None):
+    """Générateur : lance l'audit texte ou photo et montre le journal au fur et à mesure."""
     if not (description or "").strip():
-        chat = list(chat or []) + [{"role": "assistant", "content":
-            "Écris d'abord une description (ou choisis un exemple), puis relance l'audit."}]
+        if image:
+            message = ("Écris d'abord l'énoncé de l'exercice, puis ajoute la photo "
+                       "de ton diagramme et clique sur « Lire la photo et vérifier le diagramme ».")
+        else:
+            message = ("Écris d'abord une description (ou choisis un exemple), "
+                       "puis relance l'audit.")
+        chat = list(chat or []) + [{"role": "assistant", "content": message}]
         yield (*_sorties(session, chat), gr.update())
         return
 
@@ -369,7 +374,7 @@ def lancer_audit(description, methode, niveau, session, chat,
         try:
             resultat["valeur"] = agent.audit_automatique(
                 description, methode, niveau, on_etape=on_etape,
-                type_diagramme=type_uml
+                type_diagramme=type_uml, image=image
             )
         except Exception as erreur:  # filet de sécurité, l'agent gère déjà les pannes usuelles
             resultat["erreur"] = f"{type(erreur).__name__} : {erreur}"
@@ -417,6 +422,8 @@ def lancer_audit(description, methode, niveau, session, chat,
     else:
         message_audit = ("L'audit autonome est terminé. Aucune erreur n'a été détectée "
                          "par les règles. Lis le rapport et vérifie le diagramme.")
+    if image:
+        message_audit = "Photo lue et vérifiée. " + message_audit
     chat = [{"role": "assistant", "content": message_audit}]
     selection = gr.update(selected="diagramme") if r.get("diagramme") else gr.update()
     yield (*_sorties(session, chat, journal_md=_journal_md(r.get("journal") or journal),
@@ -477,6 +484,22 @@ def creer_interface():
                     label="Énoncé ou modèle actuel",
                 )
                 bouton_audit = gr.Button("Lancer l'audit", variant="primary")
+
+                gr.Markdown(
+                    "### Vérifier une photo ou une capture de ton diagramme\n"
+                    "Écris d'abord l'énoncé complet de l'exercice ci-dessus, puis ajoute "
+                    "la photo ou la capture de ton diagramme. L'agent la transcrit en "
+                    "JSON, lance les mêmes règles et t'explique ce qui est correct "
+                    "et ce qui doit être corrigé."
+                )
+                image_diagramme = gr.Image(
+                    type="filepath", label="Photo ou capture du diagramme",
+                    height=300,
+                )
+                bouton_photo = gr.Button(
+                    "Lire la photo et vérifier le diagramme", variant="primary"
+                )
+
                 journal_md = gr.Markdown()
                 rapport_md = gr.Markdown()
                 bouton_mentor = gr.Button("Passer en mode mentor")
@@ -562,6 +585,12 @@ def creer_interface():
         bouton_audit.click(
             lancer_audit,
             inputs=[description, methode, niveau, session_state, chatbot, type_uml],
+            outputs=sorties + [onglets_principaux],
+        )
+        bouton_photo.click(
+            lancer_audit,
+            inputs=[description, methode, niveau, session_state, chatbot, type_uml,
+                    image_diagramme],
             outputs=sorties + [onglets_principaux],
         )
 

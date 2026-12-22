@@ -25,6 +25,15 @@ CONSIGNE_EXTRACTION = """Transforme la description de l'étudiant en JSON valide
 CONSIGNE_SOLUTION_EXERCICE = """Complément - résolution d'énoncé d'exercice :
 Si le texte est un énoncé qui demande de construire un diagramme (par exemple « Représentez… », « Donnez… ») et non la description d'un modèle déjà détaillé, produis une proposition de solution complète et cohérente. Tu peux déduire les éléments de liaison nécessaires (associations, relations, multiplicités, cardinalités, messages, transitions, interfaces, communications) même s'ils ne sont pas explicitement écrits, à condition de ne pas inventer de nouveaux éléments nommés (classes, entités, acteurs, cas, états, participants, nœuds…). Choisis une seule nature de lien entre deux éléments et évite les redondances. Ajoute à la racine du JSON un champ « hypotheses » : une courte liste de phrases qui explique chaque lien ou valeur déduits, pour que l'étudiant puisse les vérifier. Laisse [] si rien n'est déduit."""
 
+CONSIGNE_IMAGE = """Tu reçois une image d'un diagramme UML ou d'un MCD, ainsi que l'énoncé de l'exercice.
+Ta mission est de TRANSCRIRE fidèlement l'image dans le schéma JSON attendu.
+- Lis les noms, attributs, types, associations, multiplicités, cardinalités, acteurs, cas, messages, fragments, etc. tels qu'ils sont sur l'image.
+- Ne corrige rien. Ne complète aucun lien, champ ou élément absent de l'image.
+- L'énoncé sert seulement à reconnaître les noms et les mots difficiles à lire. Ne t'en sers pas pour ajouter des éléments qui ne sont pas dessinés.
+- Si quelque chose est illisible, ambigu ou coupé, ne l'invente pas : laisse le champ vide ou null et ajoute une phrase courte dans "hypotheses" pour dire ce que tu n'as pas pu lire.
+- Si l'image n'est pas un diagramme lisible, réponds par un objet JSON {"erreur_lecture": "explication courte"}.
+- Réponds uniquement avec l'objet JSON complet, sans texte autour ni balises."""
+
 CONSIGNE_RAPPORT = """Rédige le rapport d'audit à partir des seuls résultats fournis par le programme : modèle extrait, erreurs, indices de niveaux 1 et 2, extraits du cours, hypothèses. N'ajoute aucune erreur et n'en retire aucune. Pour chaque erreur, reformule la question et l'indice avec une analogie du quotidien, en français simple. Ne donne jamais la correction complète. Termine en invitant l'étudiant à passer en mode mentor."""
 
 # Le champ de l'interface est prérempli avec ce modèle (section 6).
@@ -101,10 +110,13 @@ REGLES_SCHEMA_MERISE = """Précisions pour le schéma Merise (MCD) :
 - N'ajoute aucune clé en dehors de celles du schéma."""
 
 
-def prompt_extraction(methode: str, type_diagramme: str = "classes") -> str:
+def prompt_extraction(methode: str, type_diagramme: str = "classes",
+                      depuis_image: bool = False) -> str:
     """Prompt système complet pour extraire un modèle selon la méthode et le type.
 
     type_diagramme : « classes » (défaut) ou une clé de SCHEMAS_AUTRES_UML.
+    depuis_image : remplace la consigne de résolution d'exercice par la
+    transcription fidèle d'une photo de diagramme.
     """
     if methode == "merise":
         base = "\n\n".join([CONSIGNE_EXTRACTION, "Schéma Merise attendu :", SCHEMA_MERISE,
@@ -119,7 +131,7 @@ def prompt_extraction(methode: str, type_diagramme: str = "classes") -> str:
     else:
         base = "\n\n".join([CONSIGNE_EXTRACTION, "Schéma UML attendu :", SCHEMA_UML,
                              REGLES_SCHEMA_UML])
-    return base + "\n\n" + CONSIGNE_SOLUTION_EXERCICE
+    return base + "\n\n" + (CONSIGNE_IMAGE if depuis_image else CONSIGNE_SOLUTION_EXERCICE)
 
 
 CONSIGNE_CORRECTION = """Tu reçois le modèle JSON courant et une demande de correction de l'étudiant.

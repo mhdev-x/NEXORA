@@ -27,6 +27,7 @@ import re
 
 import llm
 import outils
+import rules
 from outils import ErreurExtraction
 from prompts import (
     CONSIGNE_APRES_BILAN,
@@ -387,6 +388,58 @@ def _trier_erreurs(erreurs: list[dict]) -> list[dict]:
     return sorted(erreurs, key=lambda e: 0 if e.get("gravite") == "erreur" else 1)
 
 
+def _codes_du_modele(modele: dict) -> list[str]:
+    """Les codes de la famille vérifiée : sert au bilan positif du rapport."""
+    methode = _texte(modele.get("methode")).lower()
+    if methode == "merise":
+        return list(rules.CODES_MERISE)
+    type_ = _texte(modele.get("type_diagramme") or "classes")
+    if type_ == "classes":
+        return list(rules.CODES_UML)
+    from regles_autres_uml import VERIFICATEURS
+    if type_ not in VERIFICATEURS:
+        return []
+    return list(VERIFICATEURS[type_][1])
+
+
+def _bloc_verdict(modele: dict, constats: list[dict]) -> str:
+    """Verdict et points sans anomalie, sans jamais promettre que tout est parfait."""
+    nb_erreurs = sum(1 for c in constats if _texte(c.get("gravite")).lower() == "erreur")
+    nb_avertissements = len(constats) - nb_erreurs
+    codes = _codes_du_modele(modele)
+    signales = {_texte(c.get("code")).upper() for c in constats}
+    sans_anomalie = [code for code in codes if code not in signales]
+
+    if nb_erreurs:
+        debut = (f"**Verdict :** le diagramme n'est pas encore correct. "
+                 f"{nb_erreurs} erreur(s) et {nb_avertissements} avertissement(s) détecté(s). "
+                 "Ce n'est pas forcément faux partout : commence par la première erreur.")
+    elif nb_avertissements:
+        debut = (f"**Verdict :** pas d'erreur bloquante, mais {nb_avertissements} "
+                 "avertissement(s) à vérifier.")
+    else:
+        debut = ("**Verdict :** aucune anomalie détectée par les règles vérifiées. "
+                 "Ce n'est pas une preuve que le diagramme est parfait : "
+                 "relis-le aussi avec ton cours.")
+
+    lignes = [debut, ""]
+    if codes:
+        if sans_anomalie:
+            lignes.append(
+                f"**Ce qui est correct selon les règles :** {len(sans_anomalie)} contrôle(s) "
+                f"sur {len(codes)} n'ont signalé aucun problème : "
+                + ", ".join(sans_anomalie) + ". "
+                "C'est un bon point de départ ; continue avec les éventuels constats ci-dessous."
+            )
+        else:
+            lignes.append(
+                "**Ce qui est correct selon les règles :** pour ce modèle, toutes les règles "
+                "de la famille ont signalé au moins un point. Corrige la première erreur, "
+                "puis relance : le verdict sera recalculé."
+            )
+    return "\n".join(lignes)
+
+
 def composer_rapport(modele: dict, constats: list[dict], diagramme: str,
                      hypotheses: list[str], niveau_etudiant: str = "L2",
                      correction_demandee: bool = False) -> str:
@@ -400,6 +453,8 @@ def composer_rapport(modele: dict, constats: list[dict], diagramme: str,
     methode = _texte(modele.get("methode", "?")).upper()
     lignes = [f"# Rapport d'audit - {methode}", ""]
     lignes.append(f"**Niveau de l'étudiant :** {niveau_etudiant}")
+    lignes.append("")
+    lignes.append(_bloc_verdict(modele, constats))
     lignes.append("")
 
     lignes.append("## 1. Le modèle compris par l'agent")
@@ -483,7 +538,7 @@ def _rapport_ia_acceptable(texte: str, erreurs: list[dict]) -> bool:
     if not texte or len(texte.strip()) < 200:
         return False
     bas = texte.lower()
-    if "mentor" not in bas:
+    if "mentor" not in bas or "verdict" not in bas:
         return False
     if erreurs:
         if "question" not in bas or "indice" not in bas:
@@ -579,7 +634,8 @@ def _plan_de_depart(description: str, methode: str, niveau_etudiant: str,
 
 
 def audit_automatique(description: str, methode: str, niveau: str = "L2",
-                      on_etape=None, type_diagramme: str = "classes") -> dict:
+                      on_etape=None, type_diagramme: str = "classes",
+                      image: str | None = None) -> dict:
     """Mode autonome : un seul prompt, aucun retour vers l'étudiant.
 
     Signature et retour (cahier §6) :
@@ -602,11 +658,16 @@ def audit_automatique(description: str, methode: str, niveau: str = "L2",
         if on_etape is not None:
             on_etape(phrase)
 
-    dire("Lecture de la description de l'étudiant.")
+    dire("Lecture de la photo du diagramme et de l'énoncé." if image
+         else "Lecture de la description de l'étudiant.")
 
     # 1) Extraction -----------------------------------------------------------
     try:
-        modele = _extraire_selon_type(_texte(description), methode, type_uml)
+        if image:
+            modele = outils.extraire_modele_image(
+                image, _texte(description), methode, type_uml)
+        else:
+            modele = _extraire_selon_type(_texte(description), methode, type_uml)
     except Exception as erreur:
         message = _message_erreur_extraction(erreur)
         dire(message)
@@ -624,7 +685,8 @@ def audit_automatique(description: str, methode: str, niveau: str = "L2",
         return {"modele": modele, "erreurs": [], "diagramme": "",
                 "rapport": rapport, "journal": journal, "hypotheses": hypotheses}
 
-    dire(f"Modèle extrait : {_resume_modele(modele)}.")
+    dire(("Modèle transcrit depuis la photo : " if image else "Modèle extrait : ")
+         + f"{_resume_modele(modele)}.")
 
     # 2) Vérification ---------------------------------------------------------
     dire(f"Vérification avec les règles {methode.upper()}.")

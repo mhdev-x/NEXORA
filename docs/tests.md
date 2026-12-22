@@ -7,7 +7,7 @@ cd NEXORA
 python -m pytest -q
 ```
 
-Résultat attendu : **222 tests passent** en moins d'une seconde, **sans clé
+Résultat attendu : **229 tests passent** en moins d'une seconde, **sans clé
 d'API et sans réseau**.
 
 | Fichier | Tests | Ce qu'il vérifie |
@@ -17,6 +17,7 @@ d'API et sans réseau**.
 | `tests_llm.py` | 17 | ordre des fournisseurs, nouveaux fournisseurs optionnels, `FOURNISSEUR`, bascule, erreurs, repli JSON |
 | `tests_acces_niveaux.py` | 6 | en L1, UML est refusé et l'interface bascule sur Merise - MCD ; en L2/L3, UML est autorisé |
 | `tests_autres_diagrammes.py` | 52 | cas d'utilisation (UC1–UC6), séquence (SQ1–SQ8), états (ET1–ET6), activité (AC1–AC7) : modèles corrects/faux, normalisation, Mermaid, audit |
+| `tests_vision.py` | 7 | prompt image, data URL, fournisseurs de vision, audit photo et verdict |
 | `tests_diagrammes_avances.py` | 42 | objets (OBJ1–OBJ5), communication (COM1–COM7), composants (CMP1–CMP6), déploiement (DEP1–DEP7) : modèles corrects/faux, normalisation, Mermaid, audit |
 
 `pytest.ini` déclare `python_files = tests_*.py test_*.py` : le cahier impose

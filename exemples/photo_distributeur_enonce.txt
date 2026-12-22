@@ -1,0 +1,3 @@
+Exercice : modélisez le fonctionnement d'un distributeur automatique de billets pour les clients de la banque.
+Fonctionnalités : consulter son solde, retirer de l'argent. Le retrait inclut la vérification de la carte.
+Une opération peut étendre le retrait (par exemple consulter son solde).

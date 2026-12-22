@@ -4,6 +4,9 @@ Six sujets de secours demandés par le cahier (§17) : trois sujets, chacun en
 UML (diagramme de classes) et en Merise, avec un modèle **volontairement faux**
 à corriger. S'y ajoutent huit exemples pour les autres diagrammes UML.
 
+Pour la **vérification par photo**, utiliser `photo_distributeur_enonce.txt` comme
+énoncé et `photo_distributeur.png` comme image du diagramme de cas d'utilisation.
+
 | Fichier | Méthode | Sujet | Erreur principale à montrer |
 |---|---|---|---|
 | `uml_bibliotheque.txt` | UML | bibliothèque | `date_emprunt` dans Livre, association 0..* des deux côtés → U6 |

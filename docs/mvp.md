@@ -11,6 +11,7 @@
 | UML - classes | le diagramme de classes, le plus complet du cours | U1-U11 |
 | UML - cas d'utilisation | acteurs, cas, inclusion, extension, généralisation | UC1-UC6 |
 | UML - séquence | participants, messages, fragments alt / opt / loop | SQ1-SQ8 |
+| Photo | une photo ou capture du diagramme est transcrite en JSON, puis passe les mêmes règles | 34 (mêmes) |
 
 **34 codes de règles** sont au cœur du MVP. Pour chacun, l'agent peut expliquer :
 - ce qui est faux ou à vérifier ;
@@ -22,6 +23,20 @@ Le **MLD** n'est pas un dessin séparé : l'onglet **MLD & SQL (Module B)** tran
 le MCD (ou le diagramme de classes) en tables, clés primaires, clés étrangères et
 tables de jonction, puis propose un `CREATE TABLE` simple. C'est une proposition à
 relire, pas une correction automatique.
+
+## La photo d'un diagramme : comment ça marche
+
+1. L'étudiant écrit l'énoncé de l'exercice.
+2. Il ajoute une photo ou une capture de son diagramme.
+3. Un modèle de vision (Gemini ou OpenAI) transcrit l'image dans le JSON pivot.
+4. Une hypothèse « Lecture automatique d'une image : vérifie ce modèle » est ajoutée.
+5. Les **mêmes règles Python** rendent le verdict : ce qui est correct, ce qui est
+   à corriger, les avertissements.
+6. Le bouton **Passer en mode mentor** traite ensuite les erreurs une par une.
+
+L'IA ne décide pas si le diagramme est correct : elle décrit ce qu'elle lit.
+Le verdict vient des règles. Le lecteur d'image doit être Gemini ou OpenAI
+(par exemple `MODELE_GEMINI=gemini-flash-latest` ou `MODELE_OPENAI=gpt-4o-mini`).
 
 ## Ce qui est mis en perspective
 
@@ -69,13 +84,17 @@ d'objets et un diagramme de classes, ainsi qu'un vrai dépôt de plusieurs diagr
    l'erreur, répondre à la question de compréhension, montrer le bilan.
 4. **Question libre après le bilan :** demander « Explique-moi comment on résout
    l'exercice ». L'agent répond à partir du modèle final et du cours.
+5. **Photo d'un diagramme :** coller l'énoncé de `exemples/photo_distributeur_enonce.txt`,
+   ajouter `exemples/photo_distributeur.png`, cliquer sur **Lire la photo et
+   vérifier le diagramme**. L'agent lit le cas d'utilisation, vérifie et affiche
+   le verdict et les points corrects.
 
 ## Règles de discipline jusqu'à la soutenance
 
 - **Pas de nouvelle fonctionnalité hors MVP.** On termine d'abord le chemin principal.
 - **Un bug du chemin principal passe avant tout.** On le reproduit, on le corrige,
   on ajoute un test si possible.
-- **On n'ajoute pas de règles ni de fournisseurs pour le plaisir.** Les 222 tests
+- **On n'ajoute pas de règles ni de fournisseurs pour le plaisir.** Les 229 tests
   existants restent comme filet de sécurité ; on ne les supprime pas.
 - **Chaque membre sait expliquer le MVP avec ses mots.** Le reste de la documentation
   est disponible, mais on ne le récite pas pendant la démo.

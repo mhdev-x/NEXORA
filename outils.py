@@ -16,6 +16,7 @@ servent pas au projet.
 
 from __future__ import annotations
 
+import base64
 import json
 import re
 import unicodedata
@@ -704,6 +705,123 @@ def extraire_modele(texte: str, methode: str,
         f"Je n'ai pas réussi à extraire un modèle {methode} après trois essais "
         f"({derniere_erreur}). Reformule ta description en précisant les classes ou "
         "entités, leurs attributs et leurs associations, puis réessaie."
+    )
+
+
+# ---------------------------------------------------------------------------
+# 1 bis. extraire_modele_image - photo ou capture d'un diagramme
+# ---------------------------------------------------------------------------
+
+def _image_en_data_url(chemin) -> str:
+    """Valide un fichier image et le transforme en data URL pour le modèle de vision."""
+    chemin = _texte(chemin)
+    if not chemin:
+        raise ErreurExtraction("Aucune image reçue. Ajoute une photo ou une capture du diagramme.")
+    p = Path(chemin)
+    if not p.is_file():
+        raise ErreurExtraction("Je ne retrouve pas cette image. Réimporte-la et réessaie.")
+    try:
+        contenu = p.read_bytes()
+    except OSError as erreur:
+        raise ErreurExtraction(f"Impossible de lire l'image : {erreur}") from erreur
+    if not contenu:
+        raise ErreurExtraction("L'image envoyée est vide. Réimporte une capture nette du diagramme.")
+    if len(contenu) > 12 * 1024 * 1024:
+        raise ErreurExtraction("L'image dépasse 12 Mo. Réduis-la ou fais une capture d'écran du diagramme.")
+    if contenu.startswith(b"\x89PNG\r\n\x1a\n"):
+        mime = "image/png"
+    elif contenu.startswith(b"\xff\xd8\xff"):
+        mime = "image/jpeg"
+    elif contenu[:4] == b"RIFF" and contenu[8:12] == b"WEBP":
+        mime = "image/webp"
+    elif contenu.startswith((b"GIF87a", b"GIF89a")):
+        mime = "image/gif"
+    else:
+        raise ErreurExtraction("Format d'image non reconnu. Utilise un PNG, JPG, WEBP ou GIF.")
+    encodage = base64.b64encode(contenu).decode("ascii")
+    return f"data:{mime};base64,{encodage}"
+
+
+def extraire_modele_image(chemin_image, enonce: str = "", methode: str = "uml",
+                          type_diagramme: str = "classes") -> dict:
+    """Lit une photo/capture de diagramme et rend le modèle pivot JSON.
+
+    Le modèle de vision transcrit l'image dans le même schéma que
+    extraire_modele. Les règles de vérification restent les seules juges :
+    l'IA ne dit pas si le diagramme est correct.
+    """
+    methode = _texte(methode).lower()
+    if methode not in {"uml", "merise"}:
+        raise ValueError("La méthode doit être « uml » ou « merise ».")
+    type_uml = _normaliser_type_uml(type_diagramme) if methode == "uml" else "classes"
+    data_url = _image_en_data_url(chemin_image)
+
+    systeme = prompt_extraction(methode, type_uml, depuis_image=True)
+    texte_utilisateur = (
+        "ÉNONCÉ DE L'EXERCICE (pour reconnaître les noms ; ne t'en sers pas pour ajouter des éléments absents de l'image) :\n"
+        + (_texte(enonce) or "(non fourni)")
+        + "\n\nAnalyse maintenant l'image du diagramme et rends uniquement le JSON du modèle."
+    )
+    messages = [
+        {"role": "system", "content": systeme},
+        {"role": "user", "content": [
+            {"type": "text", "text": texte_utilisateur},
+            {"type": "image_url", "image_url": {"url": data_url}},
+        ]},
+    ]
+
+    derniere_erreur = "réponse inutilisable"
+    for essai in range(3):
+        try:
+            reponse, _modele = llm.appeler_llm_vision(messages, json_mode=True)
+        except llm.ErreurConfiguration as erreur:
+            raise ErreurExtraction(str(erreur)) from erreur
+        except llm.ErreurLLM as erreur:
+            derniere_erreur = str(erreur)
+            continue
+
+        donnees = _lire_json(reponse)
+        if not isinstance(donnees, dict):
+            derniere_erreur = "la réponse ne contenait pas un objet JSON lisible"
+            messages.append({"role": "assistant", "content": reponse or ""})
+            messages.append({"role": "user", "content": (
+                "Ta réponse ne contenait pas un objet JSON lisible. "
+                "Réponds uniquement par l'objet JSON du modèle, sans texte autour."
+            )})
+            continue
+
+        if _texte(donnees.get("erreur_lecture")):
+            raise ErreurExtraction(
+                "Je n'ai pas pu lire le diagramme sur l'image : "
+                + _texte(donnees.get("erreur_lecture"))
+                + ". Prends une capture plus nette, sans flou, et réessaie."
+            )
+
+        donnees["methode"] = methode
+        if methode == "uml" and not _texte(donnees.get("type_diagramme")):
+            donnees["type_diagramme"] = type_uml
+        try:
+            propre = normaliser_modele(donnees)
+        except (ModeleInvalide, TypeError, KeyError) as erreur:
+            derniere_erreur = str(erreur)
+            messages.append({"role": "assistant", "content": reponse})
+            messages.append({"role": "user", "content": (
+                f"Ce JSON n'est pas valide : {erreur}. "
+                "Corrige sa forme et renvoie uniquement l'objet JSON complet."
+            )})
+            continue
+
+        avertissement = ("Lecture automatique d'une image : vérifie que ce modèle "
+                         "correspond bien à ton diagramme avant de corriger.")
+        hypotheses = list(propre.get("hypotheses") or [])
+        if avertissement not in hypotheses:
+            hypotheses.insert(0, avertissement)
+        propre["hypotheses"] = hypotheses
+        return propre
+
+    raise ErreurExtraction(
+        f"Je n'ai pas réussi à transcrire le diagramme après trois essais ({derniere_erreur}). "
+        "Vérifie que l'image est nette et complète, puis réessaie."
     )
 
 
