@@ -2,8 +2,7 @@
 
 Agent IA du **Hackathon Agents IA ISI 2026** (Tech Galsen × AMEA).
 Il aide les étudiants en Génie Logiciel à vérifier et comprendre leurs
-diagrammes UML (classes, cas d'utilisation, séquence, états-transitions,
-activité) et leurs MCD Merise.
+diagrammes UML du MVP (classes, cas d'utilisation, séquence) et leurs MCD Merise. Les autres types UML sont en perspective.
 
 > **Le problème.** En soutenance, les jurys regardent d'abord la conception :
 > un diagramme UML et la conception de la base de données (Merise :
@@ -15,9 +14,9 @@ activité) et leurs MCD Merise.
 > indices progressifs. L'IA extrait et rédige ; le code Python décide.
 
 **Pourquoi « UML et Merise » et pas « UML et bases de données » ?**
-UML est un langage de modélisation ; Merise est une méthode de conception, enseignée dans le cours de bases de données. Le projet couvre les diagrammes UML du cours et le MCD Merise - et garde « bases de données » comme domaine et comme suite : le passage au relationnel (MLD), puis le SQL, est le Module B.
+UML est un langage de modélisation ; Merise est une méthode de conception, enseignée dans le cours de bases de données. Le MVP couvre le diagramme de classes, le cas d'utilisation, la séquence et le MCD Merise - et garde « bases de données » comme domaine et comme suite : le passage au relationnel (MLD), puis le SQL, est le Module B.
 
-![Mode autonome après un audit](docs/captures/02_mode_autonome.png)
+![Onglet 1. Audit après un audit](docs/captures/02_mode_autonome.png)
 
 ## Sommaire
 
@@ -36,7 +35,7 @@ UML est un langage de modélisation ; Merise est une méthode de conception, ens
 ## Ce que l'agent sait faire
 
 > **Périmètre MVP du hackathon :** Merise (MCD vérifié, puis MLD et SQL dans
-> l'onglet **MLD & SQL (Module B)**) et UML (diagramme de classes, cas
+> l'onglet **4. MLD & SQL**) et UML (diagramme de classes, cas
 > d'utilisation, séquence). Les autres types de diagrammes sont **en perspective**.
 > Détail et plan de démonstration : [`docs/mvp.md`](docs/mvp.md).
 
@@ -62,7 +61,7 @@ UML est un langage de modélisation ; Merise est une méthode de conception, ens
   les tests, mais ne sont pas proposés dans le sélecteur de l'interface.
   Voir [`docs/autres-diagrammes.md`](docs/autres-diagrammes.md).
 - **Conception de base de données** : le MCD Merise est vérifié par M1–M9 ;
-  l'onglet **Module B - Tables & SQL** propose les tables, clés primaires/étrangères,
+  l'onglet **4. MLD & SQL** propose les tables, clés primaires/étrangères,
   tables de jonction et un SQL simple à vérifier avec l'étudiant.
 - **Pannes gérées** : bascule auto Groq → Gemini → OpenRouter → Mistral → DeepSeek → OpenAI → Ollama, JSON invalide redemandé,
   clé absente signalée clairement, question hors sujet ramenée vers le projet.
@@ -156,32 +155,30 @@ l'interface. Détails et exemples dans `.env.exemple`.
 
 ## Utilisation
 
-1. Choisis **Méthode** (UML ou Merise), **Type de diagramme UML** (utilisé
-   seulement pour UML : classes, cas d'utilisation, séquence, états-transitions,
-   activité, objets, communication, composants, déploiement) et **Niveau**
-   (L1, L2, L3). Changer l'un des trois relance une nouvelle session.
-   **En L1, UML est masqué et la session bascule sur Merise - MCD** : UML
-   s'apprend en L2 et L3.
-2. **Mode autonome** : colle un prompt détaillé (le modèle est prérempli) ou
-   directement un énoncé d'exercice, puis clique sur **Lancer l'audit**.
-   Le journal se remplit, le rapport arrive et l'onglet **Diagramme** s'ouvre
+1. Choisis **Méthode** (UML ou Merise), **Type de diagramme UML** (classes,
+   cas d'utilisation ou séquence) et **Niveau** (L1, L2, L3). Changer l'un des
+   trois relance une nouvelle session. **En L1, UML n'est pas proposé et la
+   session bascule sur Merise - MCD** : UML s'apprend en L2 et L3.
+2. **Onglet 1. Audit** (mode autonome) : colle un énoncé d'exercice ou une
+   description de ton modèle, puis clique sur **Lancer l'audit**. Le journal se
+   remplit, le rapport arrive et l'onglet **3. Diagramme** s'ouvre
    automatiquement.
-3. **Mode mentor** : décris ton sujet dans le chat. L'agent pose 3 à 5
-   questions, propose un modèle JSON et ouvre automatiquement l'onglet
-   **Diagramme** ; corrige le JSON, clique sur **Valider le modèle et vérifier**,
-   puis réponds aux questions de l'agent.
-4. **Diagramme** : le diagramme Mermaid s'affiche ; le plan B textuel est sous
-   le cadre.
-5. **Bilan** : notions maîtrisées, notions à revoir, nombre d'indices utilisés,
-   diagramme final. Tant que la session n'est pas finie, l'onglet indique l'état
-   actuel et le nombre de problèmes restants. Après le bilan, le chat reste
+3. **Onglet 2. Mentor** : dialogue pas à pas. L'agent pose 3 à 5 questions en
+   mode guidé, propose un modèle JSON, puis traite une erreur à la fois. Écris
+   tes réponses en langage naturel.
+4. **3. Diagramme** : le diagramme Mermaid s'affiche ; le plan B textuel est
+   sous le cadre.
+5. **Bilan** : il est dans un encadré replié de l'onglet 2 (notions maîtrisées,
+   à revoir, nombre d'indices, diagramme final). Après le bilan, le chat reste
    ouvert : une question comme « Explique-moi comment on résout cet exercice »
    reçoit une explication basée sur le modèle final et le cours.
-6. **Module B - Tables & SQL** : clique sur « Proposer les tables et le SQL »
-   pour obtenir le passage au relationnel (clés étrangères, tables de jonction)
-   et un `CREATE TABLE` simple à vérifier.
+6. **4. MLD & SQL** : clique sur « Proposer le MLD et le SQL » pour obtenir le
+   passage au relationnel (clés étrangères, tables de jonction) et un
+   `CREATE TABLE` simple à vérifier.
+7. **Modèle JSON** : il est dans un encadré replié de l'onglet 1. Corrige-le
+   si besoin, puis clique sur **Valider le modèle et vérifier**.
 
-Six prompts prêts à coller (3 sujets × 2 méthodes) sont dans `exemples/`.
+Les prompts prêts à coller sont dans `exemples/`.
 Guide complet : [`docs/guide-utilisation.md`](docs/guide-utilisation.md).
 
 ### Captures d'écran

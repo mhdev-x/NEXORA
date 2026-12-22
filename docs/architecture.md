@@ -182,16 +182,17 @@ Le mode mentor traite **une erreur à la fois** :
 
 ### `app.py`
 
-Un seul `gr.Blocks`, avec 5 onglets : Mode autonome, Mode mentor, Modèle JSON,
-Diagramme, Bilan. La méthode et le niveau sont choisis en haut ; **changer de
-méthode ou de niveau relance une session** (cahier §10).
+Un seul `gr.Blocks`, avec 4 onglets : 1. Audit, 2. Mentor, 3. Diagramme,
+4. MLD & SQL. Dans l'onglet 1, l'encadré replié « Modèle JSON »; dans l'onglet
+2, l'encadré replié « Bilan ». La méthode et le niveau sont choisis en haut ;
+**changer de méthode ou de niveau relance une session** (cahier §10).
 
 - L'audit tourne dans un fil (thread) et envoie chaque phrase du journal par
   une `queue.Queue` ; le générateur Gradio « yield » dès qu'une phrase arrive.
 - Le diagramme est un **iframe `srcdoc`** (`gr.HTML`) qui charge Mermaid.js.
   Le plan B textuel est **toujours** visible sous le cadre.
-- Le modèle JSON est modifiable dans l'onglet « Modèle JSON » puis validé par
-  le bouton « Valider le modèle et vérifier ».
+- Le modèle JSON est modifiable dans l'encadré replié « Modèle JSON » de l'onglet 1,
+  puis validé par le bouton « Valider le modèle et vérifier ».
 - Aucun emoji ; les icônes (s'il y en a) viennent uniquement de Font Awesome.
 
 ## Gestion des pannes (cahier §14)

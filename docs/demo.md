@@ -28,7 +28,7 @@
 
 ### Cas 1 - le mode autonome (environ 1 min 15)
 
-1. Onglet **Mode autonome**, méthode UML, type « Diagramme de classes », niveau L2.
+1. Onglet **1. Audit**, méthode UML, type « Diagramme de classes », niveau L2.
 2. Coller `exemples/uml_bibliotheque.txt` (ou la question du jury, traduite
    dans le même format).
 3. Cliquer **Lancer l'audit** : montrer le **journal qui se remplit** (lecture,
@@ -36,7 +36,7 @@
 4. Lire à voix haute un point du rapport : le modèle compris, le code **U6**
    (date_emprunt dans Livre), la question (niveau 1) et l'indice (niveau 2).
 5. Montrer l'onglet **Diagramme** et le plan B textuel.
-6. Ne pas montrer le JSON en entier : juste l'onglet **Modèle JSON** pour
+6. Ne pas montrer le JSON en entier : juste l'encadré **Modèle JSON** de l'onglet 1 pour
    prouver qu'il est éditable.
 
 Phrases clés : « L'IA a extrait le modèle. Mais ce sont les règles Python
@@ -50,7 +50,7 @@ complète au premier essai. »
    (l'étudiant / le présentateur) : « déplacer date_emprunt dans l'association
    Emprunter ».
 3. L'agent vérifie, puis demande d'expliquer avec ses mots. Répondre.
-4. Montrer le **Bilan** : notions maîtrisées, nombre d'indices utilisés,
+4. Ouvrir l'encadré **Bilan** de l'onglet 2 pour montrer : notions maîtrisées, nombre d'indices utilisés,
    diagramme final.
    (Si la correction suffit à tout résoudre, le bilan arrive tout de suite.)
 

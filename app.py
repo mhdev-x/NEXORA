@@ -428,13 +428,13 @@ def lancer_audit(description, methode, niveau, session, chat,
 # ---------------------------------------------------------------------------
 
 def creer_interface():
-    with gr.Blocks(title="Agent Mentor de Conception") as demo:
+    with gr.Blocks(title="NEXORA - Agent Mentor de Conception") as demo:
         gr.HTML(
             FONT_AWESOME +
             '<h1 style="margin-bottom:0">'
-            '<i class="fa-solid fa-graduation-cap"></i> Agent Mentor de Conception</h1>'
-            '<p style="margin-top:4px">Un mentor UML et Merise qui vérifie ton modèle '
-            'avec des règles fiables et t\'explique comment le corriger.</p>'
+            '<i class="fa-solid fa-graduation-cap"></i> NEXORA - Agent Mentor de Conception</h1>'
+            '<p style="margin-top:4px">Choisis le type, colle ton énoncé, clique sur '
+            '<strong>Lancer l\'audit</strong> : l\'agent vérifie et t\'explique comment corriger.</p>'
         )
 
         with gr.Row():
@@ -445,45 +445,50 @@ def creer_interface():
             type_uml = gr.Dropdown(
                 choices=CHOIX_TYPES_UML_MVP,
                 value="classes", label="Type de diagramme UML",
-                info="S'applique à la méthode UML ; ignoré pour Merise.",
+                info="Pour la méthode UML. Ignoré pour Merise.",
             )
             niveau = gr.Radio(choices=["L1", "L2", "L3"], value="L2",
-                              label="Niveau de l'étudiant")
+                              label="Niveau")
             bouton_nouvelle = gr.Button("Nouvelle session", variant="secondary")
 
         gr.Markdown(
-            "**Périmètre MVP :** MCD Merise vers MLD/SQL, diagramme de classes, "
-            "cas d'utilisation et séquence. Les autres types (états-transitions, "
-            "activité, objets, communication, composants, déploiement) sont en perspective."
-        )
-        gr.Markdown(
-            "**Accès par niveau :** UML est enseigné en L2 et L3. En L1, le choix "
-            "de la méthode est limité à Merise - MCD (le sélecteur UML est désactivé)."
+            "**MVP :** MCD et MLD/SQL, diagramme de classes, cas d'utilisation, séquence. "
+            "**En L1 :** Merise - MCD uniquement."
         )
         statut = gr.Markdown("**Modèle d'IA :** -")
         gr.Markdown(_alerte_cle())
 
         with gr.Tabs() as onglets_principaux:
-            with gr.Tab("Mode autonome", id="autonome"):
+            with gr.Tab("1. Audit", id="autonome"):
                 gr.Markdown(
-                    "1. Choisis la méthode et le type de diagramme. 2. Colle ton énoncé "
-                    "d'exercice ou la description de ton modèle. 3. Clique sur **Lancer "
-                    "l'audit**. Le journal se remplit, puis le rapport apparaît et "
-                    "l'onglet **Diagramme** s'ouvre automatiquement."
+                    "Colle l'énoncé de l'exercice (ou la description de ton modèle), "
+                    "puis clique sur **Lancer l'audit**. Le rapport s'affiche ici et "
+                    "le diagramme s'ouvre dans l'onglet **3. Diagramme**."
                 )
                 description = gr.Textbox(
                     value=MODELE_PROMPT_DETAILLE,
-                    lines=15,
-                    label="Énoncé ou modèle actuel",
+                    lines=14,
+                    label="Énoncé de l'exercice ou description du modèle",
                 )
                 bouton_audit = gr.Button("Lancer l'audit", variant="primary")
                 journal_md = gr.Markdown()
                 rapport_md = gr.Markdown()
-                bouton_mentor = gr.Button("Passer en mode mentor")
+                bouton_mentor = gr.Button("Corriger avec le mentor")
 
-            with gr.Tab("Mode mentor", id="mentor"):
+                with gr.Accordion("Voir ou corriger le modèle JSON (avancé)", open=False):
+                    gr.Markdown(
+                        "Tu peux modifier le modèle à la main, puis cliquer sur "
+                        "**Valider le modèle et vérifier**."
+                    )
+                    modele_json = gr.Code(value="", language="json", lines=22,
+                                          label="Modèle JSON (modifiable)",
+                                          interactive=True)
+                    bouton_valider = gr.Button("Valider le modèle et vérifier",
+                                               variant="primary")
+
+            with gr.Tab("2. Mentor", id="mentor"):
                 chatbot = gr.Chatbot(
-                    label="Dialogue avec Mentor", height=460,
+                    label="Dialogue avec Mentor", height=420,
                     placeholder="Décris ton sujet ou ton modèle…",
                     show_label=True,
                 )
@@ -492,48 +497,35 @@ def creer_interface():
                                              placeholder="Écris ta réponse ou ta correction…")
                     bouton_envoyer = gr.Button("Envoyer", variant="primary", scale=1)
                 gr.Markdown(
-                    "Le modèle décodé apparaît dans l'onglet **Modèle JSON** : "
-                    "corrige-le si besoin, puis clique sur **Valider le modèle et vérifier**. "
-                    "Les erreurs sont traitées une par une ; écris ta correction en langage naturel."
+                    "L'agent traite une erreur à la fois. Écris ta correction en "
+                    "langage naturel. Pour modifier le JSON à la main, ouvre l'encadré "
+                    "**Modèle JSON** dans l'onglet **1. Audit**."
                 )
+                with gr.Accordion("Bilan", open=False):
+                    bilan_md = gr.Markdown()
 
-            with gr.Tab("Modèle JSON", id="modele-json"):
+            with gr.Tab("3. Diagramme", id="diagramme"):
                 gr.Markdown(
-                    "Modèle pivot (section 7 du cahier). Tu peux le corriger à la main, "
-                    "puis **Valider le modèle et vérifier**."
-                )
-                modele_json = gr.Code(value="", language="json", lines=22,
-                                      label="Modèle pivot (modifiable)",
-                                      interactive=True)
-                bouton_valider = gr.Button("Valider le modèle et vérifier",
-                                           variant="primary")
-
-            with gr.Tab("Diagramme", id="diagramme"):
-                gr.Markdown(
-                    "Le diagramme est fabriqué à partir du JSON (jamais par l'IA). "
+                    "Le diagramme est fabriqué à partir du JSON, jamais par l'IA. "
                     "S'il ne s'affiche pas (pas d'internet), le plan B textuel est "
-                    "dans le bloc « Plan B » sous le cadre."
+                    "juste en dessous."
                 )
                 diagramme_html = gr.HTML(
                     "<p>Aucun diagramme pour le moment.</p>"
                 )
                 diagramme_code = gr.Code(
                     value="", language="markdown", lines=14,
-                    label="Texte Mermaid (à coller dans mermaid.live)",
+                    label="Plan B - texte Mermaid",
                     interactive=False,
                 )
 
-            with gr.Tab("Bilan", id="bilan"):
-                bilan_md = gr.Markdown()
-
-            with gr.Tab("MLD & SQL (Module B)", id="module-b"):
+            with gr.Tab("4. MLD & SQL", id="module-b"):
                 gr.Markdown(
-                    "**MLD et SQL (Module B)** : à partir du MCD Merise (ou du diagramme de classes), "
-                    "propose les tables, clés primaires et étrangères et un SQL simple. "
-                    "Ce sont des **propositions à vérifier** avec l'étudiant."
+                    "À partir du MCD Merise (ou du diagramme de classes), NEXORA "
+                    "propose les tables et un SQL simple à vérifier. Ce n'est pas "
+                    "une correction automatique."
                 )
-                bouton_moduleb = gr.Button("Proposer les tables et le SQL (Module B)",
-                                           variant="primary")
+                bouton_moduleb = gr.Button("Proposer le MLD et le SQL", variant="primary")
                 moduleb_md = gr.Markdown()
                 moduleb_sql = gr.Code(value="", language="sql", lines=18,
                                       label="SQL proposé (à vérifier)", interactive=False)
