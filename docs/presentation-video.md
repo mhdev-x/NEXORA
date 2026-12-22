@@ -45,9 +45,9 @@ en **5 à 7 minutes maximum**.
 
 **Écran :** slide 2 « Avant de coder, il faut modéliser », puis slide 3 « NEXORA vérifie. Et il explique ».
 
-> Beaucoup d'étudiants en Génie Logiciel (L1 à L3) ont du mal en conception : identifiants, associations, cardinalités, passage au MLD. Nous l'avons vécu nous-mêmes, et les soutenances auxquelles nous avons assisté l'ont confirmé : le jury s'attardait sur la base de données et l'UML, là où beaucoup peinaient.
+> Beaucoup d'étudiants en Génie Logiciel, de la L1 à la L3, bloquent en conception : identifiants, associations, cardinalités, passage au MLD. Nous l'avons vécu nous-mêmes, et les soutenances auxquelles nous avons assisté l'ont confirmé : le jury s'attardait sur la base de données et l'UML, là où beaucoup peinaient.
 > Quand ils bloquent, ils trouvent surtout des corrigés ou des réponses toutes faites, rarement quelqu'un qui démystifie les concepts et explique le raisonnement, à leur rythme.
-> Notre agent Mentor, gratuit, vérifie le modèle avec des règles fiables en code, puis guide pas à pas par des questions et des indices, pour que l'étudiant comprenne enfin la conception, une fois pour toutes, et devienne autonome.
+> C'est pour cela que nous avons créé NEXORA, un agent mentor gratuit. Il vérifie le modèle avec des règles fiables, écrites en Python, puis guide l'étudiant pas à pas par des questions et des indices. L'étudiant comprend enfin la conception, une fois pour toutes, et devient autonome.
 
 ### 1:35 - 2:55 - Mohamed Dièye TINE
 
