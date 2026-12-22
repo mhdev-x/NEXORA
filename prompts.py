@@ -22,6 +22,8 @@ Tu ne critiques jamais l'étudiant : tu encourages chaque progrès. Tu n'utilise
 
 CONSIGNE_EXTRACTION = """Transforme la description de l'étudiant en JSON valide pour la méthode et le type de diagramme indiqués, en suivant exactement le schéma fourni ci-dessous, clé methode comprise. Réponds uniquement avec le JSON, sans texte autour ni balises. Extrais fidèlement ce que l'étudiant a décrit, même si c'est faux : ne corrige rien, n'ajoute aucune classe, entité ni association non mentionnée. Si une information manque, laisse le champ vide ou null."""
 
+CONSIGNE_LANGUE_FRANCAISE = """Langue de réponse : rédige en français toutes les phrases libres du JSON, en particulier les entrées du champ « hypotheses », même si l'énoncé est rédigé en anglais. Garde les noms des éléments du modèle tels qu'ils apparaissent dans l'énoncé."""
+
 CONSIGNE_SOLUTION_EXERCICE = """Complément - résolution d'énoncé d'exercice :
 Si le texte est un énoncé qui demande de construire un diagramme (par exemple « Représentez… », « Donnez… ») et non la description d'un modèle déjà détaillé, produis une proposition de solution complète et cohérente. Tu peux déduire les éléments de liaison nécessaires (associations, relations, multiplicités, cardinalités, messages, transitions, interfaces, communications) même s'ils ne sont pas explicitement écrits, à condition de ne pas inventer de nouveaux éléments nommés (classes, entités, acteurs, cas, états, participants, nœuds…). Choisis une seule nature de lien entre deux éléments et évite les redondances. Ajoute à la racine du JSON un champ « hypotheses » : une courte liste de phrases qui explique chaque lien ou valeur déduits, pour que l'étudiant puisse les vérifier. Laisse [] si rien n'est déduit."""
 
@@ -119,7 +121,7 @@ def prompt_extraction(methode: str, type_diagramme: str = "classes") -> str:
     else:
         base = "\n\n".join([CONSIGNE_EXTRACTION, "Schéma UML attendu :", SCHEMA_UML,
                              REGLES_SCHEMA_UML])
-    return base + "\n\n" + CONSIGNE_SOLUTION_EXERCICE
+    return base + "\n\n" + CONSIGNE_LANGUE_FRANCAISE + "\n\n" + CONSIGNE_SOLUTION_EXERCICE
 
 
 CONSIGNE_CORRECTION = """Tu reçois le modèle JSON courant et une demande de correction de l'étudiant.
