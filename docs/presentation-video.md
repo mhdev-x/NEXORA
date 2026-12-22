@@ -35,43 +35,43 @@ en **5 à 7 minutes maximum**.
 
 ## Plan et texte à dire
 
-### 0:00 - 0:35 — Mohamed BATHILY (capitaine)
+### 0:00 - 0:35 - Mohamed BATHILY (capitaine)
 
 **Écran :** visages ou vignettes des quatre membres, prénom et niveau.
 
 > Bonjour, nous sommes l’équipe NEXORA. Je m’appelle Mohamed BATHILY, je suis en L2 et je suis le capitaine de l’équipe. Voici Mohamed Dièye TINE, en L3 ; El Hadji Mamadou KANE, en L2 ; et Ndeye Arame SECK, en L1. Ensemble, nous avons construit un agent mentor de conception UML et Merise.
 
-### 0:35 - 1:20 — Ndeye Arame SECK
+### 0:35 - 1:20 - Ndeye Arame SECK
 
 **Écran :** titre NEXORA, écran d’accueil, méthode et types disponibles.
 
 > Le constat : avant de coder, il faut modéliser. Beaucoup d’étudiants copient un diagramme sans pouvoir expliquer leurs choix. NEXORA les aide à vérifier et à comprendre leur modèle. L’étudiant choisit la méthode, le type de diagramme et son niveau, colle un énoncé, puis lance l’audit. L’agent transforme l’énoncé en modèle JSON, applique les règles du cours, dessine le diagramme et explique les erreurs avec des indices. Ces règles sont écrites en Python : elles sont déterministes et ne dépendent pas de l’IA. Notre règle d’or : l’IA extrait et rédige, mais c’est le code Python qui décide.
 
-### 1:20 - 2:50 — Mohamed Dièye TINE
+### 1:20 - 2:50 - Mohamed Dièye TINE
 
 **Écran :** onglet 1. Audit, méthode Merise - MCD, coller `exemples/merise_bibliotheque.txt`, puis Lancer l’audit ; montrer M7 ; ouvrir 4. MLD & SQL.
 
 > Pour le hackathon, nous avons choisi un MVP : le MCD Merise, avec son passage au MLD et au SQL, et trois diagrammes UML : classes, cas d’utilisation et séquence. Commençons par Merise. Le MCD est le modèle conceptuel : les entités, leurs attributs et leurs associations. Le MLD le traduit en tables. Je choisis Méthode Merise - MCD, je colle l’énoncé de la bibliothèque, puis je lance l’audit. Le journal montre les étapes : lecture, extraction, vérification, diagramme. Le rapport signale M7 : la clé étrangère id_adherent est dessinée dans Livre. C’est la règle M7 qui l’a trouvée, pas l’IA. J’ouvre maintenant l’onglet MLD & SQL. Chaque entité devient une table ; l’association Emprunter, plusieurs-à-plusieurs, devient une table de jonction. Le SQL proposé est à vérifier avec l’étudiant.
 
-### 2:50 - 4:30 — El Hadji Mamadou KANE
+### 2:50 - 4:30 - El Hadji Mamadou KANE
 
 **Écran :** onglet 1. Audit, méthode UML, type classes, coller `exemples/uml_bibliotheque.txt`, Lancer l’audit ; montrer U6, puis Corriger avec le mentor.
 
 > Passons en UML, avec le diagramme de classes. Je colle l’énoncé de la bibliothèque, puis je lance l’audit. Ici, la règle U6 signale date_emprunt dans Livre : cette information dépend du couple Livre-Adherent ; elle doit aller dans une classe d’association. Je clique sur Corriger avec le mentor. L’agent traite une seule erreur à la fois. Il me pose d’abord une question, puis me donne un indice plus précis. La solution complète n’arrive qu’après deux essais, ou si je la demande. Après la correction, il me demande d’expliquer avec mes mots pourquoi c’était nécessaire, puis il range la notion dans maîtrisées ou à revoir. C’est le cœur de NEXORA : ce n’est pas un chatbot qui donne la réponse, c’est un mentor qui fait réfléchir.
 
-### 4:30 - 5:30 — Mohamed BATHILY (capitaine)
+### 4:30 - 5:30 - Mohamed BATHILY (capitaine)
 
 **Écran :** onglet 3. Diagramme ; montrer le sélecteur de type et un modèle de cas d’utilisation ou de séquence.
 
 > Venons-en à l’interface. Elle tient en quatre onglets : Audit, Mentor, Diagramme, MLD & SQL. Les options techniques sont repliées : le Modèle JSON dans Audit, et le Bilan dans Mentor. Le même parcours existe pour le cas d’utilisation et la séquence. J’ouvre l’onglet Diagramme : il est fabriqué à partir du JSON, jamais directement par l’IA. Pour un cas d’utilisation, les acteurs sont dessinés en stick figures. Si le script Mermaid ne se charge pas, le plan B textuel reste disponible.
 
-### 5:30 - 6:20 — Ndeye Arame SECK
+### 5:30 - 6:20 - Ndeye Arame SECK
 
 **Écran :** écran d’accueil ou page du projet.
 
 > Nous avons 222 tests automatiques pour sécuriser les règles : un même modèle donne toujours le même verdict. Le moteur contient 72 codes de règles ; pour le MVP, nous en présentons 34. Ce que nous n’avons pas mis dans le MVP reste en perspective : les autres types de diagrammes UML, le diagramme de timing, l’import de fichiers Word. Nous préférons le dire clairement : nous avons choisi de faire moins, mais de le faire bien et de pouvoir l’expliquer. NEXORA ne remplace pas le professeur : il aide l’étudiant à comprendre ses erreurs.
 
-### 6:20 - 6:30 — Mohamed BATHILY (capitaine)
+### 6:20 - 6:30 - Mohamed BATHILY (capitaine)
 
 **Écran :** logo ou écran titre.
 
