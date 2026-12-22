@@ -10,6 +10,7 @@
 | [regles.md](regles.md) | les règles du diagramme de classes et de Merise, gravités, heuristiques |
 | [autres-diagrammes.md](autres-diagrammes.md) | cas d'utilisation, séquence, états, activité, objets, communication, composants, déploiement : schémas, règles, Mermaid |
 | [guide-utilisation.md](guide-utilisation.md) | installation pas à pas, modes, dépannage |
+| [presentation-video.md](presentation-video.md) | **script de la vidéo de 5 minutes**, plan de tournage et questions |
 | [demo.md](demo.md) | plan de démo de 5 minutes, checklist, sujets de secours |
 | [tests.md](tests.md) | les 222 tests, comment en ajouter |
 | [corrections.md](corrections.md) | ce qui a été corrigé depuis la première ébauche |
