@@ -26,7 +26,7 @@ en **5 à 7 minutes maximum**.
 | Membre | Temps | Partie |
 |---|---:|---|
 | **Mohamed BATHILY**, L2, capitaine | 0:00 - 0:35 | Présentation de l’équipe et du capitaine |
-| **Ndeye Arame SECK**, L1 | 0:35 - 1:35 | Le problème et l’idée de NEXORA |
+| **Mohamed BATHILY**, L2, capitaine | 0:35 - 1:35 | Le problème et l’idée de NEXORA |
 | **Mohamed Dièye TINE**, L3 | 1:35 - 2:55 | Démonstration Merise : MCD → MLD/SQL |
 | **El Hadji Mamadou KANE**, L2 | 2:55 - 4:30 | Démonstration UML classes et mentor |
 | **Mohamed BATHILY**, L2, capitaine | 4:30 - 5:30 | Interface, diagramme, cas d’utilisation et séquence |
@@ -41,11 +41,11 @@ en **5 à 7 minutes maximum**.
 
 > Bonjour, nous sommes l’équipe NEXORA. Je m’appelle Mohamed BATHILY, je suis en L2 et je suis le capitaine de l’équipe. Voici Mohamed Dièye TINE, en L3 ; El Hadji Mamadou KANE, en L2 ; et Ndeye Arame SECK, en L1. Ensemble, nous avons construit un agent mentor de conception UML et Merise.
 
-### 0:35 - 1:35 - Ndeye Arame SECK
+### 0:35 - 1:35 - Mohamed BATHILY (capitaine)
 
 **Écran :** slide 2 « Avant de coder, il faut modéliser », puis slide 3 « NEXORA vérifie. Et il explique ».
 
-> Beaucoup d'étudiants en Génie Logiciel, de la L1 à la L3, bloquent en conception : identifiants, associations, cardinalités, passage au MLD. Nous l'avons vécu nous-mêmes, et les soutenances auxquelles nous avons assisté l'ont confirmé : le jury s'attardait sur la base de données et l'UML, là où beaucoup peinaient.
+> Beaucoup d'étudiants en Génie Logiciel, de la L1 à la L3, bloquent en conception : identifiants, associations, cardinalités, passage au MLD. Je l'ai vécu moi-même, et les soutenances auxquelles j'ai assisté l'ont confirmé : le jury s'attardait sur la base de données et l'UML, là où beaucoup peinaient.
 > Quand ils bloquent, ils trouvent surtout des corrigés ou des réponses toutes faites, rarement quelqu'un qui démystifie les concepts et explique le raisonnement, à leur rythme.
 > C'est pour cela que nous avons créé NEXORA, un agent mentor gratuit. Il vérifie le modèle avec des règles fiables, écrites en Python, puis guide l'étudiant pas à pas par des questions et des indices. L'étudiant comprend enfin la conception, une fois pour toutes, et devient autonome.
 
