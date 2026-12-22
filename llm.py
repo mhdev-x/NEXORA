@@ -229,19 +229,15 @@ def _appeler_un_fournisseur(fournisseur: dict, messages: list[dict],
 # Le point d'entrée du contrat
 # ---------------------------------------------------------------------------
 
-def appeler_llm(messages: list[dict], json_mode: bool = False,
-                fournisseurs: list[dict] | None = None) -> tuple[str, str]:
+def appeler_llm(messages: list[dict], json_mode: bool = False) -> tuple[str, str]:
     """Appelle le modèle avec bascule automatique.
 
     Rend (texte, nom_du_modele). Lève ErreurLLM si tous les fournisseurs
     possibles ont échoué ; le message dit précisément ce qui s'est passé.
-    Le paramètre interne ``fournisseurs`` permet de restreindre la bascule
-    (utilisé pour les images : Gemini et OpenAI seulement).
     """
     global DERNIER_MODELE, DERNIER_FOURNISSEUR
 
-    if fournisseurs is None:
-        fournisseurs = lister_fournisseurs()  # peut lever ErreurConfiguration
+    fournisseurs = lister_fournisseurs()  # peut lever ErreurConfiguration
     erreurs = []
 
     for fournisseur in fournisseurs:
@@ -274,35 +270,6 @@ def appeler_llm(messages: list[dict], json_mode: bool = False,
           "En dernier recours, démarre Ollama (ollama serve) et mets "
           "FOURNISSEUR=ollama dans .env."
     )
-
-
-FOURNISSEURS_VISION = ("gemini", "openai")
-
-
-def appeler_llm_vision(messages: list[dict], json_mode: bool = False) -> tuple[str, str]:
-    """Lit une image avec un fournisseur multimodal configuré.
-
-    Le texte continue d'utiliser appeler_llm et toute sa bascule. Pour une
-    image, on ne propose que Gemini et OpenAI : les autres modèles configurés
-    ici (Groq gpt-oss, DeepSeek chat...) ne sont pas multimodaux.
-    """
-    fournisseurs = [f for f in lister_fournisseurs()
-                    if f["nom"] in FOURNISSEURS_VISION]
-    if not fournisseurs:
-        raise ErreurLLM(
-            "Aucun fournisseur de vision n'est configuré. Pour lire une image, "
-            "renseigne GEMINI_API_KEY + MODELE_GEMINI (ex. gemini-2.0-flash) "
-            "ou OPENAI_API_KEY + MODELE_OPENAI (ex. gpt-4o-mini) dans .env. "
-            "Le fournisseur de texte actuel ne lit pas les images."
-        )
-    try:
-        return appeler_llm(messages, json_mode, fournisseurs=fournisseurs)
-    except ErreurLLM as erreur:
-        raise ErreurLLM(
-            str(erreur)
-            + "\n\nPour une image, seuls Gemini et OpenAI sont essayés. "
-              "Vérifie leur clé et leur modèle dans .env."
-        ) from erreur
 
 
 def modele_qui_repond() -> str:

@@ -4,7 +4,7 @@
 
 ## Checklist avant de passer
 
-- [ ] `python -m pytest -q` → 229 tests passent.
+- [ ] `python -m pytest -q` → 222 tests passent.
 - [ ] `python app.py` démarre et la page s'ouvre.
 - [ ] Clé Groq dans `.env` (ou Ollama prêt, testé sur ce portable).
 - [ ] Les prompts du MVP dans `exemples/` sont prêts (classes, cas d'utilisation, séquence, Merise).
@@ -75,21 +75,6 @@ Les autres types (états, activité, objets, communication, composants,
 déploiement) sont **en perspective** : le code et les tests existent, mais
 l'interface ne les propose plus et nous ne les montrons pas.
 
-### Cas 5 - la photo d'un diagramme (environ 1 min)
-
-1. Choisir UML et **Diagramme de cas d'utilisation**, niveau L2.
-2. Coller l'énoncé `exemples/photo_distributeur_enonce.txt` dans le champ
-   **Énoncé ou modèle actuel**.
-3. Ajouter l'image `exemples/photo_distributeur.png` dans la zone photo.
-4. Cliquer sur **Lire la photo et vérifier le diagramme**.
-5. Montrer le JSON lu, le **verdict** et la ligne **Ce qui est correct**.
-   Passer en mode mentor : les erreurs sont traitées une par une.
-
-La clé de démo doit être Gemini (`MODELE_GEMINI=gemini-flash-latest`) ou
-OpenAI (`MODELE_OPENAI=gpt-4o-mini`). L'agent ajoute toujours l'hypothèse
-« Lecture automatique d'une image » : on ne présente pas la transcription
-comme une vérité.
-
 ## Trois sujets de secours (modèles volontairement faux)
 
 | Sujet | UML | Merise | Erreur à montrer |
@@ -108,7 +93,7 @@ détaillé** (le modèle de prompt de l'interface est prérempli).
   rapport) et affiche son journal ; il utilise des outils Python (règles) et
   décide. Le chat du mode mentor est l'autre façon de l'utiliser.
 - **« Qu'est-ce qui garantit que l'IA ne se trompe pas ? »** - Elle ne décide
-  pas : `rules.py` est du Python testé (229 tests). L'IA extrait et reformule.
+  pas : `rules.py` est du Python testé (222 tests). L'IA extrait et reformule.
 - **« Et si l'extraction se trompe ? »** - Le JSON est validé, on redemande
   deux fois avec l'erreur, on peut coller/modifier le JSON à la main et le
   modèle extrait est affiché.
