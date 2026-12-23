@@ -1,9 +1,10 @@
-# Présentation orale NEXORA - 5 à 7 minutes
+# NEXORA - Présentation complète devant le jury - jeudi 24 décembre
 
-Le professeur a précisé : **toutes les équipes sont convoquées au campus à 12h**
-pour la présentation en présentiel. **Tous les membres doivent être présents.**
-La présentation doit présenter l’équipe, les membres, le capitaine et le projet,
-en **5 à 7 minutes maximum**.
+**Version complète pour la présentation devant le jury (jeudi 24 décembre).**
+L’heure et le format seront précisés par le professeur. **Tous les membres doivent être présents.**
+Il faut présenter l’équipe, les membres, le capitaine et le projet, en **5 à 7 minutes maximum**.
+
+La présentation de classe du mercredi, courte et sans démonstration, est dans `presentation-classe.md`.
 
 **Capitaine : Mohamed BATHILY (L2).**
 **Cible : 6 min 30 max.** Garder 30 secondes de marge.
@@ -134,8 +135,8 @@ Le rapport déterministe reste disponible en cas de panne du fournisseur.
 
 ## Cette semaine
 
-- **Mercredi 23 décembre à 12h** : toutes les équipes au campus pour la présentation orale ; tous les membres présents.
-- **Jeudi** : phase de qualification (deux équipes retenues pour ISI Keur Massar). Le professeur doit encore préciser l’heure, le format et les ressources attendues. Ne pas préparer un deuxième support avant ces précisions.
+- **Mercredi 23 décembre à 12h** : présentation de classe, courte, centrée sur l’équipe et le choix du projet. Voir `presentation-classe.md`. Pas de démonstration.
+- **Jeudi 24 décembre** : présentation complète devant le jury (phase de qualification, deux équipes retenues pour ISI Keur Massar). L’heure et le format seront précisés par le professeur.
 
 ## Plan B - si Mohamed Dièye TINE est absent
 
@@ -146,7 +147,7 @@ maintenant, puis prévenir le professeur et demander son accord.
 Message possible au professeur :
 
 > Bonsoir Professeur. Je vous informe par avance que notre camarade Mohamed
-> Dièye TINE (L3) risque de ne pas pouvoir être présent demain à 12h. Il fait
+> Dièye TINE (L3) risque de ne pas pouvoir être présent jeudi. Il fait
 > partie de l’équipe NEXORA. Est-ce que la présentation peut se tenir avec les
 > trois autres membres, ou peut-il participer à distance ? Merci.
 

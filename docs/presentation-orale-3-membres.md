@@ -1,9 +1,10 @@
-# NEXORA - Présentation de secours à trois voix
+# NEXORA - Présentation complète devant le jury - version de secours à trois voix (jeudi)
 
-Le professeur a précisé : **toutes les équipes sont convoquées au campus à 12h**
-pour la présentation en présentiel. **Tous les membres doivent être présents.**
-La présentation doit présenter l’équipe, les membres, le capitaine et le projet,
-en **5 à 7 minutes maximum**.
+**Version complète de secours à trois voix pour la présentation devant le jury (jeudi 24 décembre).**
+L’heure et le format seront précisés par le professeur. **Tous les membres doivent être présents.**
+Il faut présenter l’équipe, les membres, le capitaine et le projet, en **5 à 7 minutes maximum**.
+
+La présentation de classe du mercredi, courte et sans démonstration, est dans `presentation-classe.md`.
 
 **Capitaine : Mohamed BATHILY (L2).**
 **Version de secours à trois voix, à utiliser uniquement si l’absence du quatrième membre a été signalée au professeur et acceptée par lui.**
@@ -135,5 +136,5 @@ Le rapport déterministe reste disponible en cas de panne du fournisseur.
 
 ## Cette semaine
 
-- **Mercredi 23 décembre à 12h** : toutes les équipes au campus pour la présentation orale ; les trois membres présents, après accord du professeur pour l’absence du quatrième.
-- **Jeudi** : phase de qualification (deux équipes retenues pour ISI Keur Massar). Le professeur doit encore préciser l’heure, le format et les ressources attendues. Ne pas préparer un deuxième support avant ces précisions.
+- **Mercredi 23 décembre à 12h** : présentation de classe, courte, centrée sur l’équipe et le choix du projet. Voir `presentation-classe.md`. Version à quatre voix si l’absence du L3 n’est pas confirmée.
+- **Jeudi 24 décembre** : présentation complète devant le jury (phase de qualification, deux équipes retenues pour ISI Keur Massar). L’heure et le format seront précisés par le professeur.

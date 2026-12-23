@@ -10,9 +10,11 @@
 | [regles.md](regles.md) | les règles du diagramme de classes et de Merise, gravités, heuristiques |
 | [autres-diagrammes.md](autres-diagrammes.md) | cas d'utilisation, séquence, états, activité, objets, communication, composants, déploiement : schémas, règles, Mermaid |
 | [guide-utilisation.md](guide-utilisation.md) | installation pas à pas, modes, dépannage |
-| [presentation-orale.md](presentation-orale.md) | **script de la présentation orale de 5 à 7 minutes**, répartition des voix et questions |
-| [NEXORA_presentation_orale.pptx](NEXORA_presentation_orale.pptx) | 8 diapositives pour la présentation orale (notes de l’orateur incluses) |
-| [NEXORA_presentation_orale.docx](NEXORA_presentation_orale.docx) | **cahier de préparation Word** : script 6:30, répartition des voix, checklist et Q&A |
+| [presentation-classe.md](presentation-classe.md) | **présentation de classe du mercredi** : l’équipe et le choix du projet, 2 min 30, sans démo |
+| [NEXORA_presentation_classe.docx](NEXORA_presentation_classe.docx) | fiche Word de la présentation de classe |
+| [presentation-orale.md](presentation-orale.md) | **script de la présentation devant le jury (jeudi) de 5 à 7 minutes**, répartition des voix et questions |
+| [NEXORA_presentation_orale.pptx](NEXORA_presentation_orale.pptx) | 8 diapositives pour la version jury (notes de l’orateur incluses) |
+| [NEXORA_presentation_orale.docx](NEXORA_presentation_orale.docx) | **cahier de préparation Word de la version jury** : script 6:30, répartition des voix, checklist et Q&A |
 | [NEXORA_presentation_orale_3_membres.docx](NEXORA_presentation_orale_3_membres.docx) | version de secours Word à trois voix (absence du L3, après accord du professeur) |
 | [NEXORA_presentation_orale_3_membres.pptx](NEXORA_presentation_orale_3_membres.pptx) | version de secours des 8 diapositives, notes réattribuées au capitaine |
 | [demo.md](demo.md) | plan de démo de 5 minutes, checklist, sujets de secours |
