@@ -10,11 +10,11 @@
 | [regles.md](regles.md) | les règles du diagramme de classes et de Merise, gravités, heuristiques |
 | [autres-diagrammes.md](autres-diagrammes.md) | cas d'utilisation, séquence, états, activité, objets, communication, composants, déploiement : schémas, règles, Mermaid |
 | [guide-utilisation.md](guide-utilisation.md) | installation pas à pas, modes, dépannage |
-| [presentation-video.md](presentation-video.md) | **script de la vidéo de 5 à 7 minutes**, plan de tournage et questions |
-| [NEXORA_presentation_video.pptx](NEXORA_presentation_video.pptx) | 8 diapositives pour la présentation vidéo (notes de l’orateur incluses) |
-| [NEXORA_presentation_video.docx](NEXORA_presentation_video.docx) | **cahier de préparation Word** : script 6:30, répartition des voix, checklist et Q&A |
-| [NEXORA_presentation_video_3_membres.docx](NEXORA_presentation_video_3_membres.docx) | version de secours Word à trois voix (absence du L3, après accord du professeur) |
-| [NEXORA_presentation_video_3_membres.pptx](NEXORA_presentation_video_3_membres.pptx) | version de secours des 8 diapositives, notes réattribuées au capitaine |
+| [presentation-orale.md](presentation-orale.md) | **script de la présentation orale de 5 à 7 minutes**, répartition des voix et questions |
+| [NEXORA_presentation_orale.pptx](NEXORA_presentation_orale.pptx) | 8 diapositives pour la présentation orale (notes de l’orateur incluses) |
+| [NEXORA_presentation_orale.docx](NEXORA_presentation_orale.docx) | **cahier de préparation Word** : script 6:30, répartition des voix, checklist et Q&A |
+| [NEXORA_presentation_orale_3_membres.docx](NEXORA_presentation_orale_3_membres.docx) | version de secours Word à trois voix (absence du L3, après accord du professeur) |
+| [NEXORA_presentation_orale_3_membres.pptx](NEXORA_presentation_orale_3_membres.pptx) | version de secours des 8 diapositives, notes réattribuées au capitaine |
 | [demo.md](demo.md) | plan de démo de 5 minutes, checklist, sujets de secours |
 | [tests.md](tests.md) | les 222 tests, comment en ajouter |
 | [corrections.md](corrections.md) | ce qui a été corrigé depuis la première ébauche |
@@ -26,7 +26,7 @@
 1. **Comprendre le projet en 5 minutes** : la section « Ce que l'agent sait faire »
    du [README](../README.md), puis [mvp.md](mvp.md).
 2. **Voir comment on l'utilise** : [guide-utilisation.md](guide-utilisation.md),
-   puis [demo.md](demo.md) et [presentation-video.md](presentation-video.md).
+   puis [demo.md](demo.md) et [presentation-orale.md](presentation-orale.md).
 3. **Comprendre qui fait quoi** : [architecture.md](architecture.md) et
    [conception.md](conception.md).
 4. **Comprendre le juge Python** : [regles.md](regles.md), puis [tests.md](tests.md)

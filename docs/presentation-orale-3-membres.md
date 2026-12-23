@@ -1,26 +1,26 @@
 # NEXORA - Présentation de secours à trois voix
 
 Le professeur a précisé : **toutes les équipes sont convoquées au campus à 12h**
-pour passer les vidéos de présentation. **Tous les membres doivent être présents.**
+pour la présentation en présentiel. **Tous les membres doivent être présents.**
 La présentation doit présenter l’équipe, les membres, le capitaine et le projet,
 en **5 à 7 minutes maximum**.
 
 **Capitaine : Mohamed BATHILY (L2).**
 **Version de secours à trois voix, à utiliser uniquement si l’absence du quatrième membre a été signalée au professeur et acceptée par lui.**
 **Cible : 6 min 30 max.** Garder 30 secondes de marge.
-**Diapositives :** `docs/NEXORA_presentation_video_3_membres.pptx` (8 slides, notes de l’orateur incluses).
+**Diapositives :** `docs/NEXORA_presentation_orale_3_membres.pptx` (8 slides, notes de l’orateur incluses).
 
-## À retenir avant l’enregistrement
+## À retenir avant la présentation
 
-- Format vidéo 16:9 (1080p), MP4.
+- Support : le PowerPoint de 8 diapositives et l’application ouverte dans le navigateur.
 - Commencer par se présenter : nom + niveau de chaque membre, puis le capitaine.
 - Ne pas refaire de développement : le code et la démo sont prêts.
 - Ne jamais montrer `.env`, une clé ou un token.
 - Parler lentement, faire des pauses, ne pas lire mot à mot d’un ton monotone.
 - Prévoir un plan B si l’API d’extraction est lente : coller directement un JSON
   permet de lancer les règles sans IA (le rapport reste construit par le code).
-- Enregistrer en une fois, puis couper les hésitations au montage.
-- Prévoir une copie sur clé USB et téléphone : la vidéo sera projetée au campus.
+- Répéter la présentation complète, à voix haute et chronométrée, au moins deux fois.
+- Prévoir le PowerPoint sur clé USB et téléphone (copie de secours).
 
 ## Répartition des voix - version à trois
 
@@ -95,7 +95,7 @@ en **5 à 7 minutes maximum**.
 - « Une erreur à la fois, quatre niveaux d’indice. »
 - « Le reste est en perspective. »
 
-## Checklist juste avant d’enregistrer
+## Checklist juste avant la présentation
 
 - [ ] Serveur 7860 relancé, page rechargée.
 - [ ] Onglet 1. Audit ouvert, texte d’accueil vierge ou exemple choisi.
@@ -105,26 +105,26 @@ en **5 à 7 minutes maximum**.
 - [ ] Micro testé ; pas de musique forte derrière la voix.
 - [ ] Chronomètre lancé.
 - [ ] Le chrono total ne dépasse pas 7:00 (viser 6:30).
-- [ ] Vidéo exportée en MP4 et copiée sur clé USB + téléphone.
+- [ ] PowerPoint disponible sur clé USB et téléphone (copie de secours).
 - [ ] Les trois membres présents au campus avant 12h, et accord du professeur confirmé.
 
 ## Ordre de travail ce soir
 
-1. Lire le script à voix haute et le raccourcir (30 minutes).
-2. Répéter une fois sans enregistrer (10 minutes).
-3. Enregistrer la vidéo (20 minutes).
-4. Écouter au casque tout le fichier ; vérifier noms, durée et son.
-5. Exporter en MP4, puis le partager selon la consigne du professeur.
+1. Lire le script à voix haute et le chronométrer (30 minutes).
+2. Répéter la démonstration, sans lire, en montrant les bons onglets (15 minutes).
+3. Faire une répétition complète et chronométrée avec les trois voix (20 minutes).
+4. Noter les transitions à améliorer, vérifier les noms et la durée.
+5. Préparer le PowerPoint sur clé USB et téléphone (copie de secours).
 6. Prévoir d’être au campus avant 12h avec les trois membres présents.
 
-## Si l’extraction par IA échoue pendant l’enregistrement
+## Si l’extraction par IA échoue pendant la présentation
 
-Ne pas montrer l’erreur : arrêter, couper au montage et refaire la séquence.
-En plan B, coller un **modèle JSON** valide à la place de l’énoncé puis cliquer
-sur Lancer l’audit : les règles Python et le diagramme fonctionnent sans appel
-d’IA. Le rapport déterministe reste disponible en cas de panne du fournisseur.
+Ne pas montrer l’erreur : passer tout de suite au plan B.
+Coller un **modèle JSON** valide à la place de l’énoncé puis cliquer sur Lancer
+l’audit : les règles Python et le diagramme fonctionnent sans appel d’IA.
+Le rapport déterministe reste disponible en cas de panne du fournisseur.
 
-## Après la vidéo : questions probables
+## Après la présentation : questions probables
 
 - **Pourquoi pas ChatGPT ?** Le verdict doit être reproductible : il vient des règles Python, pas du modèle de langage.
 - **Où l’IA intervient-elle ?** Extraction de l’énoncé, reformulation du rapport, explication en mode mentor.
@@ -135,5 +135,5 @@ d’IA. Le rapport déterministe reste disponible en cas de panne du fournisseur
 
 ## Cette semaine
 
-- **Mercredi 23 décembre à 12h** : toutes les équipes au campus pour passer les vidéos ; les trois membres présents, après accord du professeur pour l’absence du quatrième.
+- **Mercredi 23 décembre à 12h** : toutes les équipes au campus pour la présentation orale ; les trois membres présents, après accord du professeur pour l’absence du quatrième.
 - **Jeudi** : phase de qualification (deux équipes retenues pour ISI Keur Massar). Le professeur doit encore préciser l’heure, le format et les ressources attendues. Ne pas préparer un deuxième support avant ces précisions.
