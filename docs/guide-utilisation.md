@@ -137,8 +137,7 @@ Quand un modèle existe dans la session (après un audit ou une validation), ouv
 l'onglet **4. MLD & SQL** et clique sur **Proposer le MLD et le SQL**. L'agent propose :
 
 - une table par classe/entité, avec sa clé primaire ;
-- les clés étrangères (une association 1 à plusieurs, la classe du côté
-  « plusieurs » reçoit la clé de l'autre) ;
+- les clés étrangères : en UML, la classe du côté « plusieurs » reçoit la clé de l'autre ; en Merise, la clé de l'entité côté N migre vers la table de l'entité côté 1 ;
 - une table de jonction pour les associations plusieurs-à-plusieurs ;
 - une table pour une classe d'association (clé composée des classes reliées) ;
 - un `CREATE TABLE` simple, avec `PRIMARY KEY` et `FOREIGN KEY`.

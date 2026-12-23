@@ -376,3 +376,71 @@ def test_proposer_tables_sql_types():
     assert "id_client INTEGER" in resultat["sql"]          # clé étrangère -> INTEGER
     assert "dateCommande TEXT" in resultat["sql"]
     assert "PRIMARY KEY (id_etudiant, id_cours)" in resultat["sql"]
+
+
+# --- Module B Merise : la clé du côté max N migre vers le côté max 1 -------
+
+def _mcd_client_commande(card_client="0,N", card_commande="1,1", inverse=False):
+    def entite(nom, cle):
+        return {"nom": nom, "attributs": [{"nom": cle, "identifiant": True}]}
+    pattes = [{"entite": "Client", "cardinalite": card_client},
+              {"entite": "Commande", "cardinalite": card_commande}]
+    if inverse:
+        pattes.reverse()
+    return {"methode": "merise",
+            "entites": [entite("Client", "id_client"),
+                        entite("Commande", "id_commande")],
+            "associations": [{"nom": "Passer", "pattes": pattes}]}
+
+
+def test_la_cle_du_client_va_dans_commande():
+    tables = {t["nom"]: t for t in outils.proposer_tables(_mcd_client_commande())["tables"]}
+    assert "id_client" in tables["Commande"]["colonnes"]
+    assert "id_commande" not in tables["Client"]["colonnes"]
+
+
+def test_cle_va_dans_commande_quel_que_soit_l_ordre_des_pattes():
+    tables = {t["nom"]: t for t in outils.proposer_tables(
+        _mcd_client_commande(inverse=True))["tables"]}
+    assert "id_client" in tables["Commande"]["colonnes"]
+    assert "id_commande" not in tables["Client"]["colonnes"]
+
+
+def test_cardinalite_0_1_max_un_recoit_aussi_la_cle_du_cote_n():
+    tables = {t["nom"]: t for t in outils.proposer_tables(
+        _mcd_client_commande("1,N", "0,1"))["tables"]}
+    assert "id_client" in tables["Commande"]["colonnes"]
+    assert "id_commande" not in tables["Client"]["colonnes"]
+
+
+def test_association_reflexive_produit_deux_colonnes_distinctes():
+    def entite(nom, cle):
+        return {"nom": nom, "attributs": [{"nom": cle, "identifiant": True}]}
+    mcd = {"methode": "merise", "entites": [entite("Employe", "id_employe")],
+           "associations": [{"nom": "Encadrer", "pattes": [
+               {"entite": "Employe", "cardinalite": "0,N", "role": "encadrant"},
+               {"entite": "Employe", "cardinalite": "0,1", "role": "encadre"}]}]}
+    tables = {t["nom"]: t for t in outils.proposer_tables(mcd)["tables"]}
+    assert "Encadrer" in tables
+    assert len(tables["Encadrer"]["cles"]) == 2
+    assert len(set(tables["Encadrer"]["cles"])) == 2
+    assert "FOREIGN KEY" in outils.proposer_tables(mcd)["sql"]
+
+
+def test_u9_ne_signale_pas_l_identifiant_d_une_classe_heritee():
+    modele = {"methode": "uml", "classes": [
+        {"nom": "Compte", "abstraite": False, "parent": None,
+         "attributs": [{"nom": "id_compte", "type": "Integer"}]},
+        {"nom": "CompteEpargne", "abstraite": False, "parent": "Compte",
+         "attributs": [{"nom": "taux", "type": "Float"}]},
+    ], "associations": []}
+    assert "U9" not in codes(verifier(modele))
+
+
+@pytest.mark.parametrize("nom", ["Devis", "Colis", "Campus"])
+def test_u1_accepte_les_noms_invariables_en_s(nom):
+    modele = {"methode": "uml", "classes": [
+        {"nom": nom, "abstraite": False, "parent": None,
+         "attributs": [{"nom": "id_" + nom.lower(), "type": "Integer"}]},
+    ], "associations": []}
+    assert "U1" not in codes(verifier(modele))

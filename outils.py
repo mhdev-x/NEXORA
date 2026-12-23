@@ -1355,7 +1355,21 @@ def _tables_merise(modele: dict) -> dict:
         est_plusieurs = all((p.get("cardinalite", "").upper().endswith("N"))
                             for p in pattes)
 
-        if len(pattes) >= 2 and est_plusieurs:
+        if (len(pattes) == 2 and noms[0] and noms[1]
+                and _cle_meme_key(noms[0]) == _cle_meme_key(noms[1])):
+            # Association réflexive : table de jonction avec deux rôles distincts.
+            source_table = next(
+                (t for t in tables if t["nom"].lower() == _nom_table(noms[0]).lower()),
+                None,
+            )
+            if source_table is not None:
+                participants = [
+                    {"table": source_table,
+                     "role": p.get("role") or f"role{i + 1}"}
+                    for i, p in enumerate(pattes)
+                ]
+                tables.append(_table_jonction(nom_table, participants, attributs_assoc))
+        elif len(pattes) >= 2 and est_plusieurs:
             # Plusieurs-à-plusieurs : table de jonction avec clé composée.
             ck = []
             for p in pattes:
@@ -1376,17 +1390,14 @@ def _tables_merise(modele: dict) -> dict:
                 "origine": "association",
             })
         elif len(pattes) == 2:
-            # Une patte de cardinalité maximale 1 : la clé migre vers l'autre entité.
-            cote_un = None
-            for i, p in enumerate(pattes):
-                if not (p.get("cardinalite", "").upper().endswith("N")):
-                    cote_un = i
-            if cote_un is None:
-                cote_un = 0  # 1,1 des deux côtés : on choisit la première
-            autre = 1 - cote_un
-            source = _nom_table(noms[cote_un]) if noms[cote_un] else "Source"
-            destination = _nom_table(noms[autre]) if noms[autre] else "Destination"
-            cle_source = cle_entite.get(_cle_meme_key(noms[cote_un])) or []
+            # La clé de l'entité du côté max N migre vers la table du côté max 1.
+            cotes_un = [i for i, p in enumerate(pattes)
+                        if not (p.get("cardinalite", "").upper().endswith("N"))]
+            cote_un = cotes_un[0] if cotes_un else 0
+            cote_plusieurs = 1 - cote_un
+            source = _nom_table(noms[cote_plusieurs]) if noms[cote_plusieurs] else "Source"
+            destination = _nom_table(noms[cote_un]) if noms[cote_un] else "Destination"
+            cle_source = cle_entite.get(_cle_meme_key(noms[cote_plusieurs])) or []
             marque = destino = None
             for t in tables:
                 if t["nom"].lower() == destination.lower():

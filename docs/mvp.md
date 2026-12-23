@@ -52,9 +52,10 @@ d'objets et un diagramme de classes, ainsi qu'un vrai dépôt de plusieurs diagr
    testées. Un même modèle donne toujours le même constat.
 2. **Le mentor procède par étapes.** Une erreur à la fois, quatre niveaux d'indice,
    une question de compréhension après correction, puis le bilan.
-3. **Le MLD se déduit du MCD.** Chaque entité devient une table, la clé du père migre
-   vers le fils, une association plusieurs-à-plusieurs devient une table de jonction
-   avec un identifiant concaténé.
+3. **Le MLD se déduit du MCD.** Chaque entité devient une table ; la clé de l'entité
+   côté N migre vers la table de l'entité côté 1 ; une association
+   plusieurs-à-plusieurs devient une table de jonction avec un identifiant
+   concaténé.
 
 ## Comment se déroule une démonstration
 
@@ -75,7 +76,7 @@ d'objets et un diagramme de classes, ainsi qu'un vrai dépôt de plusieurs diagr
 - **Pas de nouvelle fonctionnalité hors MVP.** On termine d'abord le chemin principal.
 - **Un bug du chemin principal passe avant tout.** On le reproduit, on le corrige,
   on ajoute un test si possible.
-- **On n'ajoute pas de règles ni de fournisseurs pour le plaisir.** Les 222 tests
+- **On n'ajoute pas de règles ni de fournisseurs pour le plaisir.** Les 230 tests
   existants restent comme filet de sécurité ; on ne les supprime pas.
 - **Chaque membre sait expliquer le MVP avec ses mots.** Le reste de la documentation
   est disponible, mais on ne le récite pas pendant la démo.

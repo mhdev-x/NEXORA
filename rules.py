@@ -124,6 +124,7 @@ _MOTS_PLURIELS_TOLERES = {
     "prix", "poids", "mois", "pays", "temps", "choix", "croix",
     "avis", "repas", "pas", "sens", "taux", "fonds", "frais",
     "acces", "succes", "proces", "deces", "progres", "exces",
+    "devis", "colis", "campus",
 }
 
 
@@ -404,17 +405,44 @@ def _cle_etrangere_deguisee(nom_attribut, nom_classe, noms_classes) -> str | Non
 
 
 def _verifier_u9(modele: dict) -> list[dict]:
-    """Pas de clé étrangère déguisée dans une classe UML."""
+    """Pas de clé étrangère déguisée dans une classe UML.
+
+    On exclut les classes de la même hiérarchie d'héritage : id_compte dans
+    Compte ne devient pas une clé étrangère simplement parce qu'une classe
+    CompteEpargne hérite de Compte.
+    """
     constats = []
     classes = [c for c in _liste(modele.get("classes")) if isinstance(c, dict)]
     noms_classes = [_texte(c.get("nom")) for c in classes if _texte(c.get("nom"))]
+    parents = {_cle(c.get("nom")): _cle(c.get("parent")) for c in classes if _texte(c.get("nom"))}
+
+    def _descend_de(nom_cle, ancetre_cle):
+        courant = nom_cle
+        vus = set()
+        while courant and courant not in vus:
+            vus.add(courant)
+            parent = parents.get(courant)
+            if parent == ancetre_cle:
+                return True
+            if not parent or parent == courant:
+                break
+            courant = parent
+        return False
+
     for classe in classes:
         nom_classe = _texte(classe.get("nom"))
+        cle_classe = _cle(nom_classe)
+        noms_candidates = [
+            autre for autre in noms_classes
+            if _cle(autre) != cle_classe
+            and not _descend_de(_cle(autre), cle_classe)
+            and not _descend_de(cle_classe, _cle(autre))
+        ]
         for attribut in _liste(classe.get("attributs")):
             if not isinstance(attribut, dict):
                 continue
             nom_attribut = _texte(attribut.get("nom"))
-            if _cle_etrangere_deguisee(nom_attribut, nom_classe, noms_classes):
+            if _cle_etrangere_deguisee(nom_attribut, nom_classe, noms_candidates):
                 constats.append(_constat("U9", _elements(nom_classe, nom_attribut)))
     return constats
 

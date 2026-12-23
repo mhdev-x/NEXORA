@@ -24,7 +24,7 @@ Quand deux entités sont reliées par une association plusieurs-à-plusieurs (0,
 
 ## Passage au relationnel
 
-Du MCD au MLD : une entité devient une table ; son identifiant devient la clé primaire ; ses autres propriétés deviennent des colonnes. Pour une association 1 à plusieurs, la clé de l'entité qui a une cardinalité maximale de 1 migre comme clé étrangère vers l'entité côté plusieurs (la « clé du père migre vers le fils »). Une association plusieurs-à-plusieurs devient une table de jonction qui porte les attributs de l'association.
+Du MCD au MLD : une entité devient une table ; son identifiant devient la clé primaire ; ses autres propriétés deviennent des colonnes. Pour une association 1 à plusieurs, la clé de l'entité côté N migre comme clé étrangère dans la table de l'entité côté 1 (celle qui porte la cardinalité 0,1 ou 1,1). Exemple : un client passe plusieurs commandes se modélise Client (0,N), Commande (1,1), et id_client va dans Commande. Une association plusieurs-à-plusieurs devient une table de jonction qui porte les attributs de l'association.
 
 Du diagramme de classes au relationnel : une classe devient une table, son identifiant devient la clé primaire. Une association 1 à plusieurs met une clé étrangère du côté « plusieurs ». Une association plusieurs-à-plusieurs devient une table de jonction. L'héritage offre plusieurs possibilités, à expliquer : une table par classe, avec ou sans clé du parent, ou une table pour la mère et les enfants.
 

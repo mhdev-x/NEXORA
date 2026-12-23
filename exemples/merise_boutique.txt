@@ -7,6 +7,6 @@ Mon modèle actuel (MCD) :
 - Entité Client : id_client (identifiant), nom, telephone
 - Entité Commande : id_commande (identifiant), reference, id_client
 - Entité Produit : id_produit (identifiant), libelle, prixUnitaire
-- Association passer entre Client (1,1) et Commande (0,N)
+- Association passer entre Client (0,N) et Commande (1,1)
 - Association contenir entre Commande (1,N) et Produit (0,N), avec la propriété quantite
 Ce que je veux : un audit complet de mon modèle.

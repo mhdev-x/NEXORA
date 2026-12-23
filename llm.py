@@ -187,7 +187,7 @@ def _appeler_un_fournisseur(fournisseur: dict, messages: list[dict],
     client = OpenAI(
         base_url=fournisseur["base_url"],
         api_key=fournisseur["cle"],
-        timeout=90,
+        timeout=20,
     )
     parametres = {
         "model": fournisseur["modele"],

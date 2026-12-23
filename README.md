@@ -251,9 +251,9 @@ NEXORA/
 python -m pytest -q
 ```
 
-**222 tests passent**, sans clé d'API et sans réseau :
+**230 tests passent**, sans clé d'API et sans réseau :
 
-- `tests_rules.py` (70) : règles U1–U11, M1–M9, le format des constats, les
+- `tests_rules.py` (78) : règles U1–U11, M1–M9, le format des constats, les
   multiplicités/cardinalités, `hints.json`, Mermaid, `proposer_tables` ;
 - `tests_autres_diagrammes.py` (52) : UC1–UC6, SQ1–SQ8, ET1–ET6, AC1–AC7, hypothèses ;
 - `tests_diagrammes_avances.py` (42) : OBJ1–OBJ5, COM1–COM7, CMP1–CMP6,
@@ -323,5 +323,9 @@ La répartition par niveau suit le tableau de travail ; la [documentation d'équ
 ## Sécurité et vie privée
 
 Aucune clé n'est dans le code. Le fichier `.env` est dans `.gitignore`.
-Les exemples n'utilisent que des données fictives. Aucune donnée personnelle
-n'est stockée : la session reste en mémoire dans le navigateur.
+Les exemples n'utilisent que des données fictives. La session (modèle, échanges,
+journal) est conservée en mémoire côté serveur dans l'état Gradio, jusqu'à
+l'arrêt ou au redémarrage. Le texte envoyé est transmis au fournisseur d'IA
+configuré (Groq par défaut, ou un autre fournisseur déclaré dans `.env`) pour
+l'extraction, la rédaction ou le mentorat. N'utilise pas de données personnelles
+réelles dans les exemples.

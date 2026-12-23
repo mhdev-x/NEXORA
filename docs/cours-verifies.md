@@ -112,9 +112,11 @@ plusieurs entités (« date d'emprunt », « quantité »).
 - `BDR.docx` : la clé primaire est soulignée, la clé étrangère reprend une clé
   primaire d'une autre relation. C'est le vocabulaire du Module B.
 - Le cours de Merise dit « la clé du père migre vers le fils » et « les
-  associations Père-Père ou plusieurs-à-plusieurs deviennent des relations avec
-  comme identifiant la concaténation des identifiants » : `proposer_tables`
-  suit ces règles (clé étrangère du côté « plusieurs », table de jonction).
+  associations plusieurs-à-plusieurs deviennent des relations avec comme
+  identifiant la concaténation des identifiants » : `proposer_tables` suit ces
+  règles. La clé de l'entité côté N migre vers la table de l'entité côté 1
+  (cardinalité 0,1 ou 1,1), pas l'inverse. Pour « un client passe plusieurs
+  commandes » : Client (0,N) et Commande (1,1) ; id_client va dans Commande.
 - Le cours emploie le symbole `#` devant une clé étrangère dans certains
   exemples relationnels (`#NumCli`). Ce n'est pas imposé par le cahier : le JSON
   et le SQL du projet n'utilisent pas ce symbole.

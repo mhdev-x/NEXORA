@@ -43,7 +43,7 @@ Le cours ajoute que **chaque propriété doit être au singulier** et qu'**une p
 
 ## Du MCD au MLD
 
-Au passage au relationnel, chaque entité devient une table (ou relation) avec une clé primaire. Pour une association où une patte a une cardinalité maximale de 1, la clé de cette entité migre comme clé étrangère dans l'autre table. Pour une association 0,N ou 1,N des deux côtés (plusieurs-à-plusieurs), on crée une table de jonction qui porte les clés des deux entités et les attributs de l'association. Une association réflexive demande une table de jonction avec deux rôles distincts.
+Au passage au relationnel, chaque entité devient une table (ou relation) avec une clé primaire. Pour une association 1 à plusieurs, la clé de l'entité côté N migre comme clé étrangère dans la table de l'entité côté 1 (celle qui porte la cardinalité 0,1 ou 1,1). Exemple : « un client passe plusieurs commandes » s'écrit Client (0,N), Commande (1,1), et id_client va dans Commande. Pour une association 0,N ou 1,N des deux côtés (plusieurs-à-plusieurs), on crée une table de jonction qui porte les clés des deux entités et les attributs de l'association. Une association réflexive demande une table de jonction avec deux rôles distincts.
 
 ## Récapitulatif des règles Merise
 

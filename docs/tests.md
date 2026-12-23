@@ -7,12 +7,12 @@ cd NEXORA
 python -m pytest -q
 ```
 
-Résultat attendu : **222 tests passent** en moins d'une seconde, **sans clé
+Résultat attendu : **230 tests passent** en moins d'une seconde, **sans clé
 d'API et sans réseau**.
 
 | Fichier | Tests | Ce qu'il vérifie |
 |---|---:|---|
-| `tests_rules.py` | 70 | les règles U1–U11 / M1–M9, le format des constats, les multiplicités et cardinalités, `hints.json`, Mermaid, Module B (`proposer_tables` + SQL) |
+| `tests_rules.py` | 78 | les règles U1–U11 / M1–M9, le format des constats, les multiplicités et cardinalités, `hints.json`, Mermaid, Module B (`proposer_tables` + SQL) |
 | `tests_agent.py` | 35 | la boucle d'états, `audit_automatique`, le rapport, la compréhension, la mémoire de session, l'extraction (modèle d'IA simulé) |
 | `tests_llm.py` | 17 | ordre des fournisseurs, nouveaux fournisseurs optionnels, `FOURNISSEUR`, bascule, erreurs, repli JSON |
 | `tests_acces_niveaux.py` | 6 | en L1, UML est refusé et l'interface bascule sur Merise - MCD ; en L2/L3, UML est autorisé |
