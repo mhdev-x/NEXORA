@@ -533,7 +533,7 @@ def _sans_bloc_mermaid_rendu(texte: str) -> str:
 
 def _rediger_rapport(modele: dict, constats: list[dict], diagramme: str,
                      hypotheses: list[str], niveau_etudiant: str,
-                     correction_demandee: bool) -> str:
+                     correction_demandee: bool, utiliser_ia: bool = True) -> str:
     """Demande au modèle d'IA de reformuler le rapport ; repli déterministe sinon.
 
     Le rapport de référence est construit par le programme. Le modèle d'IA ne
@@ -542,6 +542,8 @@ def _rediger_rapport(modele: dict, constats: list[dict], diagramme: str,
     """
     reference = composer_rapport(modele, constats, diagramme, hypotheses,
                                  niveau_etudiant, correction_demandee)
+    if not utiliser_ia:
+        return reference
     try:
         systeme = PROMPT_SYSTEME + "\n\n" + CONSIGNE_RAPPORT
         message = (
@@ -602,7 +604,8 @@ def _plan_de_depart(description: str, methode: str, niveau_etudiant: str,
 
 
 def audit_automatique(description: str, methode: str, niveau: str = "L2",
-                      on_etape=None, type_diagramme: str = "classes") -> dict:
+                      on_etape=None, type_diagramme: str = "classes",
+                      redaction_ia: bool = True) -> dict:
     """Mode autonome : un seul prompt, aucun retour vers l'étudiant.
 
     Signature et retour (cahier §6) :
@@ -611,6 +614,11 @@ def audit_automatique(description: str, methode: str, niveau: str = "L2",
 
     on_etape(phrase) est appelé à chaque phrase ajoutée au journal, dès que
     l'action correspondante est faite.
+
+    redaction_ia=False produit directement le rapport déterministe, sans
+    demander au LLM de le reformuler. L'audit rapide de l'interface utilise ce
+    mode : une requête d'extraction et une requête de règles au lieu de
+    plusieurs appels d'outils successifs.
     """
     methode = _normaliser_methode(methode)
     niveau_etudiant = _normaliser_niveau(niveau)
@@ -695,7 +703,8 @@ def audit_automatique(description: str, methode: str, niveau: str = "L2",
     # 5) Rédaction du rapport ------------------------------------------------
     correction_demandee = _demande_correction_complete(description)
     rapport = _rediger_rapport(modele, constats, diagramme, hypotheses,
-                               niveau_etudiant, correction_demandee)
+                               niveau_etudiant, correction_demandee,
+                               utiliser_ia=redaction_ia)
     dire("Rapport rédigé.")
 
     # 6) Retour du contrat ----------------------------------------------------

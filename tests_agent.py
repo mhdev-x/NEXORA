@@ -702,3 +702,37 @@ def test_lancer_audit_previent_si_le_type_et_l_enonce_ne_correspondent_pas():
     message = sorties[-1][1][-1]['content']
     assert 'Diagramme de classes' in message
     assert 'multiplicités' in message
+
+
+def test_audit_rapide_ne_demande_pas_de_reformulation_ia(monkeypatch):
+    def refus(*args, **kwargs):
+        raise AssertionError("aucun appel LLM ne doit être fait sur un JSON déjà fourni en mode rapide")
+
+    monkeypatch.setattr(llm, "appeler_llm", refus)
+    resultat = agent.audit_automatique(
+        json.dumps(UML_CORRECT), "uml", "L2", redaction_ia=False)
+    assert resultat["erreurs"] == []
+    assert "# Rapport d'audit" in resultat["rapport"]
+
+
+def test_lancer_audit_par_defaut_utilise_le_parcours_rapide(monkeypatch):
+    import app
+    appels = []
+    original = agent.audit_automatique
+
+    def faux(description, methode, niveau, on_etape=None,
+             type_diagramme="classes", redaction_ia=True):
+        appels.append(("rapide", redaction_ia))
+        return original(json.dumps(UML_CORRECT), methode, niveau,
+                        on_etape=on_etape, type_diagramme=type_diagramme,
+                        redaction_ia=False)
+
+    def interdit(*args, **kwargs):
+        raise AssertionError("le mode rapide ne doit pas lancer la boucle complète")
+
+    monkeypatch.setattr(agent, "audit_automatique", faux)
+    monkeypatch.setattr(agent, "audit_avec_boucle_agent", interdit)
+    session = agent.nouvelle_session("uml", "L2", "classes")
+    sorties = list(app.lancer_audit("Une description.", "uml", "L2", session, [], "classes"))
+    assert appels == [("rapide", False)]
+    assert sorties

@@ -14,7 +14,7 @@ Document de préparation orale. On ne récite pas le code : on explique ce qu’
 | `llm.py` | Fournisseurs d’IA et bascule | `appeler_llm`, `appeler_llm_outils` |
 | `prompts.py` | Prompts, schémas JSON, schémas d’outils | `PROMPT_SYSTEME`, `SCHEMA_CAS_UTILISATION` |
 | `hints.json` | Quatre niveaux d’indice | `outils.donner_indice` |
-| `tests_*.py` | 259 tests sans réseau | `pytest -q` |
+| `tests_*.py` | 261 tests sans réseau | `pytest -q` |
 
 ## Le trajet d’un audit
 

@@ -72,7 +72,7 @@ La présentation de classe du mercredi, courte et sans démonstration, est dans 
 
 **Écran :** écran d’accueil ou page du projet.
 
-> Nous avons 259 tests automatiques pour sécuriser les règles : un même modèle donne toujours le même verdict. Le moteur contient 72 codes de règles ; pour le MVP, nous en présentons 34. Ce que nous n’avons pas mis dans le MVP reste en perspective : les autres types de diagrammes UML, le diagramme de timing, l’import de fichiers Word. Nous préférons le dire clairement : nous avons choisi de faire moins, mais de le faire bien et de pouvoir l’expliquer. NEXORA ne remplace pas le professeur : il aide l’étudiant à comprendre ses erreurs.
+> Nous avons 261 tests automatiques pour sécuriser les règles : un même modèle donne toujours le même verdict. Le moteur contient 72 codes de règles ; pour le MVP, nous en présentons 34. Ce que nous n’avons pas mis dans le MVP reste en perspective : les autres types de diagrammes UML, le diagramme de timing, l’import de fichiers Word. Nous préférons le dire clairement : nous avons choisi de faire moins, mais de le faire bien et de pouvoir l’expliquer. NEXORA ne remplace pas le professeur : il aide l’étudiant à comprendre ses erreurs.
 
 ### 6:20 - 6:30 - Mohamed BATHILY (capitaine)
 
@@ -86,7 +86,7 @@ La présentation de classe du mercredi, courte et sans démonstration, est dans 
 
 ## Pitch de 30 secondes
 
-> Nous sommes l’équipe NEXORA. NEXORA aide les étudiants à vérifier et comprendre leurs diagrammes UML et Merise : l’IA transforme l’énoncé en JSON, le code Python applique les règles et le mentor explique les erreurs avec des indices. Notre MVP couvre le MCD/MLD et trois diagrammes UML, avec 34 règles et 259 tests. L’IA lit, le code décide, l’étudiant comprend.
+> Nous sommes l’équipe NEXORA. NEXORA aide les étudiants à vérifier et comprendre leurs diagrammes UML et Merise : l’IA transforme l’énoncé en JSON, le code Python applique les règles et le mentor explique les erreurs avec des indices. Notre MVP couvre le MCD/MLD et trois diagrammes UML, avec 34 règles et 261 tests. L’IA lit, le code décide, l’étudiant comprend.
 
 ## Phrases à bien articuler
 
@@ -129,7 +129,7 @@ Le rapport déterministe reste disponible en cas de panne du fournisseur.
 - **Pourquoi pas ChatGPT ?** Le verdict doit être reproductible : il vient des règles Python, pas du modèle de langage.
 - **Où l’IA intervient-elle ?** Extraction de l’énoncé, reformulation du rapport, explication en mode mentor.
 - **Que valide le projet ?** Un MCD et trois diagrammes UML : classes, cas d’utilisation, séquence. Le reste est en perspective.
-- **Comment savez-vous que c’est fiable ?** 259 tests, sans réseau.
+- **Comment savez-vous que c’est fiable ?** 261 tests, sans réseau.
 - **Combien de règles ?** 34 pour le MVP ; le moteur en contient 72, dont 38 sont en perspective.
 - **Et si l’extraction se trompe ?** On édite le JSON dans l’onglet 1, puis « Valider le modèle et vérifier ».
 

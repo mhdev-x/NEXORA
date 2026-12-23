@@ -81,7 +81,8 @@ Les adresses de base sont dans `llm.py` (conformément à la section 11) :
 
 ```python
 audit_automatique(description: str, methode: str, niveau: str, on_etape=None,
-                  type_diagramme: str = "classes") -> dict   # extension optionnelle
+                  type_diagramme: str = "classes",
+                  redaction_ia: bool = True) -> dict   # extension optionnelle
 ```
 
 Retour : les six clés du contrat `modele, erreurs, diagramme, rapport,
@@ -101,7 +102,11 @@ Déroulé (cahier §10) :
 6. retour du dictionnaire du contrat.
 
 `on_etape(phrase)` est appelé pour chaque phrase ajoutée à `journal`, au fur
-et à mesure. L'interface l'utilise pour remplir le journal en direct.
+et à mesure. L'interface l'utilise pour remplir le journal en direct. Le mode
+**Rapide** de l'interface appelle `audit_automatique(..., redaction_ia=False)` :
+il garde l'extraction, la vérification, S1 et le diagramme, mais saute la
+reformulation IA du rapport. Le mode **Boucle d'agent complète** appelle
+`audit_avec_boucle_agent`.
 
 ### Boucle d'agent (`agent.py`)
 

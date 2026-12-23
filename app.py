@@ -384,7 +384,7 @@ def _type_diagramme_incoherent(description: str, type_uml: str) -> bool:
 
 
 def lancer_audit(description, methode, niveau, session, chat,
-                 type_uml: str = "classes"):
+                 type_uml: str = "classes", mode_audit: str = "rapide"):
     """Générateur : lance l'audit dans un fil et affiche le journal au fur et à mesure."""
     if not (description or "").strip():
         chat = list(chat or []) + [{"role": "assistant", "content":
@@ -415,10 +415,17 @@ def lancer_audit(description, methode, niveau, session, chat,
 
     def travail():
         try:
-            resultat["valeur"] = agent.audit_avec_boucle_agent(
-                description, methode, niveau, on_etape=on_etape,
-                type_diagramme=type_uml
-            )
+            if mode_audit == "agent":
+                resultat["valeur"] = agent.audit_avec_boucle_agent(
+                    description, methode, niveau, on_etape=on_etape,
+                    type_diagramme=type_uml
+                )
+            else:
+                # Mode rapide : le parcours fixe, sans reformulation IA du rapport.
+                resultat["valeur"] = agent.audit_automatique(
+                    description, methode, niveau, on_etape=on_etape,
+                    type_diagramme=type_uml, redaction_ia=False
+                )
         except Exception as erreur:  # filet de sécurité, l'agent gère déjà les pannes usuelles
             resultat["erreur"] = f"{type(erreur).__name__} : {erreur}"
         finally:
@@ -500,6 +507,14 @@ def creer_interface():
                               label="Niveau")
             bouton_nouvelle = gr.Button("Nouvelle session", variant="secondary")
 
+        mode_audit = gr.Radio(
+            choices=[("Rapide (recommandé)", "rapide"),
+                     ("Boucle d'agent complète (plus lente)", "agent")],
+            value="rapide",
+            label="Mode d'audit",
+            info="Rapide : même extraction, mêmes règles, rapport déterministe. "
+                 "Boucle d'agent : le LLM choisit chaque outil, journal détaillé.",
+        )
         gr.Markdown(
             "**MVP :** MCD et MLD/SQL, diagramme de classes, cas d'utilisation, séquence. "
             "**En L1 :** Merise - MCD uniquement."
@@ -607,7 +622,8 @@ def creer_interface():
 
         bouton_audit.click(
             lancer_audit,
-            inputs=[description, methode, niveau, session_state, chatbot, type_uml],
+            inputs=[description, methode, niveau, session_state, chatbot, type_uml,
+                    mode_audit],
             outputs=sorties + [onglets_principaux],
         )
 

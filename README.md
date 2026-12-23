@@ -47,11 +47,14 @@ UML est un langage de modélisation ; Merise est une méthode de conception, ens
   s'affiche au fur et à mesure. On peut aussi **coller directement un énoncé
   d'exercice** : l'IA construit une proposition complète, déduit les liens
   implicites et les explique dans « Hypothèses ».
-- **Boucle d'agent** : pour l'audit, le LLM reçoit les schémas des outils et
-  choisit lui-même lesquels appeler. Le journal affiche l'outil choisi, sa
-  raison et le résultat appris. Huit étapes au maximum, `verifier_modele`
-  obligatoire avant de conclure, vérification finale recalculée par le code.
-  En cas d'échec de la boucle, l'ancien parcours fixe reprend automatiquement.
+- **Audit rapide par défaut** : parcours fixe, sans la sélection d'outils ni la
+  reformulation IA du rapport. L'extraction, les règles, la comparaison à
+  l'énoncé et le diagramme restent identiques. C'est le mode conseillé.
+- **Boucle d'agent (option)** : via le menu **Mode d'audit**, le LLM reçoit les
+  schémas des outils et choisit lui-même lesquels appeler. Le journal affiche
+  l'outil choisi, sa raison et le résultat appris. Huit étapes au maximum,
+  `verifier_modele` obligatoire, vérification finale recalculée. Ce mode est
+  plus lent ; en cas d'échec, le parcours fixe reprend.
 - **Comparaison à l'énoncé** : le LLM extrait les règles de gestion avec leur
   phrase exacte. Une citation absente mot pour mot de l'énoncé est refusée.
   Python compare le maximum annoncé à la cardinalité écrite et signale S1 avec
@@ -175,7 +178,9 @@ l'interface. Détails et exemples dans `.env.exemple`.
    cas d'utilisation ou séquence) et **Niveau** (L1, L2, L3). Changer l'un des
    trois relance une nouvelle session. **En L1, UML n'est pas proposé et la
    session bascule sur Merise - MCD** : UML s'apprend en L2 et L3.
-2. **Onglet 1. Audit** (mode autonome) : vérifie que **Type de diagramme UML**
+2. **Onglet 1. Audit** (mode autonome) : laisse **Mode d'audit = Rapide
+   (recommandé)** pour la vitesse, ou choisis **Boucle d'agent complète** pour
+   voir le LLM sélectionner les outils dans le journal. Vérifie que **Type de diagramme UML**
    correspond bien à l'énoncé (par exemple **Diagramme de classes** si le texte
    parle de multiplicités), colle l'énoncé, puis clique sur **Lancer l'audit**.
    Si le type choisi est incohérent, l'application le signale avant de lancer.
@@ -276,14 +281,14 @@ NEXORA/
 python -m pytest -q
 ```
 
-**259 tests passent**, sans clé d'API et sans réseau :
+**261 tests passent**, sans clé d'API et sans réseau :
 
 - `tests_rules.py` (78) : règles U1–U11, M1–M9, le format des constats, les
   multiplicités/cardinalités, `hints.json`, Mermaid, `proposer_tables` ;
 - `tests_autres_diagrammes.py` (65) : UC1–UC6, SQ1–SQ8, ET1–ET6, AC1–AC7, hypothèses ;
 - `tests_diagrammes_avances.py` (42) : OBJ1–OBJ5, COM1–COM7, CMP1–CMP6,
   DEP1–DEP7, normalisation et rendu Mermaid des quatre diagrammes avancés ;
-- `tests_agent.py` (51) : boucle d'états, audit autonome, comparaison à l'énoncé,
+- `tests_agent.py` (53) : boucle d'états, audit autonome, comparaison à l'énoncé,
   boucle d'agent, questions, suppression, jury virtuel, mémoire de session ;
 - `tests_acces_niveaux.py` (6) : en L1, UML est refusé et l'interface basculte
   sur Merise - MCD ; en L2/L3, UML est autorisé ;

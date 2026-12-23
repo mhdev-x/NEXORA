@@ -297,13 +297,13 @@ Les tests sont dans six fichiers :
 | Fichier | Tests | Ce qu'il vérifie |
 |---|---:|---|
 | `tests_rules.py` | 78 | règles U et M, format des constats, indices, Mermaid, MLD |
-| `tests_agent.py` | 51 | session, audit, S1, boucle d'agent, mentor, jury virtuel |
+| `tests_agent.py` | 53 | session, audit, S1, boucle d'agent, mentor, jury virtuel |
 | `tests_llm.py` | 17 | fournisseurs, bascule, mode JSON, erreurs |
 | `tests_autres_diagrammes.py` | 65 | UC, SQ, états, activité et schéma de cas d'utilisation |
 | `tests_diagrammes_avances.py` | 42 | objets, communication, composants, déploiement |
 | `tests_acces_niveaux.py` | 6 | blocage UML en L1 |
 
-Au total : **259 tests**, sans clé d'API ni réseau. Les tests remplacent `llm.appeler_llm` par une fonction simulée. Un test typique construit un modèle, appelle `outils.verifier_modele` et vérifie les codes. Un test de la boucle d'agent fabrique un faux LLM qui renvoie des appels d'outils et vérifie le journal.
+Au total : **261 tests**, sans clé d'API ni réseau. Les tests remplacent `llm.appeler_llm` par une fonction simulée. Un test typique construit un modèle, appelle `outils.verifier_modele` et vérifie les codes. Un test de la boucle d'agent fabrique un faux LLM qui renvoie des appels d'outils et vérifie le journal.
 
 `benchmark/` contient 20 énoncés et deux scripts. `run_benchmark.py` passe ces 20 énoncés dans NEXORA avec un vrai LLM : 20/20 réussites exactes, 0 code manqué, 0 code inventé. `run_chatbot_baseline.py` donne les mêmes 20 énoncés au même modèle sans outils Python : 13/20 réussites exactes, 6 codes manqués, 8 inventés. Les résultats sont datés dans le dossier.
 
@@ -328,5 +328,5 @@ Pour chaque fonction, ne cherchez pas les imports ni les détails de mise en for
 - Le mentor traite une erreur à la fois et ne note jamais une compréhension à la longueur de la réponse.
 - La boucle d'agent laisse le LLM choisir ses outils, mais le code exige `verifier_modele` et recalcule le verdict.
 - La clé étrangère dit non à l'intuition : côté N, on envoie la clé vers la table côté 1.
-- 259 tests automatiques. 20 énoncés testés avec un vrai LLM : 20/20. Sans les outils Python : 13/20.
+- 261 tests automatiques. 20 énoncés testés avec un vrai LLM : 20/20. Sans les outils Python : 13/20.
 - La validation fonctionnelle d'une relation (pertinence d'un include, caractère optional d'un extend) demande le contexte ; elle n'est pas entièrement automatisable.

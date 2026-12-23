@@ -23,7 +23,7 @@ demande d'expliquer la correction avec ses propres mots.
 | `agent.py` | orchestre l'audit, le mentor, la mémoire et le jury virtuel |
 | `app.py` | interface Gradio à quatre onglets |
 | `hints.json` et `documents/` | explications progressives et extraits de cours |
-| `tests_*.py` | 259 tests automatiques, sans clé d'API |
+| `tests_*.py` | 261 tests automatiques, sans clé d'API |
 
 Phrase à retenir : **l'IA extrait et rédige ; le code Python décide.**
 
@@ -65,7 +65,7 @@ protège maintenant ce comportement.
 
 ## 6. Les preuves
 
-- **259 tests passent**, sans clé d'API ni réseau.
+- **261 tests passent**, sans clé d'API ni réseau.
 - Sur 20 énoncés avec un vrai LLM : **20/20 réussites exactes**, 0 code manqué,
   0 code inventé.
 - Le même LLM sans les outils Python obtient seulement **13/20** : 6 codes
@@ -98,7 +98,7 @@ Script complet : [presentation-orale.md](presentation-orale.md).
   des heuristiques : elles servent à faire réfléchir, pas à bloquer à tort.
 - **Comment le mentor enseigne-t-il ?** Une erreur à la fois, une question, quatre
   niveaux d'indice, puis une explication demandée à l'étudiant.
-- **Pourquoi 259 tests ?** Ils couvrent les règles, l'orchestration, les
+- **Pourquoi 261 tests ?** Ils couvrent les règles, l'orchestration, les
   fournisseurs LLM en secours, les diagrammes, la comparaison à l'énoncé et le
   mentor. Ils n'appellent pas vraiment l'API.
 - **Quelle est la limite ?** La pertinence métier d'une relation (par exemple un
