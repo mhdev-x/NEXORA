@@ -42,17 +42,30 @@ UML est un langage de modélisation ; Merise est une méthode de conception, ens
 - **Deux méthodes** : UML (trois types au MVP : classes, cas d'utilisation,
   séquence) ou Merise (MCD, puis MLD/SQL). **UML est réservé aux L2 et L3** ;
   en L1, l'interface ne propose que Merise - MCD.
-- **Mode autonome** : un seul prompt détaillé → extraction, vérification,
-  diagramme, recherche dans le cours, rapport complet, sans aucune question.
-  Le **journal des actions** s'affiche au fur et à mesure. On peut aussi
-  **coller directement un énoncé d'exercice** : l'IA construit une proposition
-  complète, déduit les liens implicites et les explique dans « Hypothèses ».
+- **Mode autonome** : un prompt détaillé → extraction, vérification,
+  diagramme, recherche dans le cours, rapport complet. Le **journal des actions**
+  s'affiche au fur et à mesure. On peut aussi **coller directement un énoncé
+  d'exercice** : l'IA construit une proposition complète, déduit les liens
+  implicites et les explique dans « Hypothèses ».
+- **Boucle d'agent** : pour l'audit, le LLM reçoit les schémas des outils et
+  choisit lui-même lesquels appeler. Le journal affiche l'outil choisi, sa
+  raison et le résultat appris. Huit étapes au maximum, `verifier_modele`
+  obligatoire avant de conclure, vérification finale recalculée par le code.
+  En cas d'échec de la boucle, l'ancien parcours fixe reprend automatiquement.
+- **Comparaison à l'énoncé** : le LLM extrait les règles de gestion avec leur
+  phrase exacte. Une citation absente mot pour mot de l'énoncé est refusée.
+  Python compare le maximum annoncé à la cardinalité écrite et signale S1 avec
+  la phrase et la cardinalité côte à côte, en tête du rapport avant le JSON.
 - **Mode mentor** : dialogue guidé, une erreur à la fois, quatre niveaux
   d'indices, question de compréhension après chaque correction, bilan final.
-  Après le bilan, on peut encore poser une question libre (« explique-moi… ») :
-  l'agent relit le modèle final et le cours pour expliquer la démarche.
+  Une question ou un message hors sujet ne fait pas monter le niveau d'indice.
+  Supprimer l'élément concerné ne compte pas comme une correction. Sans IA,
+  l'explication reste « à revoir », elle n'est jamais validée par sa longueur.
+- **Jury virtuel** : après le bilan, l'agent pose trois questions de soutenance
+  liées à des éléments réels du modèle. Une réponse vague déclenche une seule
+  relance ; les notions fragiles sont ajoutées à « notions à revoir ».
 - **Modèle JSON modifiable** avant vérification ; diagramme Mermaid avant/après
-  correction (plus un plan B textuel).
+  correction, servi localement (sans CDN), plus un plan B textuel.
 - **Règles du MVP** : 34 codes en Python pur, alignés sur les cours :
   U1–U11 (classes), UC1–UC6 (cas d'utilisation), SQ1–SQ8 (séquence),
   M1–M9 (Merise). Les 38 autres codes (états, activité, objets,
@@ -206,13 +219,17 @@ Guide complet : [`docs/guide-utilisation.md`](docs/guide-utilisation.md).
   (heuristique) ; M6 noms (entité et propriété au singulier, association
   verbale) ; M7 clé étrangère dans le MCD ; M8 propriété en double dans le
   MCD (avertissement) ; M9 propriété composée ou calculée (avertissement).
+- **Comparaison à l'énoncé** : S1 signale un désaccord entre le maximum d'une
+  règle citée et la cardinalité ou multiplicité écrite. Le maximum est comparé
+  par Python, pas par le LLM. La phrase et la cardinalité sont affichées
+  ensemble, sous forme de question.
 
 Les règles U11, M8, M9 et la nouvelle gravité de U4 viennent des cours :
 voir [`docs/cours-verifies.md`](docs/cours-verifies.md).
 
 Chaque règle a `message_technique` + `niveau_1` … `niveau_4` dans
 `hints.json`. Le rapport du mode autonome s'arrête aux niveaux 1 et 2 ; le
-niveau 4 n'est donné qu'après deux essais ou sur demande explicite.
+niveau 4 vient après trois corrections ratées, ou sur demande explicite.
 Définitions et heuristiques : [`docs/regles.md`](docs/regles.md).
 
 ## Structure du dépôt
@@ -221,12 +238,14 @@ Définitions et heuristiques : [`docs/regles.md`](docs/regles.md).
 NEXORA/
   app.py              interface Gradio (garder demo, texte)
   agent.py            boucle d'états, audit_automatique, repondre
-  outils.py           les 6 outils du cahier + FONCTIONS
+  outils.py           outils du cahier, comparaison à l’énoncé, FONCTIONS
   llm.py              fournisseurs LLM + bascule, appeler_llm()
   rules.py            règles U1–U11, M1–M9 (+ EXIGER_IDENTIFIANT)
   regles_autres_uml.py  règles UC, SQ, ET, AC, OBJ, COM, CMP, DEP
   prompts.py          prompts du cahier (section 9) + schémas par type
-  hints.json          72 codes × 4 niveaux d'indice
+  assets/mermaid.min.js  Mermaid servi localement (aucun CDN requis)
+  benchmark/           20 énoncés + script + résultats datés
+  hints.json          73 codes × 4 niveaux d'indice (dont S1)
   tests_rules.py      tests des règles du diagramme de classes et de Merise
   tests_autres_diagrammes.py  tests UC, SQ, ET, AC
   tests_diagrammes_avances.py  tests OBJ, COM, CMP, DEP
@@ -251,15 +270,15 @@ NEXORA/
 python -m pytest -q
 ```
 
-**230 tests passent**, sans clé d'API et sans réseau :
+**245 tests passent**, sans clé d'API et sans réseau :
 
 - `tests_rules.py` (78) : règles U1–U11, M1–M9, le format des constats, les
   multiplicités/cardinalités, `hints.json`, Mermaid, `proposer_tables` ;
 - `tests_autres_diagrammes.py` (52) : UC1–UC6, SQ1–SQ8, ET1–ET6, AC1–AC7, hypothèses ;
 - `tests_diagrammes_avances.py` (42) : OBJ1–OBJ5, COM1–COM7, CMP1–CMP6,
   DEP1–DEP7, normalisation et rendu Mermaid des quatre diagrammes avancés ;
-- `tests_agent.py` (35) : boucle d'états, audit autonome, rapport, compréhension,
-  mémoire de session, extraction avec un modèle simulé ;
+- `tests_agent.py` (50) : boucle d'états, audit autonome, comparaison à l'énoncé,
+  boucle d'agent, questions, suppression, jury virtuel, mémoire de session ;
 - `tests_acces_niveaux.py` (6) : en L1, UML est refusé et l'interface basculte
   sur Merise - MCD ; en L2/L3, UML est autorisé ;
 - `tests_llm.py` (17) : fournisseurs (Groq, Gemini, OpenRouter, Mistral, DeepSeek, OpenAI, Ollama), `FOURNISSEUR`, bascule, erreurs, repli JSON.
@@ -267,6 +286,35 @@ python -m pytest -q
 Les modèles de test sont dans `tests_data/modeles_tests.json` (un modèle
 correct par méthode + les trois cas faux imposés par le cahier : U4/U9/U6 et
 M1/M4/M7). Détails : [`docs/tests.md`](docs/tests.md).
+
+## Fiabilité mesurée sur 20 énoncés
+
+Mesure faite le **2026-12-23** avec **openai/gpt-oss-20b** via le LLM configuré dans `.env`. Chaque énoncé a été passé au pipeline d'audit complet. Le tableau compare les codes attendus (choisis à la main parmi les cas des tests) aux codes effectivement trouvés. **20 réussites exactes sur 20, 21 codes attendus, 21 trouvés, 0 manqué, 0 inventé.**
+
+| Énoncé | Méthode | Attendu | Obtenu | Manqué | Inventé |
+|---|---|---|---|---|---|
+| U01 | UML | U4 | U4 | - | - |
+| U02 | UML | U9 | U9 | - | - |
+| U03 | UML | U6 | U6 | - | - |
+| U04 | UML | U1 | U1 | - | - |
+| U05 | UML | U2 | U2 | - | - |
+| U06 | UML | U3 | U3 | - | - |
+| U07 | UML | U5 | U5 | - | - |
+| U08 | UML | U7 | U7 | - | - |
+| U09 | UML | U8 | U8 | - | - |
+| U10 | UML | U11 | U11 | - | - |
+| M01 | MERISE | M1 | M1 | - | - |
+| M02 | MERISE | M4 | M4 | - | - |
+| M03 | MERISE | M7, M8 | M7, M8 | - | - |
+| M04 | MERISE | M2 | M2 | - | - |
+| M05 | MERISE | M3 | M3 | - | - |
+| M06 | MERISE | M5 | M5 | - | - |
+| M07 | MERISE | M6 | M6 | - | - |
+| M08 | MERISE | M8 | M8 | - | - |
+| M09 | MERISE | M9 | M9 | - | - |
+| M10 | MERISE | M6 | M6 | - | - |
+
+Aucun échec sur cette série. Les énoncés, le script et les résultats bruts sont dans [`benchmark/`](benchmark/). La durée totale mesurée est de 733 secondes (36,7 s par énoncé en moyenne). Cette mesure vaut pour ce jeu de 20 énoncés et ne garantit pas tous les sujets futurs. Le comparatif avec un chatbot sans outils reste à faire.
 
 ## Démonstration
 
@@ -308,9 +356,10 @@ La répartition par niveau suit le tableau de travail ; la [documentation d'équ
 
 ## Limites connues et suite
 
-- Les prompts ont été testés avec une vraie clé Groq sur les six exemples de
-  `exemples/` ; d'autres formulations restent à essayer. Les tests automatiques
-  remplacent le modèle par une fonction simulée.
+- La fiabilité de l'extraction a été mesurée sur 20 énoncés le 23 décembre 2026 :
+  20 réussites exactes, 0 code manqué, 0 inventé (tableau plus haut). Ce résultat
+  vaut pour ce jeu et ne garantit pas tous les sujets ; le comparatif avec un
+  chatbot sans outils reste à faire.
 - Les heuristiques (U6, M5, M6, « nom explicite » de U1) sont à confirmer avec
   le professeur : ce sont des avertissements, pas des erreurs.
 - `documents/` contient des fiches de révision alignées sur le cours ; à
@@ -318,7 +367,7 @@ La répartition par niveau suit le tableau de travail ; la [documentation d'équ
 - Le Module B propose les tables et un SQL `CREATE TABLE` simple : c'est une aide
   à vérifier avec l'étudiant (pas de vérification automatique du SQL).
 - Pas encore de recherche sémantique (Chroma) ni de voix (Whisper) : après le MVP.
-- Le dépôt est sur GitHub ; la page de présentation reste à préparer.
+- Les supports de présentation orale sont dans `docs/` (versions 4 voix et 3 voix).
 
 ## Sécurité et vie privée
 

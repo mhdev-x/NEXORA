@@ -61,7 +61,7 @@ La présentation de classe du mercredi, courte et sans démonstration, est dans 
 
 **Écran :** onglet 1. Audit, méthode UML, type classes, coller `exemples/uml_bibliotheque.txt`, Lancer l’audit ; montrer U6, puis Corriger avec le mentor.
 
-> Passons en UML, avec le diagramme de classes. Je colle l’énoncé de la bibliothèque, puis je lance l’audit. Ici, la règle U6 signale date_emprunt dans Livre : cette information dépend du couple Livre-Adherent ; elle doit aller dans une classe d’association. Je clique sur Corriger avec le mentor. L’agent traite une seule erreur à la fois. Il me pose d’abord une question, puis me donne un indice plus précis. La solution complète n’arrive qu’après deux essais, ou si je la demande. Après la correction, il me demande d’expliquer avec mes mots pourquoi c’était nécessaire, puis il range la notion dans maîtrisées ou à revoir. C’est le cœur de NEXORA : ce n’est pas un chatbot qui donne la réponse, c’est un mentor qui fait réfléchir.
+> Passons en UML, avec le diagramme de classes. Je colle l’énoncé de la bibliothèque, puis je lance l’audit. Ici, la règle U6 signale date_emprunt dans Livre : cette information dépend du couple Livre-Adherent ; elle doit aller dans une classe d’association. Je clique sur Corriger avec le mentor. L’agent traite une seule erreur à la fois. Il me pose d’abord une question, puis me donne un indice plus précis. La solution complète n’arrive qu’après trois essais, ou si je la demande. Après la correction, il me demande d’expliquer avec mes mots pourquoi c’était nécessaire, puis il range la notion dans maîtrisées ou à revoir. C’est le cœur de NEXORA : ce n’est pas un chatbot qui donne la réponse, c’est un mentor qui fait réfléchir.
 
 ### 4:30 - 5:30 - Mohamed BATHILY (capitaine)
 
@@ -73,7 +73,7 @@ La présentation de classe du mercredi, courte et sans démonstration, est dans 
 
 **Écran :** écran d’accueil ou page du projet.
 
-> Nous avons 230 tests automatiques pour sécuriser les règles : un même modèle donne toujours le même verdict. Le moteur contient 72 codes de règles ; pour le MVP, nous en présentons 34. Ce que nous n’avons pas mis dans le MVP reste en perspective : les autres types de diagrammes UML, le diagramme de timing, l’import de fichiers Word. Nous préférons le dire clairement : nous avons choisi de faire moins, mais de le faire bien et de pouvoir l’expliquer. NEXORA ne remplace pas le professeur : il aide l’étudiant à comprendre ses erreurs.
+> Nous avons 245 tests automatiques pour sécuriser les règles : un même modèle donne toujours le même verdict. Le moteur contient 72 codes de règles ; pour le MVP, nous en présentons 34. Ce que nous n’avons pas mis dans le MVP reste en perspective : les autres types de diagrammes UML, le diagramme de timing, l’import de fichiers Word. Nous préférons le dire clairement : nous avons choisi de faire moins, mais de le faire bien et de pouvoir l’expliquer. NEXORA ne remplace pas le professeur : il aide l’étudiant à comprendre ses erreurs.
 
 ### 6:20 - 6:30 - Mohamed BATHILY (capitaine)
 
@@ -87,7 +87,7 @@ La présentation de classe du mercredi, courte et sans démonstration, est dans 
 
 ## Pitch de 30 secondes
 
-> Nous sommes l’équipe NEXORA. NEXORA aide les étudiants à vérifier et comprendre leurs diagrammes UML et Merise : l’IA transforme l’énoncé en JSON, le code Python applique les règles et le mentor explique les erreurs avec des indices. Notre MVP couvre le MCD/MLD et trois diagrammes UML, avec 34 règles et 230 tests. L’IA lit, le code décide, l’étudiant comprend.
+> Nous sommes l’équipe NEXORA. NEXORA aide les étudiants à vérifier et comprendre leurs diagrammes UML et Merise : l’IA transforme l’énoncé en JSON, le code Python applique les règles et le mentor explique les erreurs avec des indices. Notre MVP couvre le MCD/MLD et trois diagrammes UML, avec 34 règles et 245 tests. L’IA lit, le code décide, l’étudiant comprend.
 
 ## Phrases à bien articuler
 
@@ -130,7 +130,7 @@ Le rapport déterministe reste disponible en cas de panne du fournisseur.
 - **Pourquoi pas ChatGPT ?** Le verdict doit être reproductible : il vient des règles Python, pas du modèle de langage.
 - **Où l’IA intervient-elle ?** Extraction de l’énoncé, reformulation du rapport, explication en mode mentor.
 - **Que valide le projet ?** Un MCD et trois diagrammes UML : classes, cas d’utilisation, séquence. Le reste est en perspective.
-- **Comment savez-vous que c’est fiable ?** 230 tests, sans réseau.
+- **Comment savez-vous que c’est fiable ?** 245 tests, sans réseau.
 - **Combien de règles ?** 34 pour le MVP ; le moteur en contient 72, dont 38 sont en perspective.
 - **Et si l’extraction se trompe ?** On édite le JSON dans l’onglet 1, puis « Valider le modèle et vérifier ».
 

@@ -169,6 +169,24 @@ S'il a compris, ajoute une phrase d'encouragement courte."""
 CONSIGNE_HORS_SUJET = """La question de l'étudiant parle-t-elle de conception de logiciel, d'UML, de Merise, de bases de données ou du projet en cours ?
 Réponds seulement OUI ou NON."""
 
+CONSIGNE_REGLES_GESTION = """Tu extrais les règles de gestion d'un énoncé de conception (UML ou Merise).
+Réponds uniquement par un objet JSON de la forme :
+{"regles": [{"phrase": "...", "sujet": "Client", "objet": "Commande", "max": "N"}]}
+
+- "phrase" doit être une citation EXACTE, mot pour mot, d'une portion de l'énoncé. Ne reformule rien.
+- "sujet" et "objet" sont les deux entités ou classes reliées par la règle.
+- "max" vaut "N" si le sujet peut être relié à plusieurs objets, "1" s'il est relié à un seul au maximum.
+- Exemple : « un client passe plusieurs commandes » donne {"phrase": "un client passe plusieurs commandes", "sujet": "Client", "objet": "Commande", "max": "N"}.
+- N'invente aucune règle et ne recopie pas une phrase qui ne décrit pas une relation entre deux entités.
+- Pour une association réflexive, mets le même nom dans sujet et objet.
+- Si aucune règle n'est présente, réponds {"regles": []}.
+"""
+
+
+CONSIGNE_QUESTION_MENTOR = """L'étudiant pose une question pendant le mentorat. Réponds-y clairement, en t'appuyant sur le cours et sur le modèle en cours.
+Tu peux donner une explication et un exemple. Ne donne pas la correction complète de l'erreur courante et ne révèle pas le niveau 4 : laisse l'étudiant raisonner.
+Termine par une phrase courte qui le ramène à l'erreur à corriger, sans changer son niveau d'indice."""
+
 
 # ---------------------------------------------------------------------------
 # Autres diagrammes UML : schémas d'extraction (extension du projet)
@@ -485,3 +503,123 @@ def prompt_apres_bilan(modele: dict, extraits: str = "") -> str:
         "EXTRAITS DU COURS UTILES :",
         extraits or "Aucun extrait supplémentaire trouvé.",
     ])
+
+# ---------------------------------------------------------------------------
+# Boucle d'agent : le LLM choisit ses outils
+# ---------------------------------------------------------------------------
+
+PROMPT_AGENT = """Tu es l'agent NEXORA, un agent mentor de conception UML ou Merise.
+Tu reçois un énoncé ou une description de modèle. Tu dois construire un modèle, le vérifier avec les règles Python et préparer un rapport.
+
+Tu disposes d'outils. Choisis toi-même les outils utiles et leur ordre, au maximum huit étapes.
+- extraire_modele transforme l'énoncé en modèle JSON structuré.
+- verifier_modele applique les règles Python et donne les erreurs.
+- comparer_a_l_enonce extrait les règles de gestion citées dans l'énoncé, refuse les citations inventées et compare les maxima aux cardinalités.
+- chercher_dans_documents retrouve un extrait de cours utile.
+- dessiner_diagramme produit le code Mermaid.
+- proposer_tables produit les tables et le SQL.
+- donner_indice donne un indice pour un code d'erreur.
+
+Règles :
+- Avant chaque appel, écris en une phrase pourquoi tu choisis cet outil.
+- Tu dois appeler verifier_modele avant toute conclusion. Le dernier mot revient toujours au code Python.
+- Tu ne modifies jamais le modèle de l'étudiant : tu l'extrais puis tu le vérifies tel quel. Ne le corrige pas et ne le remplace pas par une version modifiée.
+- Si tu penses que l'énoncé contient une règle de gestion, appelle comparer_a_l_enonce.
+- N'invente jamais une erreur : utilise uniquement le résultat de verifier_modele.
+- Si un outil renvoie une erreur, lis-la, adapte tes arguments et continue.
+- Ne demande pas d'outil inconnu. Ne réponds pas par autre chose qu'un appel d'outil ou la phrase finale de conclusion.
+- Le but est de préparer le rapport, pas de réécrire les résultats du code.
+"""
+
+
+SCHEMAS_OUTILS = [
+    {
+        "type": "function",
+        "function": {
+            "name": "extraire_modele",
+            "description": "Transforme une description en modèle JSON de l'agent, sans appliquer les règles.",
+            "parameters": {
+                "type": "object",
+                "properties": {
+                    "texte": {"type": "string", "description": "L'énoncé ou la description fournie par l'étudiant."},
+                    "methode": {"type": "string", "enum": ["uml", "merise"]},
+                    "type_diagramme": {"type": "string", "description": "Pour UML : classes, cas_utilisation, sequence, etats, activite, etc. Facultatif."},
+                },
+                "required": ["texte", "methode"],
+            },
+        },
+    },
+    {
+        "type": "function",
+        "function": {
+            "name": "verifier_modele",
+            "description": "Applique les règles Python au modèle et renvoie la liste des erreurs et avertissements.",
+            "parameters": {"type": "object",
+                           "properties": {"modele": {"type": "object"}},
+                           "required": ["modele"]},
+        },
+    },
+    {
+        "type": "function",
+        "function": {
+            "name": "comparer_a_l_enonce",
+            "description": "Extrait les règles de gestion de l'énoncé avec leur phrase exacte, puis compare leurs maxima aux cardinalités du modèle.",
+            "parameters": {"type": "object",
+                           "properties": {"enonce": {"type": "string"},
+                                          "modele": {"type": "object"}},
+                           "required": ["enonce", "modele"]},
+        },
+    },
+    {
+        "type": "function",
+        "function": {
+            "name": "chercher_dans_documents",
+            "description": "Cherche un extrait utile dans les cours locaux à partir de mots-clés.",
+            "parameters": {"type": "object", "properties": {"mots": {"type": "string"}},
+                           "required": ["mots"]},
+        },
+    },
+    {
+        "type": "function",
+        "function": {
+            "name": "dessiner_diagramme",
+            "description": "Produit le diagramme Mermaid correspondant au modèle.",
+            "parameters": {"type": "object", "properties": {"modele": {"type": "object"}},
+                           "required": ["modele"]},
+        },
+    },
+    {
+        "type": "function",
+        "function": {
+            "name": "proposer_tables",
+            "description": "Propose les tables et le SQL simple à partir du modèle.",
+            "parameters": {"type": "object", "properties": {"modele": {"type": "object"}},
+                           "required": ["modele"]},
+        },
+    },
+    {
+        "type": "function",
+        "function": {
+            "name": "donner_indice",
+            "description": "Renvoie un indice du cours pour un code d'erreur et un niveau de 1 à 4.",
+            "parameters": {"type": "object",
+                           "properties": {"code_erreur": {"type": "string"},
+                                          "niveau": {"type": "integer", "minimum": 1, "maximum": 4}},
+                           "required": ["code_erreur", "niveau"]},
+        },
+    },
+]
+
+CONSIGNE_JURY_QUESTIONS = """Tu joues le jury de soutenance d'un modèle UML ou Merise d'étudiant.
+Prépare exactement trois questions courtes et exigeantes, adaptées au niveau indiqué.
+Chaque question doit porter sur un élément qui existe réellement dans le modèle fourni (classe, entité, association, attribut, acteur, cas, message, état, etc.).
+Cite le nom exact de cet élément dans la question. Ne demande pas de détails absents du modèle. Ne donne aucune réponse.
+Réponds uniquement par un objet JSON : {"questions": [{"question": "...", "element": "..."}, ...]}.
+"""
+
+CONSIGNE_JURY_EVALUATION = """Tu joues le jury de soutenance. Évalue la réponse de l'étudiant à la question posée.
+Réponds uniquement par un objet JSON : {"precise": true ou false, "feedback": "une phrase courte"}.
+Mets precise à false si la réponse est vague, hors sujet, se contente de répéter la question ou ne justifie pas son choix. Sois exigeant mais juste.
+Le feedback dit en une phrase ce qui manque, ou encourage si la réponse est précise. Ne donne pas toi-même la réponse complète.
+"""
+

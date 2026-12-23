@@ -118,7 +118,7 @@ donner la réponse.
   langage naturel : « j'enlève id_client de Commande et je garde l'association
   passer ».
 - S'il reste une erreur, il donne l'indice suivant (niveau 2, puis 3, puis 4
-  après au moins deux essais). Tu peux aussi demander explicitement
+  après trois corrections ratées). Tu peux aussi demander explicitement
   « donne-moi la solution » ou « correction complète ».
 - Quand l'erreur disparaît, il demande : « Explique-moi avec tes mots pourquoi
   c'était nécessaire ». C'est cette explication qui permet de ranger la notion

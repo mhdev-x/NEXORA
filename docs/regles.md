@@ -90,6 +90,20 @@ Un constat a exactement quatre clés :
 - Les cours emploient indifféremment **propriété** et **attribut**
   (`MODELE-ENTITE-ASSOCIATION-2.docx`), c'est accepté.
 
+## Comparaison à l'énoncé - code S1
+
+Le LLM extrait les règles de gestion de l'énoncé avec leur phrase littérale.
+Une règle dont la phrase ne figure pas mot pour mot dans l'énoncé est refusée.
+Python compare ensuite le maximum annoncé (`N` ou `1`) à la cardinalité du MCD
+ou à la multiplicité UML. En cas de désaccord, **S1** est une erreur : la
+phrase et la cardinalité sont affichées côte à côte, en question, et l'erreur
+est placée avant le bloc JSON du rapport.
+
+Pour « un client passe plusieurs commandes » et un MCD qui écrit `Client (1,1)` :
+« Ton énoncé dit « un client passe plusieurs commandes », mais ton MCD écrit
+Client (1,1). Lequel des deux est juste ? ». S1 a ses quatre niveaux dans
+`hints.json`.
+
 ## Autres diagrammes UML - 52 règles
 
 En plus du diagramme de classes, le même moteur vérifie :
@@ -109,7 +123,7 @@ niveaux d'indice dans `hints.json`.
 
 ## Les quatre niveaux d'indice (`hints.json`)
 
-Pour chaque code (72 codes : 20 pour les classes/Merise + 52 pour les huit
+Pour chaque code (73 codes : 21 pour les classes/Merise/S1 + 52 pour les huit
 autres diagrammes UML) `hints.json` contient :
 
 ```json
@@ -129,7 +143,7 @@ Règles pédagogiques (cahier §5) :
 1. niveau 1 : question ouverte ;
 2. niveau 2 : indice précis ;
 3. niveau 3 : exemple sur un cas voisin ;
-4. niveau 4 : explication complète - **seulement après deux essais ou sur
+4. niveau 4 : explication complète - **après trois corrections ratées ou sur
    demande explicite**.
 
 Le rapport du mode autonome ne montre que les niveaux 1 et 2. Il n'affiche le

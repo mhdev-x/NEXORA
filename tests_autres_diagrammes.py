@@ -125,7 +125,7 @@ def test_type_diagramme_est_conserve_et_audit_sans_ia(type_):
         json.dumps(CORRECTS[type_]), "uml", "L2", type_diagramme=type_
     )
     assert set(resultat) == {"modele", "erreurs", "diagramme", "rapport",
-                             "journal", "hypotheses"}
+                             "journal", "hypotheses", "regles_gestion"}
     assert resultat["modele"]["type_diagramme"] == type_
     assert resultat["erreurs"] == []
     assert resultat["diagramme"].strip()
@@ -151,7 +151,9 @@ def test_le_diagramme_de_cas_utilisation_dessine_des_stick_figures():
 
     import app
     iframe = app._iframe_mermaid(code)
-    assert "mermaid@13/dist/mermaid.min.js" in iframe
+    assert "mermaid.min.js" in iframe
+    if app.MERMAID_LOCAL.exists():
+        assert "/gradio_api/file=" in iframe
 
 
 @pytest.mark.parametrize("type_", list(CORRECTS))

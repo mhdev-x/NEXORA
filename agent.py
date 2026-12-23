@@ -32,9 +32,15 @@ from prompts import (
     CONSIGNE_APRES_BILAN,
     CONSIGNE_CLARIFICATION,
     CONSIGNE_COMPREHENSION,
+    CONSIGNE_HORS_SUJET,
+    CONSIGNE_JURY_EVALUATION,
+    CONSIGNE_JURY_QUESTIONS,
     CONSIGNE_PLAN_DEPART,
+    CONSIGNE_QUESTION_MENTOR,
     CONSIGNE_RAPPORT,
+    PROMPT_AGENT,
     PROMPT_SYSTEME,
+    SCHEMAS_OUTILS,
     prompt_systeme_mentor,
 )
 
@@ -249,6 +255,8 @@ def nouvelle_session(methode: str = "uml", niveau_etudiant: str = "L2",
         "_sujet": "",
         "_questions_posees": False,
         "_comprehension": None,    # {"code", "notion", "cle"} quand on attend une explication
+        "_enonce": "",
+        "_regles_gestion": None,   # None = pas encore demandé ; [] = chargé mais vide
     }
 
 
@@ -268,6 +276,7 @@ def session_depuis_audit(resultat: dict, methode: str, niveau_etudiant: str = "L
     session["modele"] = modele
     session["erreurs"] = list(resultat.get("erreurs") or [])
     session["journal"] = list(resultat.get("journal") or [])
+    session["_regles_gestion"] = list(resultat.get("regles_gestion") or [])
     initialiser_suivi_erreurs(session)
     if session["erreurs"]:
         session["etat"] = "MENTORER"
@@ -355,7 +364,7 @@ def _message_erreur_extraction(erreur: Exception) -> str:
     else:
         detail = ""
     detail = detail[:800]
-    return ("Je n'ai pas réussi à transformer ta description en modèle après trois essais. "
+    return ("Je n'ai pas réussi à transformer ta description en modèle après deux essais. "
             "Vérifie que le type de diagramme choisi correspond à l'énoncé, puis réessaie "
             "en précisant ses éléments (acteurs, cas, classes, entités, messages…).\n\n"
             f"Détail : {detail}")
@@ -373,7 +382,7 @@ def _preparer_constats(erreurs: list[dict]) -> list[dict]:
     for erreur in erreurs:
         code = erreur.get("code", "")
         enrichi = dict(erreur)
-        enrichi["question"] = outils.donner_indice(code, 1)
+        enrichi["question"] = erreur.get("question") or outils.donner_indice(code, 1)
         enrichi["indice"] = outils.donner_indice(code, 2)
         enrichi["extrait"] = outils.chercher_dans_documents(
             erreur.get("message_technique") or code
@@ -383,8 +392,11 @@ def _preparer_constats(erreurs: list[dict]) -> list[dict]:
 
 
 def _trier_erreurs(erreurs: list[dict]) -> list[dict]:
-    """Les « erreur » d'abord, puis par code (l'ordre de outils.verifier_modele)."""
-    return sorted(erreurs, key=lambda e: 0 if e.get("gravite") == "erreur" else 1)
+    """La contradiction d'énoncé d'abord, puis les erreurs, puis les avertissements."""
+    return sorted(erreurs, key=lambda e: (
+        0 if e.get("code") == "S1" else
+        1 if e.get("gravite") == "erreur" else 2
+    ))
 
 
 def composer_rapport(modele: dict, constats: list[dict], diagramme: str,
@@ -401,6 +413,17 @@ def composer_rapport(modele: dict, constats: list[dict], diagramme: str,
     lignes = [f"# Rapport d'audit - {methode}", ""]
     lignes.append(f"**Niveau de l'étudiant :** {niveau_etudiant}")
     lignes.append("")
+
+    contradictions = [c for c in constats if c.get("code") == "S1"]
+    if contradictions:
+        lignes.append("## Contradiction avec l'énoncé")
+        lignes.append("")
+        for c in contradictions:
+            lignes.append(c.get("question") or c.get("message_technique", ""))
+            lignes.append("")
+        lignes.append("Le modèle et l'énoncé ne disent pas la même chose. "
+                      "À toi de décider lequel doit être corrigé.")
+        lignes.append("")
 
     lignes.append("## 1. Le modèle compris par l'agent")
     lignes.append("")
@@ -596,6 +619,7 @@ def audit_automatique(description: str, methode: str, niveau: str = "L2",
 
     journal: list[str] = []
     hypotheses: list[str] = []
+    regles_gestion: list[dict] = []
 
     def dire(phrase: str):
         journal.append(phrase)
@@ -613,7 +637,7 @@ def audit_automatique(description: str, methode: str, niveau: str = "L2",
         vide = _modele_vide(methode, type_uml)
         return {"modele": vide, "erreurs": [], "diagramme": "",
                 "rapport": _rapport_impossible(message),
-                "journal": journal, "hypotheses": []}
+                "journal": journal, "hypotheses": [], "regles_gestion": []}
 
     hypotheses = _hypotheses_modele(modele)
 
@@ -622,7 +646,7 @@ def audit_automatique(description: str, methode: str, niveau: str = "L2",
         rapport = _plan_de_depart(description, methode, niveau_etudiant, type_uml)
         dire("Plan de départ rédigé.")
         return {"modele": modele, "erreurs": [], "diagramme": "",
-                "rapport": rapport, "journal": journal, "hypotheses": hypotheses}
+                "rapport": rapport, "journal": journal, "hypotheses": hypotheses, "regles_gestion": regles_gestion}
 
     dire(f"Modèle extrait : {_resume_modele(modele)}.")
 
@@ -636,7 +660,19 @@ def audit_automatique(description: str, methode: str, niveau: str = "L2",
         dire(message)
         return {"modele": modele, "erreurs": [], "diagramme": "",
                 "rapport": _rapport_impossible(message),
-                "journal": journal, "hypotheses": hypotheses}
+                "journal": journal, "hypotheses": hypotheses, "regles_gestion": []}
+    regles_gestion = []
+    try:
+        regles_gestion = outils.extraire_regles_gestion(description)
+    except Exception:
+        regles_gestion = []
+    if regles_gestion:
+        contradictions = outils.comparer_modele_enonce(modele, regles_gestion)
+        if contradictions:
+            erreurs = list(contradictions) + list(erreurs)
+            dire(f"{len(contradictions)} contradiction(s) entre l'énoncé et le modèle.")
+        else:
+            dire("Comparaison avec les règles de gestion : aucune contradiction.")
     erreurs = _trier_erreurs(erreurs)
     nb_erreurs, nb_avertissements = _compter(erreurs)
     dire(f"{nb_erreurs} erreur(s) et {nb_avertissements} avertissement(s) trouvés.")
@@ -670,7 +706,170 @@ def audit_automatique(description: str, methode: str, niveau: str = "L2",
         "rapport": rapport,
         "journal": journal,
         "hypotheses": hypotheses,
+        "regles_gestion": regles_gestion,
     }
+
+
+def _resume_sortie_outil(nom: str, resultat) -> str:
+    """Phrase courte pour le journal (ce que l'outil a appris)."""
+    try:
+        if nom == "extraire_modele" and isinstance(resultat, dict):
+            return _resume_modele(resultat)
+        if nom == "verifier_modele" and isinstance(resultat, list):
+            e, a = _compter(resultat)
+            return f"{e} erreur(s), {a} avertissement(s)"
+        if nom == "comparer_a_l_enonce" and isinstance(resultat, dict):
+            return (f"{len(resultat.get('regles') or [])} règle(s) citée(s), "
+                    f"{len(resultat.get('contradictions') or [])} contradiction(s)")
+        if nom == "chercher_dans_documents" and isinstance(resultat, str):
+            return "extrait de cours trouvé" if resultat != "Rien trouvé dans les documents." else "aucun extrait"
+        if nom == "dessiner_diagramme":
+            return "diagramme Mermaid prêt"
+        if nom == "proposer_tables":
+            return "tables et SQL proposés"
+        if nom == "donner_indice":
+            return f"indice prêt : {_texte(resultat)[:100]}"
+    except Exception:
+        pass
+    if isinstance(resultat, dict) and resultat.get("erreur"):
+        return "erreur : " + _texte(resultat.get("erreur"))[:160]
+    return ""
+
+
+def audit_avec_boucle_agent(description: str, methode: str, niveau: str = "L2",
+                            on_etape=None, type_diagramme: str = "classes") -> dict:
+    """Parcours avec une vraie boucle d'agent.
+
+    Le LLM choisit les outils dans SCHEMAS_OUTILS. Python exécute les outils et
+    impose la vérification finale. Si la boucle échoue, on revient au parcours
+    fixe audit_automatique sans perdre le journal de l'essai.
+    """
+    methode = _normaliser_methode(methode)
+    niveau_etudiant = _normaliser_niveau(niveau)
+    verifier_acces_niveau(methode, niveau_etudiant)
+    type_uml = outils._normaliser_type_uml(type_diagramme) if methode == "uml" else "classes"
+
+    journal = []
+    def dire(phrase):
+        journal.append(phrase)
+        if on_etape is not None:
+            on_etape(phrase)
+
+    dire("Boucle d'agent : le modèle va choisir ses outils.")
+    messages = [
+        {"role": "system", "content": PROMPT_AGENT},
+        {"role": "user", "content": (
+            f"Méthode : {methode}. Type de diagramme : {type_uml}. "
+            f"Niveau de l'étudiant : {niveau_etudiant}.\n\nÉNONCÉ :\n{_texte(description)}"
+        )},
+    ]
+    etat = {"modele": None, "verifie": False, "regles_gestion": None, "diagramme": ""}
+    conclu = False
+
+    for etape in range(1, 9):
+        try:
+            reponse, _modele_llm = llm.appeler_llm_outils(messages, SCHEMAS_OUTILS)
+        except Exception as erreur:
+            dire("Boucle d'agent indisponible (" + type(erreur).__name__ + "). "
+                 "Retour au parcours fixe.")
+            resultat = audit_automatique(description, methode, niveau_etudiant,
+                                         on_etape=on_etape, type_diagramme=type_diagramme)
+            resultat["journal"] = journal + list(resultat.get("journal") or [])
+            return resultat
+
+        messages.append(reponse)
+        appels = reponse.get("tool_calls") or []
+        if not appels:
+            if etat["verifie"] and isinstance(etat["modele"], dict):
+                dire("L'agent conclut après avoir appelé verifier_modele.")
+                conclu = True
+                break
+            messages.append({"role": "user", "content":
+                             "Tu dois appeler verifier_modele avant de conclure."})
+            dire("L'agent veut conclure sans vérification : je lui demande de vérifier.")
+            continue
+
+        raison = _texte(reponse.get("content")) or "choix de l'outil"
+        for appel in appels:
+            fonction = appel.get("function") or {}
+            nom = _texte(fonction.get("name"))
+            brut = fonction.get("arguments") or "{}"
+            try:
+                arguments = json.loads(brut) if isinstance(brut, str) else dict(brut)
+                if not isinstance(arguments, dict):
+                    raise ValueError("arguments non objet")
+                if nom not in outils.FONCTIONS:
+                    raise ValueError("outil inconnu : " + nom)
+                # Dans l'audit, le LLM ne doit pas corriger le modèle de l'étudiant :
+                # verifier_modele s'applique toujours au dernier modèle extrait.
+                if nom == "verifier_modele" and isinstance(etat.get("modele"), dict):
+                    arguments["modele"] = etat["modele"]
+                resultat_outil = outils.FONCTIONS[nom](**arguments)
+            except Exception as erreur:
+                resultat_outil = {"erreur": f"{type(erreur).__name__} : {erreur}"}
+            messages.append({"role": "tool",
+                             "tool_call_id": appel.get("id") or f"appel-{etape}",
+                             "content": json.dumps(resultat_outil,
+                                                    ensure_ascii=False, default=str)})
+            dire(f"Étape {etape} : l'agent choisit {nom}. Raison : {raison[:240]}")
+            resume = _resume_sortie_outil(nom, resultat_outil)
+            if resume:
+                dire(f"Résultat de {nom} : {resume}")
+            if nom == "extraire_modele" and isinstance(resultat_outil, dict):
+                etat["modele"] = resultat_outil
+                etat["verifie"] = False
+            elif nom == "verifier_modele" and isinstance(resultat_outil, list):
+                etat["verifie"] = True
+            elif nom == "comparer_a_l_enonce" and isinstance(resultat_outil, dict):
+                etat["regles_gestion"] = resultat_outil.get("regles") or []
+            elif nom == "dessiner_diagramme" and isinstance(resultat_outil, str):
+                etat["diagramme"] = resultat_outil
+
+    if not conclu or not isinstance(etat["modele"], dict) or not etat["verifie"]:
+        dire("La boucle n'a pas abouti à une vérification valide. Retour au parcours fixe.")
+        resultat = audit_automatique(description, methode, niveau_etudiant,
+                                     on_etape=on_etape, type_diagramme=type_diagramme)
+        resultat["journal"] = journal + list(resultat.get("journal") or [])
+        return resultat
+
+    # Le code garde le dernier mot : on recalcule la vérification finale.
+    modele = etat["modele"]
+    dire("Vérification finale par le code Python.")
+    hypotheses = _hypotheses_modele(modele)
+    try:
+        erreurs = list(outils.verifier_modele(modele))
+    except Exception as erreur:
+        message = ("Je n'ai pas réussi à vérifier ce modèle : "
+                   f"{type(erreur).__name__} - {erreur}")
+        dire(message)
+        return {"modele": modele, "erreurs": [], "diagramme": "",
+                "rapport": _rapport_impossible(message), "journal": journal,
+                "hypotheses": hypotheses, "regles_gestion": etat.get("regles_gestion") or []}
+    regles = etat.get("regles_gestion")
+    if regles is None:
+        try:
+            regles = outils.extraire_regles_gestion(description)
+        except Exception:
+            regles = []
+    if regles:
+        contradictions = outils.comparer_modele_enonce(modele, regles)
+        if contradictions:
+            erreurs = list(contradictions) + erreurs
+            dire(f"{len(contradictions)} contradiction(s) entre l'énoncé et le modèle.")
+    erreurs = _trier_erreurs(erreurs)
+    nb_erreurs, nb_avertissements = _compter(erreurs)
+    dire(f"Vérification finale : {nb_erreurs} erreur(s) et {nb_avertissements} avertissement(s).")
+    try:
+        diagramme = etat.get("diagramme") or outils.dessiner_diagramme(modele)
+    except Exception:
+        diagramme = ""
+    constats = _preparer_constats(erreurs)
+    rapport = _rediger_rapport(modele, constats, diagramme, hypotheses,
+                               niveau_etudiant, _demande_correction_complete(description))
+    dire("Rapport final rédigé.")
+    return {"modele": modele, "erreurs": erreurs, "diagramme": diagramme,
+            "rapport": rapport, "journal": journal, "hypotheses": hypotheses,
+            "regles_gestion": regles or []}
 
 
 # ---------------------------------------------------------------------------
@@ -783,12 +982,33 @@ def _etape_clarifier(session: dict, message: str) -> str:
                 "Ajoute les classes/entités, leurs attributs et les associations.")
 
     session["modele"] = modele
+    session["_enonce"] = session.get("_sujet", "")
     session["etat"] = "MODELISER"
     return ("Voici le modèle que j'ai compris : "
             f"{_resume_modele(modele)}.\n\n"
             "Ouvre l'onglet « Modèle JSON » : tu peux le corriger, puis clique sur "
             "« Valider le modèle et vérifier ». Le diagramme s'affiche aussi dans "
             "l'onglet « Diagramme ».")
+
+
+def _regles_gestion_session(session: dict) -> list[dict]:
+    """Demande les règles de gestion une fois, puis les garde pour les re-vérifications."""
+    if session.get("_regles_gestion") is None:
+        try:
+            session["_regles_gestion"] = outils.extraire_regles_gestion(
+                session.get("_enonce") or "")
+        except Exception:
+            session["_regles_gestion"] = []
+    return session.get("_regles_gestion") or []
+
+
+def _verifier_modele_session(session: dict, modele: dict) -> list[dict]:
+    """Règles ordinaires + comparaison à l'énoncé (S1) pour la session."""
+    erreurs = list(outils.verifier_modele(modele))
+    regles = _regles_gestion_session(session)
+    if regles:
+        erreurs.extend(outils.comparer_modele_enonce(modele, regles))
+    return _trier_erreurs(erreurs)
 
 
 def valider_modele(session: dict, modele_ou_texte) -> str:
@@ -807,7 +1027,7 @@ def valider_modele(session: dict, modele_ou_texte) -> str:
                 != session.get("type_diagramme", "classes")):
             return ("Le type de diagramme du modèle ne correspond pas à celui de la session "
                     f"({session.get('type_diagramme', 'classes')}).")
-        erreurs = outils.verifier_modele(propre)
+        erreurs = _verifier_modele_session(session, propre)
     except Exception as erreur:
         return f"Le modèle JSON n'est pas lisible : {type(erreur).__name__} - {erreur}"
 
@@ -849,10 +1069,11 @@ def _presenter_erreur_courante(session: dict) -> str:
         f"**Éléments concernés :** {elements or '-'}",
         "",
     ]
+    question_specifique = erreur.get("question") or outils.donner_indice(erreur.get("code", ""), 1)
     if niveau == 1:
-        lignes.append(f"**Question :** {texte_hint}")
+        lignes.append(f"**Question :** {question_specifique}")
     else:
-        lignes.append(f"**Question (niveau 1) :** {outils.donner_indice(erreur.get('code', ''), 1)}")
+        lignes.append(f"**Question (niveau 1) :** {question_specifique}")
         lignes.append("")
         lignes.append(f"**Indice (niveau {niveau}) :** {texte_hint}")
     lignes += ["", "Écris ce que tu proposes ; je vérifie ta correction."]
@@ -884,10 +1105,8 @@ def _evaluer_comprehension(session: dict, info: dict, message: str) -> tuple[boo
             phrase = phrase[3:].strip(" :.,\n\t")
         return compris, phrase
     except Exception:
-        # Repli sans modèle : une explication d'au moins 4 mots et pas « je ne sais pas ».
-        bas = _texte(message).lower()
-        compris = len(bas.split()) >= 4 and "je ne sais pas" not in bas
-        return compris, ""
+        # Sans IA, on ne peut pas évaluer le sens. On ne valide jamais par la longueur.
+        return None, "Je n'ai pas pu vérifier cette explication sans le modèle d'IA."
 
 
 def _repondre_comprehension(session: dict, message: str) -> str:
@@ -895,6 +1114,21 @@ def _repondre_comprehension(session: dict, message: str) -> str:
     compris, phrase = _evaluer_comprehension(session, info, message)
     notion = info.get("notion", "")
     code = info.get("code", "")
+
+    if compris is None:
+        # IA indisponible : ne pas prétendre avoir compris. On note à revoir et
+        # on laisse l'étudiant poursuivre, sans boucle infinie.
+        if notion and notion not in session["notions_a_revoir"]:
+            session["notions_a_revoir"].append(notion)
+        session["_comprehension"] = None
+        reponse = ("Je ne peux pas évaluer cette explication sans le modèle d'IA. "
+                   "Je la note dans les notions « à revoir ».\n\n" + (phrase or ""))
+        if session.get("erreurs"):
+            reponse += "\n\n" + _presenter_erreur_courante(session)
+        else:
+            session["etat"] = "BILAN"
+            reponse += "\n\n" + _generer_bilan(session)
+        return reponse
 
     if compris:
         if notion and notion not in session["notions_maitrisees"]:
@@ -920,6 +1154,103 @@ def _repondre_comprehension(session: dict, message: str) -> str:
             "Réessaie : explique-moi avec tes mots pourquoi cette correction était nécessaire.")
 
 
+_PREFIXES_QUESTION = (
+    "c'est quoi", "c’est quoi", "qu'est-ce", "qu’est-ce", "que veut dire",
+    "que signifie", "pourquoi", "comment", "explique", "peux-tu expliquer",
+    "peux tu expliquer", "quelle est", "quel est", "où", "ou est",
+    "je ne comprends pas", "je n'ai pas compris", "je n’ai pas compris",
+    "un indice", "donne-moi un indice", "donne moi un indice", "aide-moi",
+)
+
+
+def _est_question(message: str) -> bool:
+    """Reconnaît une question sans la confondre avec une tentative de correction."""
+    t = _texte(message).lower()
+    if "?" in t or t.rstrip().endswith(" ?"):
+        return True
+    return any(t.startswith(prefixe) for prefixe in _PREFIXES_QUESTION)
+
+
+def _question_dans_le_sujet(session: dict, message: str) -> bool:
+    """Branche CONSIGNE_HORS_SUJET ; repli déterministe si l'IA manque."""
+    try:
+        texte, _modele = llm.appeler_llm([
+            {"role": "system", "content": PROMPT_SYSTEME + "\n\n" + CONSIGNE_HORS_SUJET},
+            {"role": "user", "content": message},
+        ])
+        reponse = _texte(texte).upper()
+        if reponse.startswith("OUI"):
+            return True
+        if reponse.startswith("NON"):
+            return False
+    except Exception:
+        pass
+    bas = outils._sans_accents(_texte(message)).lower()
+    mots = ("uml", "merise", "mcd", "mld", "sql", "classe", "entite", "association",
+            "attribut", "cardinalite", "multiplicite", "cle etrangere", "diagramme",
+            "modele", "conception", "base de donnees", "relation", "heritage")
+    return any(mot in bas for mot in mots)
+
+
+def _repondre_question_mentor(session: dict, message: str) -> str:
+    """Répond à une question sans toucher aux essais ni au niveau d'indice."""
+    extraits = ""
+    try:
+        trouve = outils.chercher_dans_documents(message)
+        if trouve and trouve != "Rien trouvé dans les documents.":
+            extraits = trouve
+    except Exception:
+        pass
+    systeme = prompt_systeme_mentor(
+        session.get("methode", "uml"), session.get("niveau_etudiant", "L2"),
+        erreurs=session.get("erreurs") or [],
+        historique=session.get("historique") or [],
+        extraits=extraits,
+    ) + "\n\n" + CONSIGNE_QUESTION_MENTOR
+    try:
+        texte, _modele = llm.appeler_llm([
+            {"role": "system", "content": systeme},
+            {"role": "user", "content": message},
+        ])
+        if _texte(texte):
+            return _texte(texte)
+    except Exception:
+        pass
+    if extraits:
+        return ("Je n'ai pas pu joindre le modèle d'IA pour reformuler, mais voici "
+                "un extrait du cours qui répond en partie :\n\n" + extraits)
+    return ("Je n'ai pas pu joindre le modèle d'IA pour répondre à cette question. "
+            "Reformule-la ou demande-moi de l'aide sur l'erreur en cours.")
+
+
+def _reponse_hors_sujet(session: dict) -> str:
+    return ("Je suis le mentor NEXORA : je peux répondre aux questions sur la conception, "
+            "l'UML, Merise, les bases de données ou ton modèle. Ta question sort de ce "
+            "cadre. Revenons à l'erreur en cours.")
+
+
+def _noms_de_premier_niveau(modele: dict) -> set[str]:
+    if not isinstance(modele, dict):
+        return set()
+    noms = set()
+    for cle in ("classes", "entites", "associations"):
+        for element in modele.get(cle) or []:
+            if isinstance(element, dict) and _texte(element.get("nom")):
+                noms.add(_texte(element.get("nom")).lower())
+    return noms
+
+
+def _correction_par_suppression(avant: dict, apres: dict, erreur: dict) -> bool:
+    """Vrai si l'erreur a disparu parce qu'un objet nommé a été supprimé."""
+    noms_avant = _noms_de_premier_niveau(avant)
+    noms_apres = _noms_de_premier_niveau(apres)
+    if len(noms_apres) >= len(noms_avant):
+        return False
+    concernes = [e for e in (erreur.get("elements") or [])
+                 if _texte(e).lower() in noms_avant]
+    return any(str(e).lower() not in noms_apres for e in concernes)
+
+
 def _etape_mentorer(session: dict, message: str) -> str:
     """MENTORER : correction guidée, une erreur à la fois, 4 niveaux d'indices."""
     if session.get("_comprehension"):
@@ -941,6 +1272,11 @@ def _etape_mentorer(session: dict, message: str) -> str:
                 + outils.donner_indice(code, 4)
                 + "\n\nEssaie maintenant de l'appliquer et écris-moi ta correction.")
 
+    if _est_question(message):
+        if _question_dans_le_sujet(session, message):
+            return _repondre_question_mentor(session, message)
+        return _reponse_hors_sujet(session)
+
     # Sinon l'étudiant propose une correction : on ré-extrait tout le modèle.
     try:
         nouveau = _extraire_selon_type(
@@ -951,13 +1287,16 @@ def _etape_mentorer(session: dict, message: str) -> str:
         return ("Je n'ai pas réussi à transformer ta réponse en correction "
                 f"({_texte(erreur)[:400]}). Reformule-la, ou dis-moi « donne-moi la solution ».")
 
-    nouvelles = _trier_erreurs(outils.verifier_modele(nouveau))
-    session["modele"] = nouveau
-    session["erreurs"] = nouvelles
-    initialiser_suivi_erreurs(session)
-
+    nouvelles = _verifier_modele_session(session, nouveau)
     cles_restantes = {_cle_erreur(e) for e in nouvelles}
     if cle not in cles_restantes:
+        if _correction_par_suppression(session.get("modele"), nouveau, courante):
+            return ("Je ne peux pas accepter cette correction : l'élément concerné a été "
+                    "supprimé du modèle. Corrige l'erreur sans supprimer la classe ou "
+                    "l'entité, puis réessaie. Je garde le modèle précédent.")
+        session["modele"] = nouveau
+        session["erreurs"] = nouvelles
+        initialiser_suivi_erreurs(session)
         # L'erreur a disparu : on demande la vérification de compréhension.
         session["_comprehension"] = {
             "code": code,
@@ -967,9 +1306,11 @@ def _etape_mentorer(session: dict, message: str) -> str:
         return ("Bien, cette erreur a disparu. "
                 "Explique-moi avec tes mots pourquoi c'était nécessaire.")
 
-    # Toujours là : on monte d'un niveau et on remet cette erreur en tête.
+    # Toujours là : on enregistre le modèle et on monte d'un niveau.
+    session["modele"] = nouveau
     session["erreurs"] = [e for e in nouvelles if _cle_erreur(e) == cle] + \
                          [e for e in nouvelles if _cle_erreur(e) != cle]
+    initialiser_suivi_erreurs(session)
     session["essais"][cle] = session.get("essais", {}).get(cle, 0) + 1
     nouveau_niveau = min(session.get("niveau_indice", {}).get(cle, 1) + 1, 4)
     session["niveau_indice"][cle] = nouveau_niveau
@@ -1056,6 +1397,166 @@ def _repondre_apres_bilan(session: dict, message: str) -> str:
             "l'onglet « Diagramme » : relis-les, puis réessaie ta question.")
 
 
+def _cle_nom(valeur) -> str:
+    return re.sub(r"[^a-z0-9]", "", outils._sans_accents(_texte(valeur)).lower())
+
+
+def _noms_presents(modele) -> list[str]:
+    """Tous les noms d'éléments présents dans un modèle, sans doublons."""
+    noms = []
+    def parcourir(valeur):
+        if isinstance(valeur, dict):
+            for cle, contenu in valeur.items():
+                if cle in {"nom", "classe", "entite", "acteur", "cas", "objet", "role"} and isinstance(contenu, str):
+                    if contenu.strip() and contenu.strip() not in noms:
+                        noms.append(contenu.strip())
+                elif isinstance(contenu, (dict, list)):
+                    parcourir(contenu)
+        elif isinstance(valeur, list):
+            for element in valeur:
+                parcourir(element)
+    parcourir(modele)
+    return noms
+
+
+def _questions_jury_virtuel(session: dict) -> list[dict]:
+    """Trois questions liées chacune à un élément réel du modèle."""
+    modele = session.get("modele")
+    if not isinstance(modele, dict):
+        return []
+    noms = _noms_presents(modele)
+    try:
+        texte, _modele_llm = llm.appeler_llm([
+            {"role": "system", "content": PROMPT_SYSTEME + "\n\n" + CONSIGNE_JURY_QUESTIONS},
+            {"role": "user", "content": (
+                f"Niveau : {session.get('niveau_etudiant', 'L2')}.\n"
+                f"Méthode : {session.get('methode', 'uml')}.\n"
+                "MODÈLE :\n" + json.dumps(modele, ensure_ascii=False)
+            )},
+        ], json_mode=True)
+        donnees = outils._lire_json(texte)
+        questions = []
+        for brute in (donnees or {}).get("questions", []) if isinstance(donnees, dict) else []:
+            if not isinstance(brute, dict):
+                continue
+            question = _texte(brute.get("question"))
+            element = _texte(brute.get("element"))
+            if question and element and any(_cle_nom(element) in _cle_nom(n)
+                                             or _cle_nom(n) in _cle_nom(element)
+                                             for n in noms):
+                questions.append({"question": question, "element": element})
+        if len(questions) >= 3:
+            return questions[:3]
+    except Exception:
+        pass
+
+    # Repli déterministe : on fabrique trois questions depuis le modèle.
+    classes = [_texte(c.get("nom")) for c in (modele.get("classes") or [])
+               if isinstance(c, dict) and _texte(c.get("nom"))]
+    entites = [_texte(e.get("nom")) for e in (modele.get("entites") or [])
+               if isinstance(e, dict) and _texte(e.get("nom"))]
+    noeuds = classes or entites
+    associations = modele.get("associations") or []
+    questions = []
+    if noeuds:
+        questions.append({"question": f"Quel est le rôle de « {noeuds[0]} » dans ton modèle, et quels sont ses attributs essentiels ?",
+                          "element": noeuds[0]})
+    if len(noeuds) > 1:
+        questions.append({"question": f"Quelle différence fais-tu entre « {noeuds[0]} » et « {noeuds[1]} » ?",
+                          "element": noeuds[1]})
+    if associations:
+        assoc = associations[0] if isinstance(associations[0], dict) else {}
+        nom = _texte(assoc.get("nom")) or "cette association"
+        questions.append({"question": f"Pourquoi l'association « {nom} » a-t-elle cette cardinalité ?",
+                          "element": nom})
+    if len(questions) < 3 and noeuds:
+        questions.append({"question": f"Comment as-tu choisi l'identifiant de « {noeuds[0]} » ?",
+                          "element": noeuds[0]})
+    if len(questions) < 3:
+        questions.append({"question": "Comment défendrais-tu tes choix de conception devant le jury ?",
+                          "element": noms[0] if noms else "modèle"})
+    return questions[:3]
+
+
+def _evaluer_reponse_jury(session: dict, question: dict, message: str) -> tuple[bool | None, str]:
+    try:
+        texte, _modele = llm.appeler_llm([
+            {"role": "system", "content": PROMPT_SYSTEME + "\n\n" + CONSIGNE_JURY_EVALUATION},
+            {"role": "user", "content": (
+                f"Question du jury : {question.get('question', '')}\n"
+                f"Élément concerné : {question.get('element', '')}\n"
+                f"Réponse de l'étudiant : {message}"
+            )},
+        ], json_mode=True)
+        donnees = outils._lire_json(texte)
+        if isinstance(donnees, dict) and isinstance(donnees.get("precise"), bool):
+            return donnees["precise"], _texte(donnees.get("feedback"))
+    except Exception:
+        pass
+    bas = _texte(message).lower()
+    if len(bas.split()) < 3 or any(m in bas for m in ("je ne sais pas", "aucune idée", "pas sûr")):
+        return False, "Ta réponse est très courte : développe ton raisonnement."
+    return None, "Je n'ai pas pu évaluer précisément cette réponse sans le modèle d'IA."
+
+
+def demarrer_jury_virtuel(session: dict) -> str:
+    """Lance trois questions de soutenance après le bilan."""
+    if session.get("etat") != "BILAN":
+        return ("Le jury virtuel se lance après le bilan, quand tu as corrigé les erreurs "
+                "et expliqué ta démarche.")
+    questions = _questions_jury_virtuel(session)
+    if not questions:
+        return "Je ne peux pas préparer le jury virtuel : le modèle est vide."
+    session["_jury"] = {"actif": True, "questions": questions, "index": 0,
+                         "relance_faite": False, "resultats": [], "notions_fragiles": []}
+    q = questions[0]
+    return ("**Jury virtuel - question 1 sur 3**\n\n" + q["question"] +
+            "\n\nRéponds avec tes mots, en t'appuyant sur ton modèle.")
+
+
+def _repondre_jury_virtuel(session: dict, message: str) -> str:
+    jury = session.get("_jury") or {}
+    if not jury.get("actif"):
+        return "Le jury virtuel n'est pas en cours."
+    questions = jury.get("questions") or []
+    index = jury.get("index", 0)
+    if index >= len(questions):
+        jury["actif"] = False
+        return "Le jury virtuel est terminé."
+    question = questions[index]
+    precise, feedback = _evaluer_reponse_jury(session, question, message)
+    if precise is False and not jury.get("relance_faite"):
+        jury["relance_faite"] = True
+        return ("Réponse encore vague. " + (feedback or "Développe ton raisonnement.") +
+                "\n\nJe te repose la question :\n\n" + question["question"])
+    jury["resultats"].append({"question": question, "reponse": message,
+                               "precise": precise})
+    if precise is False:
+        fragile = question.get("element", "question du jury")
+        jury.setdefault("notions_fragiles", [])
+        if fragile not in jury["notions_fragiles"]:
+            jury["notions_fragiles"].append(fragile)
+        session.setdefault("notions_a_revoir", [])
+        if fragile not in session["notions_a_revoir"]:
+            session["notions_a_revoir"].append(fragile)
+    jury["index"] = index + 1
+    jury["relance_faite"] = False
+    if jury["index"] >= len(questions):
+        jury["actif"] = False
+        fragiles = jury.get("notions_fragiles") or []
+        lignes = ["**Bilan du jury virtuel**", "",
+                  "Tu as répondu aux trois questions de soutenance. "]
+        if fragiles:
+            lignes.append("Notions à revoir : " + ", ".join(fragiles) + ".")
+        else:
+            lignes.append("Réponses jugées précises : rien ajouté aux notions à revoir.")
+        return "\n".join(lignes)
+    q = questions[jury["index"]]
+    suite = (feedback + "\n\n") if feedback else ""
+    return (suite + f"**Jury virtuel - question {jury['index'] + 1} sur {len(questions)}**\n\n" +
+            q["question"])
+
+
 def envoyer_message(session: dict, message: str) -> str:
     """Fait avancer la boucle d'états avec un message de l'étudiant (mode mentor)."""
     message = _texte(message)
@@ -1076,7 +1577,10 @@ def envoyer_message(session: dict, message: str) -> str:
     elif etat == "MENTORER":
         reponse = _etape_mentorer(session, message)
     elif etat == "BILAN":
-        reponse = _repondre_apres_bilan(session, message)
+        if (session.get("_jury") or {}).get("actif"):
+            reponse = _repondre_jury_virtuel(session, message)
+        else:
+            reponse = _repondre_apres_bilan(session, message)
     else:
         reponse = "État inconnu. Relance une nouvelle session."
 

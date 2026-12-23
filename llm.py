@@ -272,6 +272,78 @@ def appeler_llm(messages: list[dict], json_mode: bool = False) -> tuple[str, str
     )
 
 
+def _appeler_un_fournisseur_outils(fournisseur: dict, messages: list[dict],
+                                   schemas: list[dict]) -> dict:
+    """Appelle un fournisseur avec des outils et rend un message assistant."""
+    from openai import OpenAI
+
+    client = OpenAI(base_url=fournisseur["base_url"], api_key=fournisseur["cle"],
+                    timeout=20)
+    try:
+        reponse = client.chat.completions.create(
+            model=fournisseur["modele"],
+            messages=messages,
+            temperature=0.2,
+            max_tokens=8000,
+            tools=schemas,
+            tool_choice="auto",
+        )
+    except Exception as erreur:
+        raise RuntimeError(f"outils refusés par {fournisseur['nom']} : {erreur}") from erreur
+    if not reponse.choices:
+        raise RuntimeError("Réponse vide du fournisseur.")
+    message = reponse.choices[0].message
+    contenu = (getattr(message, "content", None) or "").strip()
+    appels = []
+    for appel in getattr(message, "tool_calls", None) or []:
+        fonction = getattr(appel, "function", None)
+        if fonction is None and isinstance(appel, dict):
+            fonction = appel.get("function", {})
+        nom = getattr(fonction, "name", None) if not isinstance(fonction, dict) else fonction.get("name")
+        arguments = (getattr(fonction, "arguments", None) if not isinstance(fonction, dict)
+                     else fonction.get("arguments"))
+        appel_id = getattr(appel, "id", None) if not isinstance(appel, dict) else appel.get("id")
+        if nom:
+            appels.append({"id": appel_id or f"appel-{len(appels) + 1}",
+                           "type": "function",
+                           "function": {"name": nom,
+                                        "arguments": arguments or "{}"}})
+    if not contenu and not appels:
+        raise RuntimeError("Réponse vide du fournisseur.")
+    return {"role": "assistant", "content": contenu, "tool_calls": appels}
+
+
+def appeler_llm_outils(messages: list[dict], schemas: list[dict]) -> tuple[dict, str]:
+    """Appelle le modèle avec des outils et renvoie (message assistant, modèle).
+
+    Le message contient role, content et tool_calls. Les fournisseurs sont
+    essayés dans le même ordre que appeler_llm, avec la même bascule.
+    """
+    global DERNIER_MODELE, DERNIER_FOURNISSEUR
+    fournisseurs = lister_fournisseurs()
+    erreurs = []
+    for fournisseur in fournisseurs:
+        nom = fournisseur["nom"]
+        if not fournisseur["cle"]:
+            erreurs.append(f"{nom} : clé vide")
+            continue
+        if not fournisseur["modele"]:
+            erreurs.append(f"{nom} : modèle non défini")
+            continue
+        try:
+            message = _appeler_un_fournisseur_outils(fournisseur, messages, schemas)
+            DERNIER_MODELE = fournisseur["modele"]
+            DERNIER_FOURNISSEUR = nom
+            return message, fournisseur["modele"]
+        except Exception as erreur:
+            erreurs.append(f"{nom} ({fournisseur['modele']}) : {type(erreur).__name__} - "
+                           f"{str(erreur)[:240]}")
+    raise ErreurLLM(
+        "La boucle d'agent n'a pas pu joindre de modèle compatible avec les outils. "
+        "Détail des essais :\n- " + "\n- ".join(erreurs or ["aucun fournisseur configuré"])
+    )
+
+
 def modele_qui_repond() -> str:
     """Texte à afficher à l'écran : « modele (fournisseur) », ou une chaîne vide."""
     if not DERNIER_MODELE:

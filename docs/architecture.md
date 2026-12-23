@@ -46,6 +46,9 @@ donner_indice(code_erreur: str, niveau: int) -> str
 chercher_dans_documents(mots: str) -> str
 dessiner_diagramme(modele: dict) -> str
 proposer_tables(modele: dict) -> dict            # Module B
+extraire_regles_gestion(texte: str) -> list[dict]        # citations exactes
+comparer_modele_enonce(modele: dict, regles: list[dict]) -> list[dict]
+comparer_a_l_enonce(enonce: str, modele: dict) -> dict   # outil de la boucle
 ```
 
 - `verifier_modele` rend une liste de constats
@@ -58,6 +61,7 @@ proposer_tables(modele: dict) -> dict            # Module B
 
 ```python
 appeler_llm(messages: list[dict], json_mode: bool = False) -> tuple[str, str]
+appeler_llm_outils(messages: list[dict], schemas: list[dict]) -> tuple[dict, str]
 ```
 
 Rend `(texte, nom_du_modèle)`. Ordre d'essai sans `FOURNISSEUR` :
@@ -80,13 +84,15 @@ audit_automatique(description: str, methode: str, niveau: str, on_etape=None,
                   type_diagramme: str = "classes") -> dict   # extension optionnelle
 ```
 
-Retour : uniquement les six clés du contrat
-`modele, erreurs, diagramme, rapport, journal, hypotheses`.
+Retour : les six clés du contrat `modele, erreurs, diagramme, rapport,
+journal, hypotheses`, plus `regles_gestion` (les citations retenues pour S1).
 
 Déroulé (cahier §10) :
 
-1. `extraire_modele` (3 essais en cas de JSON invalide) ;
-2. `verifier_modele` → constats triés (erreurs d'abord) ;
+1. `extraire_modele` (2 essais en cas de JSON invalide) ;
+2. `verifier_modele` → constats triés (S1, puis erreurs, puis avertissements) ;
+   `extraire_regles_gestion` puis `comparer_modele_enonce` ajoutent S1 si le
+   maximum cité contredit la cardinalité du modèle ;
 3. `dessiner_diagramme` ;
 4. pour chaque constat : `donner_indice(code, 1)`, `donner_indice(code, 2)`,
    puis `chercher_dans_documents(message_technique)` ;
@@ -96,6 +102,22 @@ Déroulé (cahier §10) :
 
 `on_etape(phrase)` est appelé pour chaque phrase ajoutée à `journal`, au fur
 et à mesure. L'interface l'utilise pour remplir le journal en direct.
+
+### Boucle d'agent (`agent.py`)
+
+```python
+audit_avec_boucle_agent(description, methode, niveau="L2",
+                        on_etape=None, type_diagramme="classes") -> dict
+```
+
+`llm.appeler_llm_outils` envoie au modèle les schémas de `SCHEMAS_OUTILS`
+(extraire, vérifier, comparer à l'énoncé, chercher dans le cours, dessiner,
+proposer les tables, demander un indice). Le modèle choisit les outils ; le
+journal note chaque outil, sa raison et le résultat appris. Huit étapes au
+maximum. Sans appel à `verifier_modele` après la dernière extraction, la
+boucle ne conclut pas. Si elle échoue, `audit_automatique` reprend et son
+journal est ajouté à celui de la boucle. La vérification finale est toujours
+recalculée par le code Python.
 
 ### Mémoire de session et états (`agent.py`)
 
@@ -109,8 +131,8 @@ L'extension ajoute `type_diagramme` (`classes`, `cas_utilisation`, `sequence`,
 `classes` par défaut.
 
 Quelques clés internes préfixées `_` complètent le dialogue sans modifier le
-contrat : `_sujet`, `_questions_posees`, `_comprehension`, et dans l'interface
-`_rapport_audit`, `_bilan`.
+contrat : `_sujet`, `_questions_posees`, `_comprehension`, `_enonce`,
+`_regles_gestion`, `_jury`, et dans l'interface `_rapport_audit`, `_bilan`.
 
 ## Ce que fait chaque module
 
@@ -131,7 +153,7 @@ contrat : `_sujet`, `_questions_posees`, `_comprehension`, et dans l'interface
 - `extraire_modele` : lit d'abord un JSON collé ; sinon construit le prompt
   d'extraction, appelle `llm.appeler_llm(json_mode=True)`, relit le JSON et le
   normalise. En cas de JSON illisible, redemande avec le message d'erreur
-  (3 essais au total). Avec `modele_courant`, demande une correction du modèle
+  (2 essais au total). Avec `modele_courant`, demande une correction du modèle
   complet (pour le mode mentor). Le prompt contient le complément
   `CONSIGNE_SOLUTION_EXERCICE` : pour un énoncé d'exercice, l'IA peut déduire
   les liens implicites ; ils sont conservés dans le champ `hypotheses` et
@@ -173,7 +195,9 @@ contrat : `_sujet`, `_questions_posees`, `_comprehension`, et dans l'interface
 Le mode mentor traite **une erreur à la fois** :
 
 - niveau 1 au départ ; chaque échec augmente le niveau (2, 3, 4) ;
-- le niveau 4 n'est donné qu'après au moins deux essais, ou sur demande explicite ;
+- le niveau 4 vient après trois corrections ratées, ou sur demande explicite ;
+- une question, un message hors sujet ou la suppression d'un élément ne fait pas monter le niveau ;
+- sans IA, l'explication est classée « à revoir » (jamais validée par sa longueur) ;
 - quand l'erreur disparaît, l'agent demande « Explique-moi avec tes mots pourquoi
   c'était nécessaire », puis range la notion dans `notions_maitrisees` ou
   `notions_a_revoir` ;
@@ -201,7 +225,7 @@ Un seul `gr.Blocks`, avec 4 onglets : 1. Audit, 2. Mentor, 3. Diagramme,
 |---|---|
 | Pas d'internet | `llm.py` essaie le fournisseur suivant, puis Ollama ; si rien ne répond : message clair |
 | Limite journalière | bascule vers le fournisseur configuré suivant puis Ollama (ou un seul si `FOURNISSEUR` est fixé) |
-| JSON invalide du modèle | 2 nouvelles tentatives (3 essais), puis demande de reformuler |
+| JSON invalide du modèle | une nouvelle tentative (2 essais au total), puis demande de reformuler |
 | Extraction impossible | `Audit impossible` dans le rapport, journal explicite, aucune exception |
 | Question hors sujet | le prompt système dit de ramener gentiment vers la conception |
 | Information absente | champ vide + hypothèse écrite dans `hypotheses` (ex. type supposé `String`) |

@@ -40,6 +40,7 @@ with open(DOSSIER / "hints.json", encoding="utf-8") as _fichier:
 # Codes figés (sert aux tests et à la documentation)
 CODES_UML = ["U1", "U2", "U3", "U4", "U5", "U6", "U7", "U8", "U9", "U10", "U11"]
 CODES_MERISE = ["M1", "M2", "M3", "M4", "M5", "M6", "M7", "M8", "M9"]
+CODES_SENS = ["S1"]
 
 
 # ---------------------------------------------------------------------------

@@ -19,7 +19,7 @@ if str(ROOT) not in sys.path:
 
 import outils
 import rules
-from rules import CODES_MERISE, CODES_UML
+from rules import CODES_MERISE, CODES_UML, CODES_SENS
 from regles_autres_uml import (
     CODES_ACTIVITE, CODES_CAS_UTILISATION, CODES_ETATS, CODES_SEQUENCE,
     CODES_OBJETS, CODES_COMMUNICATION, CODES_COMPOSANTS, CODES_DEPLOIEMENT,
@@ -272,7 +272,7 @@ def test_m5_signale_toujours_date_emprunt_dans_livre():
 # ---------------------------------------------------------------------------
 
 def test_hints_contiennent_tous_les_codes_et_les_4_niveaux():
-    assert set(rules.HINTS) == (set(CODES_UML) | set(CODES_MERISE)
+    assert set(rules.HINTS) == (set(CODES_UML) | set(CODES_MERISE) | set(CODES_SENS)
                                 | set(CODES_CAS_UTILISATION) | set(CODES_SEQUENCE)
                                 | set(CODES_ETATS) | set(CODES_ACTIVITE)
                                 | set(CODES_OBJETS) | set(CODES_COMMUNICATION)

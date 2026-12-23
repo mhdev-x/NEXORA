@@ -33,7 +33,8 @@ CLES_SESSION = {
     "historique", "journal",
 }
 
-CLES_AUDIT = {"modele", "erreurs", "diagramme", "rapport", "journal", "hypotheses"}
+CLES_AUDIT = {"modele", "erreurs", "diagramme", "rapport", "journal",
+              "hypotheses", "regles_gestion"}
 
 
 @pytest.fixture(autouse=True)
@@ -220,12 +221,14 @@ def test_le_modele_corrige_disparait_puis_question_de_comprehension(monkeypatch)
     assert session["_comprehension"] is not None
     assert session["erreurs"] == []
 
-    # Réponse longue : le repli (sans modèle) la considère comme une compréhension.
+    # Sans modèle d'IA, une réponse longue ne vaut plus compréhension : à revoir.
     reponse = agent.envoyer_message(
         session, "Parce que le lien entre Client et Commande passe par l'association."
     )
     assert session["etat"] == "BILAN"
-    assert session["notions_maitrisees"] == ["Clé étrangère déguisée dans une classe UML"]
+    assert session["notions_maitrisees"] == []
+    assert session["notions_a_revoir"] == ["Clé étrangère déguisée dans une classe UML"]
+    assert "à revoir" in reponse
     assert "Bilan" in reponse
 
 
@@ -312,7 +315,7 @@ def test_extraction_redemande_apres_un_texte_non_json(monkeypatch):
     assert "JSON" in appels[1][-1]["content"]
 
 
-def test_extraction_echoue_apres_trois_essais(monkeypatch):
+def test_extraction_echoue_apres_deux_essais(monkeypatch):
     monkeypatch.setattr(llm, "appeler_llm", lambda *a, **k: ("pas du json", "modele"))
     with pytest.raises(ErreurExtraction):
         outils.extraire_modele("n'importe quoi", "uml")
@@ -417,3 +420,274 @@ def test_la_sanitisation_ne_touche_pas_les_autres_blocs():
     assert "```json" in propre
     assert "```text" in propre
     assert "```mermaid" not in propre
+
+
+def test_trois_questions_ne_font_pas_monter_le_niveau_d_indice(monkeypatch):
+    session = agent.nouvelle_session("uml", "L2")
+    agent.valider_modele(session, json.dumps(UML_U9))
+    cle = "U9|Commande|id_client"
+    avant_niveau = session["niveau_indice"][cle]
+    avant_indices = session["nb_indices_utilises"]
+
+    def faux(messages, json_mode=False):
+        systeme = messages[0]["content"]
+        if "Réponds seulement OUI ou NON" in systeme:
+            return "OUI", "modele-test"
+        return "Une clé étrangère est une colonne qui référence une autre table.", "modele-test"
+
+    monkeypatch.setattr(llm, "appeler_llm", faux)
+    for question in ("C'est quoi une clé étrangère ?",
+                     "Pourquoi une clé étrangère pose-t-elle problème en UML ?",
+                     "Comment choisir le côté où la clé doit migrer ?"):
+        reponse = agent.envoyer_message(session, question)
+        assert "clé étrangère" in reponse.lower()
+        assert session["etat"] == "MENTORER"
+        assert session["niveau_indice"][cle] == avant_niveau
+        assert session["essais"][cle] == 0
+        assert session["nb_indices_utilises"] == avant_indices
+
+
+def test_une_question_hors_sujet_ne_touche_pas_au_niveau(monkeypatch):
+    session = agent.nouvelle_session("uml", "L2")
+    agent.valider_modele(session, json.dumps(UML_U9))
+    monkeypatch.setattr(llm, "appeler_llm", lambda messages, json_mode=False: ("NON", "modele-test"))
+    reponse = agent.envoyer_message(session, "Quelle est la capitale de la France ?")
+    assert "sort de ce cadre" in reponse
+    assert session["niveau_indice"]["U9|Commande|id_client"] == 1
+    assert session["essais"]["U9|Commande|id_client"] == 0
+
+
+def test_supprimer_la_classe_ne_compte_pas_comme_une_correction(monkeypatch):
+    session = agent.nouvelle_session("uml", "L2")
+    agent.valider_modele(session, json.dumps(UML_U9))
+    sans_commande = copy.deepcopy(UML_U9)
+    sans_commande["classes"] = [c for c in sans_commande["classes"] if c["nom"] != "Commande"]
+    monkeypatch.setattr(outils, "extraire_modele", lambda *a, **k: copy.deepcopy(sans_commande))
+    reponse = agent.envoyer_message(session, "J'ai supprimé la classe Commande.")
+    assert "supprimé du modèle" in reponse
+    assert session["niveau_indice"]["U9|Commande|id_client"] == 1
+    assert session["essais"]["U9|Commande|id_client"] == 0
+    assert "Commande" in session["modele"]["classes"][1]["nom"]
+
+
+# --- Comparaison du modèle à l'énoncé --------------------------------------
+
+def _mcd_boutique_inverse():
+    def entite(nom, cle):
+        return {"nom": nom, "attributs": [{"nom": cle, "identifiant": True}]}
+    return {"methode": "merise",
+            "entites": [entite("Client", "id_client"), entite("Commande", "id_commande")],
+            "associations": [{"nom": "passer", "pattes": [
+                {"entite": "Client", "cardinalite": "1,1"},
+                {"entite": "Commande", "cardinalite": "0,N"}]}]}
+
+
+def test_comparer_enonce_signale_l_ancien_exemple_boutique():
+    regles = [{"phrase": "un client passe plusieurs commandes",
+               "sujet": "Client", "objet": "Commande", "max": "N"}]
+    constats = outils.comparer_modele_enonce(_mcd_boutique_inverse(), regles)
+    assert len(constats) == 1
+    c = constats[0]
+    assert c["code"] == "S1"
+    assert "un client passe plusieurs commandes" in c["question"]
+    assert "Client (1,1)" in c["question"]
+
+
+def test_comparer_enonce_ne_signale_pas_le_mcd_corrige():
+    corrige = _mcd_boutique_inverse()
+    corrige["associations"][0]["pattes"][0]["cardinalite"] = "0,N"
+    corrige["associations"][0]["pattes"][1]["cardinalite"] = "1,1"
+    regles = [{"phrase": "un client passe plusieurs commandes",
+               "sujet": "Client", "objet": "Commande", "max": "N"}]
+    assert outils.comparer_modele_enonce(corrige, regles) == []
+
+
+def test_extraire_regles_refuse_une_phrase_absente_de_l_enonce(monkeypatch):
+    reponse = {"regles": [
+        {"phrase": "un client passe plusieurs commandes", "sujet": "Client",
+         "objet": "Commande", "max": "N"},
+        {"phrase": "un client aime les pizzas", "sujet": "Client",
+         "objet": "Pizza", "max": "N"},
+    ]}
+    monkeypatch.setattr(llm, "appeler_llm",
+                        lambda messages, json_mode=False: (json.dumps(reponse), "modele-test"))
+    regles = outils.extraire_regles_gestion("Un client passe plusieurs commandes.")
+    assert len(regles) == 1
+    assert regles[0]["phrase"] == "un client passe plusieurs commandes"
+
+
+def test_audit_met_la_contradiction_en_tete_avant_le_bloc_json(monkeypatch):
+    monkeypatch.setattr(outils, "extraire_modele", lambda *a, **k: _mcd_boutique_inverse())
+    monkeypatch.setattr(outils, "extraire_regles_gestion", lambda texte: [{
+        "phrase": "un client passe plusieurs commandes", "sujet": "Client",
+        "objet": "Commande", "max": "N"}])
+    resultat = agent.audit_automatique("Un client passe plusieurs commandes.", "merise", "L2")
+    assert resultat["erreurs"][0]["code"] == "S1"
+    rapport = resultat["rapport"]
+    assert rapport.index("## Contradiction avec l'énoncé") < rapport.index("```json")
+    assert "Client (1,1)" in rapport
+
+
+# --- Boucle d'agent : le LLM choisit ses outils -----------------------------
+
+def _reponse_outil(nom, arguments, identifiant, contenu=""):
+    return {"role": "assistant", "content": contenu, "tool_calls": [{
+        "id": identifiant, "type": "function",
+        "function": {"name": nom, "arguments": json.dumps(arguments)}}]}
+
+
+def _faux_parcours_agent(messages, schemas):
+    """Simule deux parcours: avec ou sans recherche documentaire."""
+    nb_outils = sum(1 for m in messages if m.get("role") == "tool")
+    enonce = messages[1]["content"]
+    if nb_outils == 0:
+        return _reponse_outil("extraire_modele", {"texte": "énoncé", "methode": "uml"},
+                              "a1", "Je vais extraire le modèle."), "modele-test"
+    if nb_outils == 1:
+        return _reponse_outil("verifier_modele", {"modele": copy.deepcopy(UML_CORRECT)},
+                              "a2", "Je vais vérifier le modèle."), "modele-test"
+    if nb_outils == 2 and "bibliothèque" in enonce:
+        return _reponse_outil("chercher_dans_documents", {"mots": "cardinalité"},
+                              "a3", "Je cherche un cours sur les cardinalités."), "modele-test"
+    if nb_outils == (3 if "bibliothèque" in enonce else 2):
+        return _reponse_outil("verifier_modele", {"modele": copy.deepcopy(UML_CORRECT)},
+                              "a4", "Je vérifie le modèle final."), "modele-test"
+    return {"role": "assistant", "content": "Terminé.", "tool_calls": []}, "modele-test"
+
+
+def test_boucle_agent_journalise_les_outils_choisis(monkeypatch):
+    monkeypatch.setitem(outils.FONCTIONS, "extraire_modele",
+                        lambda **kwargs: copy.deepcopy(UML_CORRECT))
+    monkeypatch.setattr(llm, "appeler_llm_outils", _faux_parcours_agent)
+    resultat = agent.audit_avec_boucle_agent(
+        "Une bibliothèque prête des livres et des adhérents.", "uml", "L2")
+    journal = "\n".join(resultat["journal"])
+    assert "l'agent choisit extraire_modele" in journal
+    assert "l'agent choisit chercher_dans_documents" in journal
+    assert "l'agent choisit verifier_modele" in journal
+    assert "Raison : Je cherche un cours sur les cardinalités." in journal
+    assert resultat["modele"]["methode"] == "uml"
+    assert set(resultat) == CLES_AUDIT
+
+
+def test_deux_enonces_donnent_deux_parcours_differents_dans_le_journal(monkeypatch):
+    monkeypatch.setitem(outils.FONCTIONS, "extraire_modele",
+                        lambda **kwargs: copy.deepcopy(UML_CORRECT))
+    monkeypatch.setattr(llm, "appeler_llm_outils", _faux_parcours_agent)
+    a = agent.audit_avec_boucle_agent("Un site de vente.", "uml", "L2")
+    b = agent.audit_avec_boucle_agent("Une bibliothèque prête des livres.", "uml", "L2")
+    ja, jb = "\n".join(a["journal"]), "\n".join(b["journal"])
+    assert "chercher_dans_documents" not in ja
+    assert "chercher_dans_documents" in jb
+    assert ja != jb
+
+
+def test_appeler_llm_outils_transmet_les_schemas_au_fournisseur(monkeypatch):
+    vus = {}
+
+    def faux(fournisseur, messages, schemas):
+        vus["schemas"] = schemas
+        vus["messages"] = messages
+        return {"role": "assistant", "content": "",
+                "tool_calls": [{"id": "x", "type": "function",
+                                "function": {"name": "verifier_modele",
+                                             "arguments": "{}"}}]}
+
+    monkeypatch.setattr(llm, "lister_fournisseurs", lambda: [{
+        "nom": "test", "modele": "modele-test", "cle": "x",
+        "base_url": "https://example.invalid/v1"}])
+    monkeypatch.setattr(llm, "_appeler_un_fournisseur_outils", faux)
+    message, modele = llm.appeler_llm_outils([{"role": "user", "content": "x"}], agent.SCHEMAS_OUTILS)
+    assert vus["schemas"] is agent.SCHEMAS_OUTILS
+    assert message["tool_calls"][0]["function"]["name"] == "verifier_modele"
+    assert modele == "modele-test"
+
+
+# --- Jury virtuel -----------------------------------------------------------
+
+def _faux_jury(messages, json_mode=False):
+    systeme = messages[0]["content"]
+    if "Prépare exactement trois questions" in systeme:
+        return json.dumps({"questions": [
+            {"question": "Pourquoi la classe Client a-t-elle cet identifiant ?", "element": "Client"},
+            {"question": "Que garantit la multiplicité de Commande ?", "element": "Commande"},
+            {"question": "Pourquoi id_client est-il dans Commande ?", "element": "id_client"},
+        ]}), "modele-test"
+    if "Évalue la réponse de l'étudiant" in systeme:
+        bas = messages[-1]["content"].lower()
+        if "je ne sais pas" in bas:
+            return json.dumps({"precise": False,
+                               "feedback": "Explique le lien avec le modèle, pas seulement le nom."}), "modele-test"
+        return json.dumps({"precise": True, "feedback": "Bonne justification."}), "modele-test"
+    return "réponse libre", "modele-test"
+
+
+def test_jury_virtuel_pose_trois_questions_liees_au_modele(monkeypatch):
+    session = agent.nouvelle_session("uml", "L2")
+    session["modele"] = copy.deepcopy(UML_CORRECT)
+    session["etat"] = "BILAN"
+    monkeypatch.setattr(llm, "appeler_llm", _faux_jury)
+    reponse = agent.demarrer_jury_virtuel(session)
+    assert "question 1 sur 3" in reponse
+    questions = session["_jury"]["questions"]
+    assert len(questions) == 3
+    noms = set(agent._noms_presents(UML_CORRECT))
+    assert all(q["element"] in noms for q in questions)
+
+
+def test_jury_virtuel_relance_une_reponse_vague_puis_donne_le_bilan(monkeypatch):
+    session = agent.nouvelle_session("uml", "L2")
+    session["modele"] = copy.deepcopy(UML_CORRECT)
+    session["etat"] = "BILAN"
+    monkeypatch.setattr(llm, "appeler_llm", _faux_jury)
+    agent.demarrer_jury_virtuel(session)
+    vague = agent.envoyer_message(session, "Je ne sais pas.")
+    assert "Réponse encore vague" in vague
+    assert session["_jury"]["index"] == 0
+    encore_vague = agent.envoyer_message(session, "Je ne sais pas.")
+    assert "question 2 sur 3" in encore_vague
+    agent.envoyer_message(session, "Commande a une multiplicité 0..* car un client passe plusieurs commandes.")
+    fin = agent.envoyer_message(session, "Id_client référence le client de la commande.")
+    assert "Bilan du jury virtuel" in fin
+    assert session["_jury"]["actif"] is False
+    assert "Client" in session["_jury"]["notions_fragiles"]
+
+
+def test_boucle_agent_ne_laisse_pas_le_llm_corriger_le_modele(monkeypatch):
+    modele_eleve = copy.deepcopy(UML_U9)
+    monkeypatch.setitem(outils.FONCTIONS, "extraire_modele",
+                        lambda **kwargs: copy.deepcopy(modele_eleve))
+
+    def faux(messages, schemas):
+        nb = sum(1 for m in messages if m.get("role") == "tool")
+        if nb == 0:
+            return _reponse_outil("extraire_modele", {"texte": "x", "methode": "uml"}, "x1"), "m"
+        if nb == 1:
+            modele_corrige = copy.deepcopy(modele_eleve)
+            modele_corrige["classes"][1]["attributs"] = [
+                a for a in modele_corrige["classes"][1]["attributs"] if a["nom"] != "id_client"]
+            return _reponse_outil("verifier_modele", {"modele": modele_corrige}, "x2"), "m"
+        return {"role": "assistant", "content": "Fin.", "tool_calls": []}, "m"
+
+    monkeypatch.setattr(llm, "appeler_llm_outils", faux)
+    resultat = agent.audit_avec_boucle_agent("Un modèle à vérifier.", "uml", "L2")
+    assert [e["code"] for e in resultat["erreurs"]] == ["U9"]
+
+
+def test_comparer_enonce_uml_lit_la_multiplicite_du_cote_objet():
+    modele = copy.deepcopy(UML_CORRECT)
+    for association in modele["associations"]:
+        if association.get("nom") == "passe":
+            for extremite in association["extremites"]:
+                if extremite.get("classe") == "Commande":
+                    extremite["multiplicite"] = "1"
+    regles = [{"phrase": "un client passe plusieurs commandes",
+               "sujet": "Client", "objet": "Commande", "max": "N"}]
+    constats = outils.comparer_modele_enonce(modele, regles)
+    assert constats and constats[0]["code"] == "S1"
+    assert "Commande (1)" in constats[0]["question"]
+
+
+def test_chaque_schema_d_outil_correspond_a_une_fonction():
+    noms_schemas = {s["function"]["name"] for s in agent.SCHEMAS_OUTILS}
+    assert noms_schemas <= set(outils.FONCTIONS)

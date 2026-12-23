@@ -110,7 +110,7 @@ def test_audit_autonome_sans_ia(type_):
         json.dumps(CORRECTS[type_]), "uml", "L2", type_diagramme=type_
     )
     assert set(resultat) == {"modele", "erreurs", "diagramme", "rapport",
-                             "journal", "hypotheses"}
+                             "journal", "hypotheses", "regles_gestion"}
     assert resultat["modele"]["type_diagramme"] == type_
     assert resultat["erreurs"] == []
     assert resultat["diagramme"].startswith("flowchart")

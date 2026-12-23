@@ -19,6 +19,8 @@ import json
 import queue
 import sys
 import threading
+from pathlib import Path
+from urllib.parse import quote
 
 import gradio as gr
 
@@ -26,6 +28,10 @@ import agent
 import llm
 import outils
 from prompts import MODELE_PROMPT_DETAILLE, MODELES_PROMPTS_DETAILLES
+
+MERMAID_LOCAL = Path(__file__).resolve().parent / "assets" / "mermaid.min.js"
+if MERMAID_LOCAL.exists() and hasattr(gr, "set_static_paths"):
+    gr.set_static_paths([str(MERMAID_LOCAL)])
 
 # Font Awesome uniquement : aucun emoji dans l'interface (cahier §12).
 FONT_AWESOME = (
@@ -83,9 +89,13 @@ def _json_de_session(session) -> str:
 
 def _iframe_mermaid(code: str) -> str:
     """Un iframe srcdoc qui charge Mermaid.js et affiche le code fourni."""
+    if MERMAID_LOCAL.exists():
+        source = "/gradio_api/file=" + quote(str(MERMAID_LOCAL), safe="/")
+    else:
+        source = "https://cdn.jsdelivr.net/npm/mermaid@13/dist/mermaid.min.js"
     document = (
         "<!doctype html><html><head><meta charset='utf-8'>"
-        "<script src='https://cdn.jsdelivr.net/npm/mermaid@13/dist/mermaid.min.js'></script>"
+        "<script src='" + html.escape(source, quote=True) + "'></script>"
         "<style>body{margin:0;padding:10px;font-family:system-ui,sans-serif;background:#fff}"
         "</style></head><body><pre class='mermaid'>"
         + html.escape(code)
@@ -326,6 +336,15 @@ def passer_en_mentor_et_afficher(session, chat):
     return (*passer_en_mentor(session, chat), gr.update(selected="mentor"))
 
 
+def lancer_jury_virtuel_ui(session, chat):
+    """Bouton du bilan : trois questions de soutenance, réponses dans le chat."""
+    if session is None:
+        return _sorties(None, chat)
+    reponse = agent.demarrer_jury_virtuel(session)
+    chat = list(chat or []) + [{"role": "assistant", "content": reponse}]
+    return _sorties(session, chat)
+
+
 def valider_et_afficher_mentor(json_text, chat, session, methode, niveau,
                                type_uml: str = "classes"):
     """Valider le JSON puis ouvrir l'onglet Mode mentor pour voir la suite."""
@@ -367,7 +386,7 @@ def lancer_audit(description, methode, niveau, session, chat,
 
     def travail():
         try:
-            resultat["valeur"] = agent.audit_automatique(
+            resultat["valeur"] = agent.audit_avec_boucle_agent(
                 description, methode, niveau, on_etape=on_etape,
                 type_diagramme=type_uml
             )
@@ -401,6 +420,7 @@ def lancer_audit(description, methode, niveau, session, chat,
 
     r = resultat["valeur"]
     session = agent.session_depuis_audit(r, methode, niveau)
+    session["_enonce"] = description
     session["_rapport_audit"] = r.get("rapport", "")
     session["_bilan"] = ""
     if agent._modele_est_vide(r.get("modele") or {}) or not r.get("erreurs"):
@@ -503,6 +523,11 @@ def creer_interface():
                 )
                 with gr.Accordion("Bilan", open=False):
                     bilan_md = gr.Markdown()
+                    gr.Markdown(
+                        "Après le bilan, lance le jury virtuel : il pose trois questions "
+                        "sur ton modèle. Réponds dans le dialogue ci-dessus."
+                    )
+                    bouton_jury = gr.Button("Lancer le jury virtuel")
 
             with gr.Tab("3. Diagramme", id="diagramme"):
                 gr.Markdown(
@@ -578,6 +603,12 @@ def creer_interface():
             passer_en_mentor_et_afficher,
             inputs=[session_state, chatbot],
             outputs=sorties + [onglets_principaux],
+        )
+
+        bouton_jury.click(
+            lancer_jury_virtuel_ui,
+            inputs=[session_state, chatbot],
+            outputs=sorties,
         )
 
         bouton_moduleb.click(

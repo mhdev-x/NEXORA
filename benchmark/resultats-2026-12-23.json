@@ -1,0 +1,416 @@
+{
+  "date": "2026-12-23",
+  "modele": "openai/gpt-oss-20b",
+  "nb_enonces": 20,
+  "succes_exacts": 20,
+  "codes_attendus": 21,
+  "codes_trouves": 21,
+  "codes_manques": 0,
+  "codes_inventes": 0,
+  "duree_secondes": 733.0,
+  "resultats": [
+    {
+      "id": "U01",
+      "methode": "uml",
+      "niveau": "L2",
+      "attendu": [
+        "U4"
+      ],
+      "obtenu": [
+        "U4"
+      ],
+      "trouves": [
+        "U4"
+      ],
+      "manques": [],
+      "inventes": [],
+      "succes": true,
+      "modele": "openai/gpt-oss-20b",
+      "secondes": 5.6,
+      "erreur": ""
+    },
+    {
+      "id": "U02",
+      "methode": "uml",
+      "niveau": "L2",
+      "attendu": [
+        "U9"
+      ],
+      "obtenu": [
+        "U9"
+      ],
+      "trouves": [
+        "U9"
+      ],
+      "manques": [],
+      "inventes": [],
+      "succes": true,
+      "modele": "openai/gpt-oss-20b",
+      "secondes": 38.9,
+      "erreur": ""
+    },
+    {
+      "id": "U03",
+      "methode": "uml",
+      "niveau": "L2",
+      "attendu": [
+        "U6"
+      ],
+      "obtenu": [
+        "U6"
+      ],
+      "trouves": [
+        "U6"
+      ],
+      "manques": [],
+      "inventes": [],
+      "succes": true,
+      "modele": "openai/gpt-oss-20b",
+      "secondes": 45.4,
+      "erreur": ""
+    },
+    {
+      "id": "U04",
+      "methode": "uml",
+      "niveau": "L2",
+      "attendu": [
+        "U1"
+      ],
+      "obtenu": [
+        "U1"
+      ],
+      "trouves": [
+        "U1"
+      ],
+      "manques": [],
+      "inventes": [],
+      "succes": true,
+      "modele": "openai/gpt-oss-20b",
+      "secondes": 38.0,
+      "erreur": ""
+    },
+    {
+      "id": "U05",
+      "methode": "uml",
+      "niveau": "L2",
+      "attendu": [
+        "U2"
+      ],
+      "obtenu": [
+        "U2"
+      ],
+      "trouves": [
+        "U2"
+      ],
+      "manques": [],
+      "inventes": [],
+      "succes": true,
+      "modele": "openai/gpt-oss-20b",
+      "secondes": 19.3,
+      "erreur": ""
+    },
+    {
+      "id": "U06",
+      "methode": "uml",
+      "niveau": "L2",
+      "attendu": [
+        "U3"
+      ],
+      "obtenu": [
+        "U3"
+      ],
+      "trouves": [
+        "U3"
+      ],
+      "manques": [],
+      "inventes": [],
+      "succes": true,
+      "modele": "openai/gpt-oss-20b",
+      "secondes": 46.6,
+      "erreur": ""
+    },
+    {
+      "id": "U07",
+      "methode": "uml",
+      "niveau": "L2",
+      "attendu": [
+        "U5"
+      ],
+      "obtenu": [
+        "U5"
+      ],
+      "trouves": [
+        "U5"
+      ],
+      "manques": [],
+      "inventes": [],
+      "succes": true,
+      "modele": "openai/gpt-oss-20b",
+      "secondes": 16.7,
+      "erreur": ""
+    },
+    {
+      "id": "U08",
+      "methode": "uml",
+      "niveau": "L2",
+      "attendu": [
+        "U7"
+      ],
+      "obtenu": [
+        "U7"
+      ],
+      "trouves": [
+        "U7"
+      ],
+      "manques": [],
+      "inventes": [],
+      "succes": true,
+      "modele": "openai/gpt-oss-20b",
+      "secondes": 38.7,
+      "erreur": ""
+    },
+    {
+      "id": "U09",
+      "methode": "uml",
+      "niveau": "L2",
+      "attendu": [
+        "U8"
+      ],
+      "obtenu": [
+        "U8"
+      ],
+      "trouves": [
+        "U8"
+      ],
+      "manques": [],
+      "inventes": [],
+      "succes": true,
+      "modele": "openai/gpt-oss-20b",
+      "secondes": 40.1,
+      "erreur": ""
+    },
+    {
+      "id": "U10",
+      "methode": "uml",
+      "niveau": "L2",
+      "attendu": [
+        "U11"
+      ],
+      "obtenu": [
+        "U11"
+      ],
+      "trouves": [
+        "U11"
+      ],
+      "manques": [],
+      "inventes": [],
+      "succes": true,
+      "modele": "openai/gpt-oss-20b",
+      "secondes": 49.1,
+      "erreur": ""
+    },
+    {
+      "id": "M01",
+      "methode": "merise",
+      "niveau": "L2",
+      "attendu": [
+        "M1"
+      ],
+      "obtenu": [
+        "M1"
+      ],
+      "trouves": [
+        "M1"
+      ],
+      "manques": [],
+      "inventes": [],
+      "succes": true,
+      "modele": "openai/gpt-oss-20b",
+      "secondes": 32.9,
+      "erreur": ""
+    },
+    {
+      "id": "M02",
+      "methode": "merise",
+      "niveau": "L2",
+      "attendu": [
+        "M4"
+      ],
+      "obtenu": [
+        "M4"
+      ],
+      "trouves": [
+        "M4"
+      ],
+      "manques": [],
+      "inventes": [],
+      "succes": true,
+      "modele": "openai/gpt-oss-20b",
+      "secondes": 38.4,
+      "erreur": ""
+    },
+    {
+      "id": "M03",
+      "methode": "merise",
+      "niveau": "L2",
+      "attendu": [
+        "M7",
+        "M8"
+      ],
+      "obtenu": [
+        "M7",
+        "M8"
+      ],
+      "trouves": [
+        "M7",
+        "M8"
+      ],
+      "manques": [],
+      "inventes": [],
+      "succes": true,
+      "modele": "openai/gpt-oss-20b",
+      "secondes": 41.4,
+      "erreur": ""
+    },
+    {
+      "id": "M04",
+      "methode": "merise",
+      "niveau": "L2",
+      "attendu": [
+        "M2"
+      ],
+      "obtenu": [
+        "M2"
+      ],
+      "trouves": [
+        "M2"
+      ],
+      "manques": [],
+      "inventes": [],
+      "succes": true,
+      "modele": "openai/gpt-oss-20b",
+      "secondes": 55.0,
+      "erreur": ""
+    },
+    {
+      "id": "M05",
+      "methode": "merise",
+      "niveau": "L2",
+      "attendu": [
+        "M3"
+      ],
+      "obtenu": [
+        "M3"
+      ],
+      "trouves": [
+        "M3"
+      ],
+      "manques": [],
+      "inventes": [],
+      "succes": true,
+      "modele": "openai/gpt-oss-20b",
+      "secondes": 45.3,
+      "erreur": ""
+    },
+    {
+      "id": "M06",
+      "methode": "merise",
+      "niveau": "L2",
+      "attendu": [
+        "M5"
+      ],
+      "obtenu": [
+        "M5"
+      ],
+      "trouves": [
+        "M5"
+      ],
+      "manques": [],
+      "inventes": [],
+      "succes": true,
+      "modele": "openai/gpt-oss-20b",
+      "secondes": 59.1,
+      "erreur": ""
+    },
+    {
+      "id": "M07",
+      "methode": "merise",
+      "niveau": "L2",
+      "attendu": [
+        "M6"
+      ],
+      "obtenu": [
+        "M6"
+      ],
+      "trouves": [
+        "M6"
+      ],
+      "manques": [],
+      "inventes": [],
+      "succes": true,
+      "modele": "openai/gpt-oss-20b",
+      "secondes": 23.5,
+      "erreur": ""
+    },
+    {
+      "id": "M08",
+      "methode": "merise",
+      "niveau": "L2",
+      "attendu": [
+        "M8"
+      ],
+      "obtenu": [
+        "M8"
+      ],
+      "trouves": [
+        "M8"
+      ],
+      "manques": [],
+      "inventes": [],
+      "succes": true,
+      "modele": "openai/gpt-oss-20b",
+      "secondes": 33.4,
+      "erreur": ""
+    },
+    {
+      "id": "M09",
+      "methode": "merise",
+      "niveau": "L2",
+      "attendu": [
+        "M9"
+      ],
+      "obtenu": [
+        "M9"
+      ],
+      "trouves": [
+        "M9"
+      ],
+      "manques": [],
+      "inventes": [],
+      "succes": true,
+      "modele": "openai/gpt-oss-20b",
+      "secondes": 49.5,
+      "erreur": ""
+    },
+    {
+      "id": "M10",
+      "methode": "merise",
+      "niveau": "L2",
+      "attendu": [
+        "M6"
+      ],
+      "obtenu": [
+        "M6"
+      ],
+      "trouves": [
+        "M6"
+      ],
+      "manques": [],
+      "inventes": [],
+      "succes": true,
+      "modele": "openai/gpt-oss-20b",
+      "secondes": 16.2,
+      "erreur": ""
+    }
+  ]
+}

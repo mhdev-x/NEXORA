@@ -25,6 +25,8 @@ import llm
 import rules
 from prompts import (
     CONSIGNE_CORRECTION,
+    CONSIGNE_REGLES_GESTION,
+    PROMPT_SYSTEME,
     prompt_extraction,
 )
 
@@ -617,11 +619,11 @@ def extraire_modele(texte: str, methode: str,
 
     - Si l'étudiant colle déjà un modèle JSON, on le lit sans appeler le modèle.
     - Sinon, on demande au modèle d'IA avec la consigne d'extraction, on relit
-      le JSON ; s'il est invalide on redemande DEUX FOIS (trois essais au total).
+      le JSON ; s'il est invalide on redemande UNE FOIS (deux essais au total).
     - Si modele_courant est fourni, on demande d'appliquer uniquement la
       correction demandée à ce modèle et de rendre le modèle complet.
 
-    Lève ErreurExtraction si les trois essais échouent.
+    Lève ErreurExtraction si les deux essais échouent.
     """
     methode = _texte(methode).lower()
     if methode not in {"uml", "merise"}:
@@ -661,7 +663,7 @@ def extraire_modele(texte: str, methode: str,
     ]
 
     derniere_erreur = "réponse inutilisable"
-    for essai in range(3):
+    for essai in range(2):
         try:
             reponse, _modele = llm.appeler_llm(messages, json_mode=True)
         except llm.ErreurConfiguration as erreur:
@@ -701,10 +703,162 @@ def extraire_modele(texte: str, methode: str,
             })
 
     raise ErreurExtraction(
-        f"Je n'ai pas réussi à extraire un modèle {methode} après trois essais "
+        f"Je n'ai pas réussi à extraire un modèle {methode} après deux essais "
         f"({derniere_erreur}). Reformule ta description en précisant les classes ou "
         "entités, leurs attributs et leurs associations, puis réessaie."
     )
+
+
+# ---------------------------------------------------------------------------
+# 1 bis. comparaison du modèle avec les règles de gestion de l'énoncé
+# ---------------------------------------------------------------------------
+
+def _citation_normalisee(texte: str) -> str:
+    t = _texte(texte).replace("’", "'").replace("‘", "'")
+    t = t.replace("«", "").replace("»", "").replace("“", '"').replace("”", '"')
+    t = _sans_accents(t).lower()
+    return re.sub(r"\s+", " ", t).strip(" .!?;:")
+
+
+def _phrase_est_dans_enonce(phrase: str, enonce: str) -> bool:
+    p = _citation_normalisee(phrase)
+    return bool(p) and p in _citation_normalisee(enonce)
+
+
+def _max_attendu(valeur) -> str | None:
+    t = _texte(valeur).upper().replace(" ", "")
+    if not t:
+        return None
+    if t in {"1", "UN", "UNE", "0..1", "1..1"} or t.endswith("1"):
+        return "1"
+    if t in {"N", "PLUSIEURS", "PLUSIEUR", "*", "0..*", "1..*"} or t.endswith("N") or t.endswith("*"):
+        return "N"
+    return None
+
+
+def _max_dans_modele(valeur) -> str | None:
+    t = _texte(valeur).upper().replace(" ", "")
+    if not t:
+        return None
+    if "*" in t or t.endswith("N") or t in {"N", "PLUSIEURS"}:
+        return "N"
+    if t in {"1", "0..1", "1..1", "0,1", "1,1"}:
+        return "1"
+    return None
+
+
+def extraire_regles_gestion(texte: str) -> list[dict]:
+    """Demande au LLM les règles de gestion et refuse toute citation inventée.
+
+    Chaque règle rendue contient : phrase, sujet, objet, max. Une règle dont
+    la phrase ne figure pas mot pour mot dans l'énoncé est écartée.
+    """
+    texte = _texte(texte)
+    if not texte or _lire_json(texte) is not None:
+        return []
+    messages = [
+        {"role": "system", "content": PROMPT_SYSTEME + "\n\n" + CONSIGNE_REGLES_GESTION},
+        {"role": "user", "content": texte},
+    ]
+    donnees = None
+    for essai in range(2):
+        try:
+            reponse, _modele = llm.appeler_llm(messages, json_mode=True)
+        except Exception:
+            return []
+        donnees = _lire_json(reponse)
+        if isinstance(donnees, dict) and isinstance(donnees.get("regles"), list):
+            break
+        messages += [
+            {"role": "assistant", "content": reponse or ""},
+            {"role": "user", "content": "Réponds uniquement par un objet JSON avec la clé regles."},
+        ]
+        donnees = None
+    if not isinstance(donnees, dict) or not isinstance(donnees.get("regles"), list):
+        return []
+
+    regles = []
+    for brute in donnees["regles"]:
+        if not isinstance(brute, dict):
+            continue
+        phrase = _texte(brute.get("phrase"))
+        sujet = _texte(brute.get("sujet"))
+        objet = _texte(brute.get("objet"))
+        maxi = _max_attendu(brute.get("max"))
+        if not (phrase and sujet and objet and maxi):
+            continue
+        if not _phrase_est_dans_enonce(phrase, texte):
+            continue  # citation refusée : elle ne figure pas mot pour mot
+        regles.append({"phrase": phrase, "sujet": sujet, "objet": objet, "max": maxi})
+    return regles
+
+
+def comparer_modele_enonce(modele: dict, regles: list[dict]) -> list[dict]:
+    """Compare en Python le maximum annoncé et la cardinalité écrite.
+
+    Ne dépend pas du LLM : les règles ont déjà été extraites et citées.
+    Retourne des constats S1 prêts pour le rapport et le mentor.
+    """
+    if not isinstance(modele, dict) or not regles:
+        return []
+    methode = _texte(modele.get("methode")).lower()
+    if methode == "merise":
+        entites = [_texte(e.get("nom")) for e in modele.get("entites", []) if isinstance(e, dict)]
+        associations = modele.get("associations", [])
+        attr_entite, attr_max, attr_lien = "entite", "cardinalite", "pattes"
+        def cote_compare(pattes, sujet): return next(
+            (p for p in pattes if _cle_meme(p.get(attr_entite), sujet)), None)
+    elif (methode == "uml" and modele.get("type_diagramme", "classes") == "classes"):
+        entites = [_texte(e.get("nom")) for e in modele.get("classes", []) if isinstance(e, dict)]
+        associations = modele.get("associations", [])
+        attr_entite, attr_max, attr_lien = "classe", "multiplicite", "extremites"
+        def cote_compare(extremites, objet): return next(
+            (p for p in extremites if _cle_meme(p.get(attr_entite), objet)), None)
+    else:
+        return []
+
+    constats = []
+    for regle in regles:
+        sujet, objet = _texte(regle.get("sujet")), _texte(regle.get("objet"))
+        attendu = _max_attendu(regle.get("max"))
+        if not (sujet and objet and attendu):
+            continue
+        if not any(_cle_meme(n, sujet) for n in entites) or not any(_cle_meme(n, objet) for n in entites):
+            continue
+        rencontres = []
+        for association in associations:
+            if not isinstance(association, dict):
+                continue
+            extremites = association.get(attr_lien) or []
+            cote_valide = (cote_compare(extremites, sujet) if methode == "merise"
+                           else cote_compare(extremites, objet))
+            noms = [_texte(x.get(attr_entite)) for x in extremites if isinstance(x, dict)]
+            if cote_valide is None or not any(_cle_meme(n, sujet) for n in noms) or not any(_cle_meme(n, objet) for n in noms):
+                continue
+            actual = _max_dans_modele(cote_valide.get(attr_max))
+            if actual is None:
+                continue
+            ph = _texte(association.get("nom")) or "association sans nom"
+            rencontres.append((ph, cote_valide.get(attr_max), actual))
+            if actual == attendu:
+                rencontres = []
+                break
+        if not rencontres:
+            continue
+        nom_assoc, affiche, actual = rencontres[0]
+        if methode == "merise":
+            question = (f"Ton énoncé dit « {regle['phrase']} », mais ton MCD écrit "
+                        f"{sujet} ({affiche}). Lequel des deux est juste ?")
+        else:
+            question = (f"Ton énoncé dit « {regle['phrase']} », mais ton diagramme écrit "
+                        f"{objet} ({affiche}). Lequel des deux est juste ?")
+        constats.append({
+            "code": "S1", "gravite": "erreur", "elements": [sujet, objet],
+            "message_technique": question, "question": question,
+            "phrase": regle["phrase"], "sujet": sujet, "objet": objet,
+            "max_attendu": attendu, "max_modele": actual, "association": nom_assoc,
+        })
+    return constats
 
 
 # ---------------------------------------------------------------------------
@@ -1703,8 +1857,15 @@ def generer_sql(resultat: dict) -> str:
 # Le dictionnaire du kit : nom -> fonction
 # ---------------------------------------------------------------------------
 
+def comparer_a_l_enonce(enonce: str, modele: dict) -> dict:
+    """Outil agent : extraire les citations, puis comparer maxima et cardinalités."""
+    regles = extraire_regles_gestion(enonce)
+    return {"regles": regles, "contradictions": comparer_modele_enonce(modele, regles)}
+
+
 FONCTIONS = {
     "extraire_modele": extraire_modele,
+    "comparer_a_l_enonce": comparer_a_l_enonce,
     "verifier_modele": verifier_modele,
     "donner_indice": donner_indice,
     "chercher_dans_documents": chercher_dans_documents,

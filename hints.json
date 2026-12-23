@@ -502,5 +502,12 @@
     "niveau_2": "La liste des nœuds est vide.",
     "niveau_3": "Un diagramme de déploiement montre les ressources matérielles ou d'exécution : il commence par un ou plusieurs nœuds.",
     "niveau_4": "Ajoute au moins un nœud avec ses artefacts."
+  },
+  "S1": {
+    "message_technique": "Contradiction entre l'énoncé et le modèle",
+    "niveau_1": "Relis la phrase de l'énoncé et regarde la cardinalité écrite dans ton modèle : sont-elles d'accord ?",
+    "niveau_2": "L'énoncé annonce un maximum (plusieurs ou un seul) et Python le compare à la cardinalité du modèle. Les deux ne disent pas la même chose.",
+    "niveau_3": "Si l'énoncé dit « un client passe plusieurs commandes », le maximum de commandes par client est N. La cardinalité doit se lire du côté de Client : 0,N.",
+    "niveau_4": "Corrige soit la cardinalité du modèle, soit la phrase de l'énoncé. Vérifie que le maximum annoncé et la cardinalité écrite expriment la même règle."
   }
 }

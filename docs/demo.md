@@ -4,7 +4,7 @@
 
 ## Checklist avant de passer
 
-- [ ] `python -m pytest -q` → 230 tests passent.
+- [ ] `python -m pytest -q` → 245 tests passent.
 - [ ] `python app.py` démarre et la page s'ouvre.
 - [ ] Clé Groq dans `.env` (ou Ollama prêt, testé sur ce portable).
 - [ ] Les prompts du MVP dans `exemples/` sont prêts (classes, cas d'utilisation, séquence, Merise).
@@ -55,7 +55,7 @@ complète au premier essai. »
    (Si la correction suffit à tout résoudre, le bilan arrive tout de suite.)
 
 Phrases clés : « L'agent pose une question avant de donner un indice. Le
-niveau 4 n'arrive qu'après deux essais ou si l'étudiant le demande. »
+niveau 4 n'arrive qu'après trois essais ou si l'étudiant le demande. »
 
 ### Cas 3 - la panne ou la question hors sujet (environ 30 s)
 
@@ -93,7 +93,7 @@ détaillé** (le modèle de prompt de l'interface est prérempli).
   rapport) et affiche son journal ; il utilise des outils Python (règles) et
   décide. Le chat du mode mentor est l'autre façon de l'utiliser.
 - **« Qu'est-ce qui garantit que l'IA ne se trompe pas ? »** - Elle ne décide
-  pas : `rules.py` est du Python testé (230 tests). L'IA extrait et reformule.
+  pas : `rules.py` est du Python testé (245 tests). L'IA extrait et reformule.
 - **« Et si l'extraction se trompe ? »** - Le JSON est validé, on redemande
   deux fois avec l'erreur, on peut coller/modifier le JSON à la main et le
   modèle extrait est affiché.
