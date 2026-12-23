@@ -222,3 +222,35 @@ def test_fournisseur_force_parmi_les_nouveaux(monkeypatch, nom, variable_modele)
     assert [f["nom"] for f in fournisseurs] == [nom]
     assert fournisseurs[0]["modele"] == "modele-test"
     assert fournisseurs[0]["base_url"].startswith("https://")
+
+def test_reponse_vide_bascule_au_fournisseur_suivant(monkeypatch):
+    monkeypatch.delenv("FOURNISSEUR", raising=False)
+    monkeypatch.setenv("GROQ_API_KEY", "gsk_test")
+    monkeypatch.setenv("GEMINI_API_KEY", "gem_test")
+    monkeypatch.setenv("MODELE_GEMINI", "gemini-2.0-flash")
+
+    def faux_appel(fournisseur, messages, json_mode):
+        if fournisseur["nom"] == "groq":
+            raise RuntimeError("Réponse vide du fournisseur.")
+        return "ok depuis gemini"
+
+    monkeypatch.setattr(llm, "_appeler_un_fournisseur", faux_appel)
+    texte, modele = llm.appeler_llm([{"role": "user", "content": "test"}])
+    assert texte == "ok depuis gemini"
+    assert modele == "gemini-2.0-flash"
+
+
+def test_timeout_ou_429_bascule_au_fournisseur_suivant(monkeypatch):
+    monkeypatch.delenv("FOURNISSEUR", raising=False)
+    monkeypatch.setenv("GROQ_API_KEY", "gsk_test")
+    monkeypatch.setenv("GEMINI_API_KEY", "gem_test")
+    monkeypatch.setenv("MODELE_GEMINI", "gemini-2.0-flash")
+
+    def faux_appel(fournisseur, messages, json_mode):
+        if fournisseur["nom"] == "groq":
+            raise TimeoutError("429 / délai dépassé")
+        return "ok apres timeout"
+
+    monkeypatch.setattr(llm, "_appeler_un_fournisseur", faux_appel)
+    texte, _ = llm.appeler_llm([{"role": "user", "content": "test"}])
+    assert texte == "ok apres timeout"
