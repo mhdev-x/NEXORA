@@ -736,3 +736,56 @@ def test_lancer_audit_par_defaut_utilise_le_parcours_rapide(monkeypatch):
     sorties = list(app.lancer_audit("Une description.", "uml", "L2", session, [], "classes"))
     assert appels == [("rapide", False)]
     assert sorties
+
+def test_boucle_agent_repli_si_appeler_llm_outils_echoue(monkeypatch):
+    def faux_outils(messages, schemas):
+        raise RuntimeError("fournisseur indisponible")
+
+    monkeypatch.setattr(agent.llm, "appeler_llm_outils", faux_outils)
+
+    appele = {"fixe": False}
+
+    def faux_audit_fixe(description, methode, niveau="L2", on_etape=None,
+                        type_diagramme="classes", **kwargs):
+        appele["fixe"] = True
+        return {"rapport": "ok repli", "journal": ["repli fixe"], "modele": {}, "erreurs": []}
+
+    monkeypatch.setattr(agent, "audit_automatique", faux_audit_fixe)
+
+    journal = []
+    resultat = agent.audit_avec_boucle_agent(
+        "Un client passe des commandes.", "uml", "L2", on_etape=journal.append
+    )
+    assert appele["fixe"] is True
+    assert resultat["rapport"] == "ok repli"
+    assert any("Retour au parcours fixe" in ligne for ligne in journal)
+
+
+def test_boucle_agent_plafond_huit_etapes_bascule_en_fixe(monkeypatch):
+    compteur = {"appels": 0}
+
+    def faux_outils_qui_boucle(messages, schemas):
+        compteur["appels"] += 1
+        return {
+            "role": "assistant",
+            "content": "Je réfléchis encore.",
+            "tool_calls": [],
+        }, "modele-test"
+
+    monkeypatch.setattr(agent.llm, "appeler_llm_outils", faux_outils_qui_boucle)
+
+    appele = {"fixe": False}
+
+    def faux_audit_fixe(description, methode, niveau="L2", on_etape=None,
+                        type_diagramme="classes", **kwargs):
+        appele["fixe"] = True
+        return {"rapport": "ok plafond", "journal": ["repli plafond"], "modele": {}, "erreurs": []}
+
+    monkeypatch.setattr(agent, "audit_automatique", faux_audit_fixe)
+
+    resultat = agent.audit_avec_boucle_agent(
+        "Un client passe des commandes.", "uml", "L2"
+    )
+    assert compteur["appels"] == 8
+    assert appele["fixe"] is True
+    assert resultat["rapport"] == "ok plafond"
