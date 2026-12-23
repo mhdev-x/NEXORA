@@ -342,3 +342,83 @@ def test_le_schema_cas_utilisation_est_valide_et_extension_va_vers_le_cas_de_bas
     extension = next(r for r in modele["relations"] if r["type"] == "extension")
     assert extension["source"] == "Consulter le solde"
     assert extension["cible"] == "Retirer de l'argent"
+
+
+def _messages_uc4(modele):
+    return [c["message_technique"] for c in outils.verifier_modele(modele)
+            if c["code"] == "UC4"]
+
+
+def test_uc4_signale_une_association_entre_deux_acteurs():
+    m = copy.deepcopy(CAS_UTILISATION)
+    m["associations"].append({"acteur": "Client", "cas": "Client de la banque"})
+    messages = _messages_uc4(m)
+    assert any("deux acteurs" in msg and "généralisation" in msg for msg in messages)
+
+
+def test_uc4_signale_une_association_entre_deux_cas():
+    m = copy.deepcopy(CAS_UTILISATION)
+    m["associations"].append({"acteur": "Retirer de l'argent", "cas": "Consulter le solde"})
+    assert any("deux cas" in msg for msg in _messages_uc4(m))
+
+
+def test_uc4_signale_des_roles_inverses_dans_une_association():
+    m = copy.deepcopy(CAS_UTILISATION)
+    m["associations"].append({"acteur": "Retirer de l'argent", "cas": "Client"})
+    assert any("rôles semblent inversés" in msg for msg in _messages_uc4(m))
+
+
+@pytest.mark.parametrize("type_", ["inclusion", "extension"])
+def test_uc4_signale_include_ou_extend_avec_un_acteur(type_):
+    m = copy.deepcopy(CAS_UTILISATION)
+    m["relations"].append({"type": type_, "source": "Client", "cible": "Retirer de l'argent"})
+    messages = _messages_uc4(m)
+    assert any("relie deux cas" in msg and "acteur" in msg for msg in messages)
+
+
+def test_uc4_signale_generalisation_acteur_vers_cas():
+    m = copy.deepcopy(CAS_UTILISATION)
+    m["relations"].append({"type": "generalisation", "source": "Client",
+                           "cible": "Retirer de l'argent"})
+    assert any("jamais un acteur à un cas" in msg for msg in _messages_uc4(m))
+
+
+@pytest.mark.parametrize("type_", ["", "inconnu"])
+def test_uc4_signale_un_type_de_relation_absent_ou_inconnu(type_):
+    m = copy.deepcopy(CAS_UTILISATION)
+    m["relations"].append({"type": type_, "source": "Client", "cible": "Retirer de l'argent"})
+    assert any("type" in msg and "identifiable" in msg for msg in _messages_uc4(m))
+
+
+def test_uc4_signale_source_ou_cible_absente_ou_identique():
+    m = copy.deepcopy(CAS_UTILISATION)
+    m["relations"].append({"type": "inclusion", "source": "", "cible": "Retirer de l'argent"})
+    assert any("pas de source ou de cible" in msg for msg in _messages_uc4(m))
+    m = copy.deepcopy(CAS_UTILISATION)
+    m["relations"].append({"type": "inclusion", "source": "Retirer de l'argent",
+                           "cible": "Retirer de l'argent"})
+    assert any("lui-même" in msg for msg in _messages_uc4(m))
+
+
+def test_stereotype_communicate_est_normalise_et_valide():
+    m = copy.deepcopy(CAS_UTILISATION)
+    m["associations"][0]["stereotype"] = " <<COMMUNICATE>> "
+    propre = outils.normaliser_modele(m)
+    assert propre["associations"][0]["stereotype"] == "communicate"
+    assert _messages_uc4(m) == []
+
+
+def test_stereotype_inconnu_dune_association_est_signale():
+    m = copy.deepcopy(CAS_UTILISATION)
+    m["associations"][0]["stereotype"] = "include"
+    assert any("pas reconnu" in msg and "communicate" in msg for msg in _messages_uc4(m))
+
+
+def test_rendu_association_trait_simple_ou_stereotype_communicate():
+    simple = outils.dessiner_diagramme(CAS_UTILISATION)
+    assert "A0 -- U0" in simple
+    assert "A0 --> U0" not in simple
+    m = copy.deepcopy(CAS_UTILISATION)
+    m["associations"][0]["stereotype"] = "communicate"
+    rendu = outils.dessiner_diagramme(m)
+    assert 'A0 -- "«communicate»" -- U0' in rendu

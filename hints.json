@@ -163,9 +163,9 @@
   "UC4": {
     "message_technique": "Association ou relation de cas d'utilisation invalide",
     "niveau_1": "La relation relie-t-elle deux éléments qui existent dans le diagramme ?",
-    "niveau_2": "Une association acteur-cas, ou une relation inclusion/extension/généralisation, cite un élément inconnu ou relie mal ses deux bouts.",
-    "niveau_3": "Une inclusion va d'un cas de base vers le cas inclus ; une extension part du cas qui étend vers le cas étendu ; une généralisation relie deux acteurs ou deux cas. Exemple : « Retirer de l'argent » --include--> « Vérifier la carte ».",
-    "niveau_4": "Corrige le nom cité ou recrée la relation avec deux éléments existants et du même genre (acteur-acteur, cas-cas, etc.)."
+    "niveau_2": "Une association relie un acteur à un cas ; une inclusion ou une extension relie deux cas ; une généralisation relie deux acteurs ou deux cas. Un élément manque, n'existe pas ou n'est pas du bon genre.",
+    "niveau_3": "Une association est un trait plein, sans flèche. Elle peut porter le stéréotype facultatif « communicate ». Une inclusion va du cas principal au cas inclus ; une extension va du cas optionnel au cas de base ; une généralisation va du spécialisé au général.",
+    "niveau_4": "Corrige le type de relation ou le nom cité. Une association relie un acteur et un cas ; une inclusion ou une extension relie deux cas ; une généralisation relie deux acteurs ou deux cas. Pour une association, le seul stéréotype prévu est « communicate », et il reste facultatif."
   },
   "UC5": {
     "message_technique": "Acteur ou cas d'utilisation isolé (aucun lien)",

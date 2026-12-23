@@ -72,11 +72,11 @@ NEXORA essaie les fournisseurs configurés puis Ollama. Si aucun ne répond, un 
 
 **Comment savez-vous que c'est fiable ?**
 
-Le dépôt contient 247 tests automatiques, sans réseau, qui couvrent les règles, les parcours, les pannes de fournisseur et les diagrammes. Nous avons aussi mesuré avec un vrai LLM : 20 énoncés, 20 résultats exacts, 0 code manqué et 0 code inventé. Le même LLM sans nos outils Python réussit seulement 13/20. Ces chiffres valent pour notre jeu de test, pas pour n'importe quel énoncé.
+Le dépôt contient 259 tests automatiques, sans réseau, qui couvrent les règles, les parcours, les pannes de fournisseur et les diagrammes. Nous avons aussi mesuré avec un vrai LLM : 20 énoncés, 20 résultats exacts, 0 code manqué et 0 code inventé. Le même LLM sans nos outils Python réussit seulement 13/20. Ces chiffres valent pour notre jeu de test, pas pour n'importe quel énoncé.
 
 **Combien de règles et combien de tests ?**
 
-Le MVP présente 34 codes de règles : U1 à U11 pour les classes, UC1 à UC6 pour les cas d'utilisation, SQ1 à SQ8 pour la séquence et M1 à M9 pour Merise. Le dépôt en contient 72 au total ; les 38 autres sont en perspective. S1 ajoute une comparaison du modèle à l'énoncé. La suite compte 247 tests.
+Le MVP présente 34 codes de règles : U1 à U11 pour les classes, UC1 à UC6 pour les cas d'utilisation, SQ1 à SQ8 pour la séquence et M1 à M9 pour Merise. Le dépôt en contient 72 au total ; les 38 autres sont en perspective. S1 ajoute une comparaison du modèle à l'énoncé. La suite compte 259 tests.
 
 **Pourquoi U6 est-il un avertissement et pas une erreur ?**
 
@@ -96,6 +96,6 @@ Le capitaine est Mohamed BATHILY, L2. Mohamed Dièye TINE, L3, s'occupe du modè
 - Je sais dérouler un audit : extraire, vérifier, comparer, expliquer.
 - Je peux raconter l’exemple U6.
 - Je peux expliquer S1 et le sens de la clé étrangère au MLD.
-- Je connais 247 tests et le résultat du benchmark 20/20.
+- Je connais 259 tests et le résultat du benchmark 20/20.
 - Je sais dire que la pertinence métier d’une relation demande du contexte.
 - Je peux citer la répartition du travail des quatre membres.

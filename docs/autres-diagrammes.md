@@ -74,7 +74,7 @@ et ajoute aussi ses hypothèses.
 - Le **système** est délimité par son nom ; un acteur est externe au système.
 - Un **cas d'utilisation** s'écrit comme une phrase commençant par un verbe à
   l'infinitif (cours : « Retirer de l'argent »).
-- Une **association** relie un acteur et un cas : `{"acteur", "cas"}`. C'est un trait plein sans flèche. Deux acteurs ne sont jamais reliés par une simple association : seule une généralisation est permise entre deux acteurs (ou deux cas).
+- Une **association** relie un acteur et un cas : `{"acteur", "cas"}`. C'est un trait plein sans flèche. On l'appelle aussi relation de communication. Elle peut porter le stéréotype facultatif `{"stereotype": "communicate"}` (affiché « communicate »). Deux acteurs ne sont jamais reliés par une simple association : seule une généralisation est permise entre deux acteurs (ou deux cas).
 - Les **relations** acceptent trois types :
   - `inclusion` : de la source (cas de base) vers la cible (cas inclus) ;
   - `extension` : de la source (cas optionnel qui étend) vers la cible (cas de base étendu) ;

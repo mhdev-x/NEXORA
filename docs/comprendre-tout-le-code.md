@@ -280,6 +280,8 @@ M1 identifiant d'entité ; M2 autre attribut ; M3 association vers des entités 
 
 `VERIFICATEURS` associe chaque type à ses fonctions et à ses codes. `verifier_autre_uml` les exécute puis trie. L'interface du MVP ne propose que classes, cas d'utilisation et séquence ; les autres restent dans le code et les tests en perspective.
 
+Pour les cas d'utilisation, UC4 accepte une association acteur-cas avec un champ facultatif `stereotype`. La seule valeur normalisée est `communicate` (aussi accepté pour « relation de communication ») et le rendu produit `A -- "«communicate»" -- U`, un trait sans flèche. Sans stéréotype, il produit simplement `A -- U`.
+
 ## 7. `llm.py` et `prompts.py` : le modèle de langage
 
 `lister_fournisseurs` construit l'ordre des fournisseurs : Groq, Gemini, OpenRouter, Mistral, DeepSeek, OpenAI, puis Ollama. Une clé vide ou un modèle non défini fait sauter le fournisseur. `FOURNISSEUR` peut en imposer un seul. `_appeler_un_fournisseur` crée un client OpenAI compatible avec l'adresse du fournisseur, un délai de 20 secondes et un maximum de jetons. En mode JSON, si le fournisseur refuse `response_format`, un nouveau essai est fait sans ce champ.
@@ -297,11 +299,11 @@ Les tests sont dans six fichiers :
 | `tests_rules.py` | 78 | règles U et M, format des constats, indices, Mermaid, MLD |
 | `tests_agent.py` | 51 | session, audit, S1, boucle d'agent, mentor, jury virtuel |
 | `tests_llm.py` | 17 | fournisseurs, bascule, mode JSON, erreurs |
-| `tests_autres_diagrammes.py` | 53 | UC, SQ, états, activité et schéma de cas d'utilisation |
+| `tests_autres_diagrammes.py` | 65 | UC, SQ, états, activité et schéma de cas d'utilisation |
 | `tests_diagrammes_avances.py` | 42 | objets, communication, composants, déploiement |
 | `tests_acces_niveaux.py` | 6 | blocage UML en L1 |
 
-Au total : **247 tests**, sans clé d'API ni réseau. Les tests remplacent `llm.appeler_llm` par une fonction simulée. Un test typique construit un modèle, appelle `outils.verifier_modele` et vérifie les codes. Un test de la boucle d'agent fabrique un faux LLM qui renvoie des appels d'outils et vérifie le journal.
+Au total : **259 tests**, sans clé d'API ni réseau. Les tests remplacent `llm.appeler_llm` par une fonction simulée. Un test typique construit un modèle, appelle `outils.verifier_modele` et vérifie les codes. Un test de la boucle d'agent fabrique un faux LLM qui renvoie des appels d'outils et vérifie le journal.
 
 `benchmark/` contient 20 énoncés et deux scripts. `run_benchmark.py` passe ces 20 énoncés dans NEXORA avec un vrai LLM : 20/20 réussites exactes, 0 code manqué, 0 code inventé. `run_chatbot_baseline.py` donne les mêmes 20 énoncés au même modèle sans outils Python : 13/20 réussites exactes, 6 codes manqués, 8 inventés. Les résultats sont datés dans le dossier.
 
@@ -326,5 +328,5 @@ Pour chaque fonction, ne cherchez pas les imports ni les détails de mise en for
 - Le mentor traite une erreur à la fois et ne note jamais une compréhension à la longueur de la réponse.
 - La boucle d'agent laisse le LLM choisir ses outils, mais le code exige `verifier_modele` et recalcule le verdict.
 - La clé étrangère dit non à l'intuition : côté N, on envoie la clé vers la table côté 1.
-- 247 tests automatiques. 20 énoncés testés avec un vrai LLM : 20/20. Sans les outils Python : 13/20.
+- 259 tests automatiques. 20 énoncés testés avec un vrai LLM : 20/20. Sans les outils Python : 13/20.
 - La validation fonctionnelle d'une relation (pertinence d'un include, caractère optional d'un extend) demande le contexte ; elle n'est pas entièrement automatisable.

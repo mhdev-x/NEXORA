@@ -14,7 +14,7 @@ La frontière du système est le rectangle qui contient les cas d'utilisation ; 
 
 Une association (ou relation de communication) relie un acteur à un cas d'utilisation : un trait. Chaque bout doit exister dans le diagramme.
 
-Une association relie un acteur à un cas d'utilisation par un trait plein, sans flèche. Deux acteurs ne sont jamais reliés par une association : seule une généralisation le permet. Deux cas d'utilisation ne sont pas reliés par une association non plus.
+Une association relie un acteur à un cas d'utilisation par un trait plein, sans flèche. Elle est aussi appelée relation de communication. Elle peut porter le stéréotype facultatif « communicate » (écrit « <<communicate>> » dans le diagramme). Deux acteurs ne sont jamais reliés par une association : seule une généralisation le permet. Deux cas d'utilisation ne sont pas reliés par une association non plus.
 
 Une relation d'inclusion (« include ») va d'un cas de base vers un cas inclus : « Retirer de l'argent » inclut « Vérifier la carte ». Une relation d'extension (« extend ») va du cas optionnel qui étend vers le cas de base étendu : « Consulter le solde » étend « Retirer de l'argent ». Une généralisation relie deux acteurs ou deux cas ; elle dit « est une sorte de », du plus spécialisé vers le plus général, par exemple « Client de la banque » généralise « Client ». Une généralisation ne doit pas former de cycle.
 

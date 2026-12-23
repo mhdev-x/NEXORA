@@ -90,8 +90,15 @@ def _verifier_uc3(modele: dict) -> list[dict]:
     return constats
 
 
+def _constat_uc4(elements, message, gravite="erreur"):
+    """Construit un UC4 à message précis sans ajouter de clé au contrat."""
+    constat = _constat("UC4", elements, gravite=gravite)
+    constat["message_technique"] = message
+    return constat
+
+
 def _verifier_uc4(modele: dict) -> list[dict]:
-    """Association ou relation qui cite un élément inconnu ou mal relié."""
+    """Relations entre acteurs et cas d'utilisation : genres, types et support."""
     constats = []
     acteurs = {_cle(n) for n in _noms(modele.get("acteurs")) if _cle(n)}
     cas = {_cle(n) for n in _noms(modele.get("cas_utilisation")) if _cle(n)}
@@ -103,8 +110,48 @@ def _verifier_uc4(modele: dict) -> list[dict]:
         a = _texte(association.get("acteur"))
         c = _texte(association.get("cas"))
         etiquette = f"association #{index + 1}"
-        if _cle(a) not in acteurs or _cle(c) not in cas:
-            constats.append(_constat("UC4", _elements(etiquette, a, c)))
+        ca, cc = _cle(a), _cle(c)
+
+        if not a and not c:
+            constats.append(_constat_uc4([etiquette], "Cette association n'indique ni acteur ni cas d'utilisation."))
+            continue
+        if not a:
+            constats.append(_constat_uc4([etiquette, c], "Cette association n'indique pas d'acteur."))
+            continue
+        if not c:
+            constats.append(_constat_uc4([etiquette, a], "Cette association n'indique pas de cas d'utilisation."))
+            continue
+        if ca in acteurs and cc in acteurs:
+            constats.append(_constat_uc4(_elements(etiquette, a, c),
+                f"Une association relie un acteur à un cas d'utilisation, pas deux acteurs. "
+                f"{a} et {c} sont des acteurs ; pour relier deux acteurs, utilise une généralisation."))
+            continue
+        if ca in cas and cc in cas:
+            constats.append(_constat_uc4(_elements(etiquette, a, c),
+                "Une association relie un acteur à un cas d'utilisation, pas deux cas d'utilisation. "
+                "Pour relier deux cas, utilise plutôt une inclusion, une extension ou une généralisation."))
+            continue
+        if ca in cas and cc in acteurs:
+            constats.append(_constat_uc4(_elements(etiquette, a, c),
+                f"Les rôles semblent inversés : {a} est un cas d'utilisation et {c} est un acteur. "
+                "Mets l'acteur dans le champ acteur et le cas dans le champ cas."))
+            continue
+        if ca not in acteurs or cc not in cas:
+            inconnus = []
+            if ca not in acteurs:
+                inconnus.append(f"l'acteur « {a} » n'existe pas")
+            if cc not in cas:
+                inconnus.append(f"le cas « {c} » n'existe pas")
+            constats.append(_constat_uc4(_elements(etiquette, a, c),
+                "Impossible de relier cette association : " + " et ".join(inconnus) +
+                ". Vérifie les noms ou crée l'élément manquant."))
+            continue
+
+        stereotype = _texte(association.get("stereotype"))
+        if stereotype and stereotype != "communicate":
+            constats.append(_constat_uc4(_elements(etiquette, a, c, stereotype),
+                f"Le stéréotype « {stereotype} » n'est pas reconnu pour une association acteur-cas. "
+                "Laisse-le vide ou utilise « communicate »."))
 
     for index, relation in enumerate(_liste(modele.get("relations"))):
         if not isinstance(relation, dict):
@@ -113,20 +160,57 @@ def _verifier_uc4(modele: dict) -> list[dict]:
         source = _texte(relation.get("source"))
         cible = _texte(relation.get("cible"))
         etiquette = f"relation #{index + 1}"
+
         if type_ not in types_valides:
-            constats.append(_constat("UC4", _elements(etiquette, source, cible)))
+            constats.append(_constat_uc4(_elements(etiquette, source, cible),
+                "Le type de cette relation n'est pas identifiable. Utilise « inclusion », "
+                "« extension » ou « generalisation » ; pour un lien acteur-cas, utilise une association."))
             continue
-        if not source or not cible or _cle(source) == _cle(cible):
-            constats.append(_constat("UC4", _elements(etiquette, source, cible)))
+        if not source or not cible:
+            constats.append(_constat_uc4(_elements(etiquette, source, cible),
+                "Cette relation n'a pas de source ou de cible identifiable."))
             continue
+        if _cle(source) == _cle(cible):
+            constats.append(_constat_uc4(_elements(etiquette, source, cible),
+                "Une relation ne peut pas relier un élément à lui-même."))
+            continue
+
         if type_ in {"inclusion", "extension"}:
-            if _cle(source) not in cas or _cle(cible) not in cas:
-                constats.append(_constat("UC4", _elements(etiquette, source, cible)))
+            source_cas = _cle(source) in cas
+            cible_cas = _cle(cible) in cas
+            if not (source_cas and cible_cas):
+                mot = "inclusion" if type_ == "inclusion" else "extension"
+                details = []
+                acteur_en_cause = False
+                if not source_cas:
+                    if _cle(source) in acteurs:
+                        details.append(f"la source « {source} » est un acteur, pas un cas")
+                        acteur_en_cause = True
+                    else:
+                        details.append(f"la source « {source} » n'est pas un cas existant")
+                if not cible_cas:
+                    if _cle(cible) in acteurs:
+                        details.append(f"la cible « {cible} » est un acteur, pas un cas")
+                        acteur_en_cause = True
+                    else:
+                        details.append(f"la cible « {cible} » n'est pas un cas existant")
+                suite = (" Pour relier un acteur à un cas, utilise une association." if acteur_en_cause
+                         else " Vérifie les noms des cas d'utilisation.")
+                constats.append(_constat_uc4(_elements(etiquette, source, cible),
+                    f"Une {mot} relie deux cas d'utilisation. Ici, " + " ; ".join(details) + "." + suite))
         else:  # generalisation : deux acteurs ou deux cas
+            source_connu = _cle(source) in acteurs or _cle(source) in cas
+            cible_connu = _cle(cible) in acteurs or _cle(cible) in cas
+            if not (source_connu and cible_connu):
+                constats.append(_constat_uc4(_elements(etiquette, source, cible),
+                    "Cette généralisation cite un acteur ou un cas d'utilisation qui n'existe pas."))
+                continue
             entre_acteurs = _cle(source) in acteurs and _cle(cible) in acteurs
             entre_cas = _cle(source) in cas and _cle(cible) in cas
             if not (entre_acteurs or entre_cas):
-                constats.append(_constat("UC4", _elements(etiquette, source, cible)))
+                constats.append(_constat_uc4(_elements(etiquette, source, cible),
+                    "Une généralisation relie deux acteurs ou deux cas d'utilisation du même genre, "
+                    "jamais un acteur à un cas d'utilisation."))
     return constats
 
 

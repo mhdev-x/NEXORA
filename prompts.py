@@ -205,8 +205,8 @@ SCHEMA_CAS_UTILISATION = """{
     {"nom": "Verifier la carte"}
   ],
   "associations": [
-    {"acteur": "Client", "cas": "Retirer de l'argent"},
-    {"acteur": "Client de la banque", "cas": "Consulter le solde"}
+    {"acteur": "Client", "cas": "Retirer de l'argent", "stereotype": ""},
+    {"acteur": "Client de la banque", "cas": "Consulter le solde", "stereotype": "communicate"}
   ],
   "relations": [
     {"type": "inclusion", "source": "Retirer de l'argent", "cible": "Verifier la carte"},
@@ -220,7 +220,7 @@ REGLES_SCHEMA_CAS_UTILISATION = """Précisions pour le diagramme de cas d'utilis
 - La racine contient exactement : methode, type_diagramme (« cas_utilisation »), systeme, acteurs, cas_utilisation, associations, relations, hypotheses.
 - acteurs : liste d'objets {"nom": "..."}.
 - cas_utilisation : liste d'objets {"nom": "..."}. Le nom d'un cas commence par un verbe à l'infinitif (« Retirer de l'argent »).
-- associations : liste d'objets {"acteur": "...", "cas": "..."}. Chaque nom doit exister.
+- associations : liste d'objets {"acteur": "...", "cas": "...", "stereotype": "..."}. Chaque nom doit exister. Une association est aussi appelée relation de communication. Le champ stereotype est facultatif : "" par défaut, ou "communicate" si l'énoncé mentionne ce stéréotype. Ne l'ajoute pas d'office.
 - relations : liste d'objets {"type": "...", "source": "...", "cible": "..."}. Les types acceptés sont « inclusion », « extension » et « generalisation ». Pour inclusion : la source est le cas de base, la cible le cas inclus. Pour extension : la source est le cas optionnel qui étend, la cible est le cas de base étendu. Pour generalisation : les deux sont deux acteurs ou deux cas, du spécialisé vers le général. Une association relie uniquement un acteur et un cas : trait plein, sans flèche. Deux acteurs ne sont jamais reliés par une association : seulement par une généralisation. Le cas de base d'une inclusion reste du côté source, le cas inclus du côté cible.
 - Si le texte décrit simplement un modèle déjà écrit, n'ajoute aucun acteur, cas ou relation qui n'est pas décrit. Si une information manque, laisse "" ou [].
 - Ne mets pas le système lui-même comme acteur.

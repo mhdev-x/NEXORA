@@ -241,6 +241,21 @@ def _normaliser_type_uml(type_brut) -> str:
     return correspondances.get(t, t)
 
 
+def _normaliser_stereotype_association(valeur) -> str:
+    """Le stéréotype d'une association acteur-cas est facultatif.
+
+    La forme du cours est « communicate ». On tolère les guillemets et les
+    chevrons qui l'entourent. Une valeur vide reste vide.
+    """
+    t = _sans_accents(_texte(valeur)).lower().strip()
+    t = t.strip("<>«»\"' ").strip()
+    if not t:
+        return ""
+    if t in {"communicate", "communication", "communique"}:
+        return "communicate"
+    return t
+
+
 def _normaliser_cas_utilisation(brut: dict) -> dict:
     def nom_item(item):
         return _texte(item.get("nom") if isinstance(item, dict) else item)
@@ -254,6 +269,8 @@ def _normaliser_cas_utilisation(brut: dict) -> dict:
             associations.append({
                 "acteur": _texte(a.get("acteur") or a.get("actor") or ""),
                 "cas": _texte(a.get("cas") or a.get("cas_utilisation") or a.get("use_case") or ""),
+                "stereotype": _normaliser_stereotype_association(
+                    a.get("stereotype") or a.get("stéréotype") or a.get("stereotyp") or ""),
             })
 
     noms_types = {
@@ -1126,7 +1143,11 @@ def _diagramme_cas_utilisation(modele: dict) -> str:
         a = ids_acteurs.get(_cle_meme_key(association.get("acteur")))
         u = ids_cas.get(_cle_meme_key(association.get("cas")))
         if a and u:
-            lignes.append(f"    {a} -- {u}")
+            stereotype = _texte(association.get("stereotype"))
+            if stereotype:
+                lignes.append(f'    {a} -- "«{_texte_mermaid(stereotype)}»" -- {u}')
+            else:
+                lignes.append(f"    {a} -- {u}")
 
     for relation in modele.get("relations", []):
         type_ = _texte(relation.get("type")).lower()

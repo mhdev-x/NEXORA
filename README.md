@@ -219,6 +219,7 @@ Guide complet : [`docs/guide-utilisation.md`](docs/guide-utilisation.md).
   agrégation ; U9 clé étrangère déguisée (`id_client`, `IDClient`, `NumCli`,
   `CodeCla`…) ; U10 identifiant (optionnelle, `EXIGER_IDENTIFIANT = False`
   par défaut) ; U11 association n-aire (avertissement).
+- **Cas d'utilisation** : UC1–UC6. UC4 distingue les association acteur-cas, les inclusions et extensions entre cas, et les généralisations du même genre. Une association est un trait plein sans flèche ; son stéréotype facultatif `communicate` est accepté et affiché. Les messages UC4 précisent le type d'erreur.
 - **Merise** : M1 identifiant ; M2 attribut en plus de l'identifiant ;
   M3 association et entités ; M4 cardinalité ; M5 propriété mal placée
   (heuristique) ; M6 noms (entité et propriété au singulier, association
@@ -275,11 +276,11 @@ NEXORA/
 python -m pytest -q
 ```
 
-**247 tests passent**, sans clé d'API et sans réseau :
+**259 tests passent**, sans clé d'API et sans réseau :
 
 - `tests_rules.py` (78) : règles U1–U11, M1–M9, le format des constats, les
   multiplicités/cardinalités, `hints.json`, Mermaid, `proposer_tables` ;
-- `tests_autres_diagrammes.py` (53) : UC1–UC6, SQ1–SQ8, ET1–ET6, AC1–AC7, hypothèses ;
+- `tests_autres_diagrammes.py` (65) : UC1–UC6, SQ1–SQ8, ET1–ET6, AC1–AC7, hypothèses ;
 - `tests_diagrammes_avances.py` (42) : OBJ1–OBJ5, COM1–COM7, CMP1–CMP6,
   DEP1–DEP7, normalisation et rendu Mermaid des quatre diagrammes avancés ;
 - `tests_agent.py` (51) : boucle d'états, audit autonome, comparaison à l'énoncé,
