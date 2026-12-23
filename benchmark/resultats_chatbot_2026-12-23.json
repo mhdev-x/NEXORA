@@ -1,0 +1,392 @@
+{
+  "date": "2026-12-23",
+  "modele": "openai/gpt-oss-20b",
+  "nb_enonces": 20,
+  "succes_exacts": 13,
+  "codes_attendus": 21,
+  "codes_trouves": 15,
+  "codes_manques": 6,
+  "codes_inventes": 8,
+  "resultats": [
+    {
+      "id": "U01",
+      "attendu": [
+        "U4"
+      ],
+      "obtenu": [
+        "U5"
+      ],
+      "trouves": [],
+      "manques": [
+        "U4"
+      ],
+      "inventes": [
+        "U5"
+      ],
+      "succes": false,
+      "erreur": "",
+      "secondes": 2.2,
+      "modele": "openai/gpt-oss-20b"
+    },
+    {
+      "id": "U02",
+      "attendu": [
+        "U9"
+      ],
+      "obtenu": [
+        "U9"
+      ],
+      "trouves": [
+        "U9"
+      ],
+      "manques": [],
+      "inventes": [],
+      "succes": true,
+      "erreur": "",
+      "secondes": 1.4,
+      "modele": "gemini-flash-lite-latest"
+    },
+    {
+      "id": "U03",
+      "attendu": [
+        "U6"
+      ],
+      "obtenu": [
+        "U1",
+        "U4",
+        "U6",
+        "U9"
+      ],
+      "trouves": [
+        "U6"
+      ],
+      "manques": [],
+      "inventes": [
+        "U1",
+        "U4",
+        "U9"
+      ],
+      "succes": false,
+      "erreur": "",
+      "secondes": 0.7,
+      "modele": "gemini-flash-lite-latest"
+    },
+    {
+      "id": "U04",
+      "attendu": [
+        "U1"
+      ],
+      "obtenu": [
+        "U1"
+      ],
+      "trouves": [
+        "U1"
+      ],
+      "manques": [],
+      "inventes": [],
+      "succes": true,
+      "erreur": "",
+      "secondes": 1.9,
+      "modele": "gemini-flash-lite-latest"
+    },
+    {
+      "id": "U05",
+      "attendu": [
+        "U2"
+      ],
+      "obtenu": [
+        "U2"
+      ],
+      "trouves": [
+        "U2"
+      ],
+      "manques": [],
+      "inventes": [],
+      "succes": true,
+      "erreur": "",
+      "secondes": 0.9,
+      "modele": "gemini-flash-lite-latest"
+    },
+    {
+      "id": "U06",
+      "attendu": [
+        "U3"
+      ],
+      "obtenu": [
+        "U3"
+      ],
+      "trouves": [
+        "U3"
+      ],
+      "manques": [],
+      "inventes": [],
+      "succes": true,
+      "erreur": "",
+      "secondes": 1.6,
+      "modele": "gemini-flash-lite-latest"
+    },
+    {
+      "id": "U07",
+      "attendu": [
+        "U5"
+      ],
+      "obtenu": [
+        "U5"
+      ],
+      "trouves": [
+        "U5"
+      ],
+      "manques": [],
+      "inventes": [],
+      "succes": true,
+      "erreur": "",
+      "secondes": 2.9,
+      "modele": "gemini-flash-lite-latest"
+    },
+    {
+      "id": "U08",
+      "attendu": [
+        "U7"
+      ],
+      "obtenu": [
+        "U7"
+      ],
+      "trouves": [
+        "U7"
+      ],
+      "manques": [],
+      "inventes": [],
+      "succes": true,
+      "erreur": "",
+      "secondes": 1.6,
+      "modele": "gemini-flash-lite-latest"
+    },
+    {
+      "id": "U09",
+      "attendu": [
+        "U8"
+      ],
+      "obtenu": [
+        "U8"
+      ],
+      "trouves": [
+        "U8"
+      ],
+      "manques": [],
+      "inventes": [],
+      "succes": true,
+      "erreur": "",
+      "secondes": 1.2,
+      "modele": "gemini-flash-lite-latest"
+    },
+    {
+      "id": "U10",
+      "attendu": [
+        "U11"
+      ],
+      "obtenu": [
+        "U11"
+      ],
+      "trouves": [
+        "U11"
+      ],
+      "manques": [],
+      "inventes": [],
+      "succes": true,
+      "erreur": "",
+      "secondes": 0.9,
+      "modele": "gemini-flash-lite-latest"
+    },
+    {
+      "id": "M01",
+      "attendu": [
+        "M1"
+      ],
+      "obtenu": [
+        "M1"
+      ],
+      "trouves": [
+        "M1"
+      ],
+      "manques": [],
+      "inventes": [],
+      "succes": true,
+      "erreur": "",
+      "secondes": 0.9,
+      "modele": "gemini-flash-lite-latest"
+    },
+    {
+      "id": "M02",
+      "attendu": [
+        "M4"
+      ],
+      "obtenu": [
+        "M4"
+      ],
+      "trouves": [
+        "M4"
+      ],
+      "manques": [],
+      "inventes": [],
+      "succes": true,
+      "erreur": "",
+      "secondes": 0.9,
+      "modele": "gemini-flash-lite-latest"
+    },
+    {
+      "id": "M03",
+      "attendu": [
+        "M7",
+        "M8"
+      ],
+      "obtenu": [
+        "M7"
+      ],
+      "trouves": [
+        "M7"
+      ],
+      "manques": [
+        "M8"
+      ],
+      "inventes": [],
+      "succes": false,
+      "erreur": "",
+      "secondes": 1.8,
+      "modele": "gemini-flash-lite-latest"
+    },
+    {
+      "id": "M04",
+      "attendu": [
+        "M2"
+      ],
+      "obtenu": [
+        "M2"
+      ],
+      "trouves": [
+        "M2"
+      ],
+      "manques": [],
+      "inventes": [],
+      "succes": true,
+      "erreur": "",
+      "secondes": 0.9,
+      "modele": "gemini-flash-lite-latest"
+    },
+    {
+      "id": "M05",
+      "attendu": [
+        "M3"
+      ],
+      "obtenu": [
+        "M3"
+      ],
+      "trouves": [
+        "M3"
+      ],
+      "manques": [],
+      "inventes": [],
+      "succes": true,
+      "erreur": "",
+      "secondes": 3.2,
+      "modele": "gemini-flash-lite-latest"
+    },
+    {
+      "id": "M06",
+      "attendu": [
+        "M5"
+      ],
+      "obtenu": [
+        "M7"
+      ],
+      "trouves": [],
+      "manques": [
+        "M5"
+      ],
+      "inventes": [
+        "M7"
+      ],
+      "succes": false,
+      "erreur": "",
+      "secondes": 2.1,
+      "modele": "gemini-flash-lite-latest"
+    },
+    {
+      "id": "M07",
+      "attendu": [
+        "M6"
+      ],
+      "obtenu": [
+        "M6"
+      ],
+      "trouves": [
+        "M6"
+      ],
+      "manques": [],
+      "inventes": [],
+      "succes": true,
+      "erreur": "",
+      "secondes": 3.2,
+      "modele": "gemini-flash-lite-latest"
+    },
+    {
+      "id": "M08",
+      "attendu": [
+        "M8"
+      ],
+      "obtenu": [
+        "M6"
+      ],
+      "trouves": [],
+      "manques": [
+        "M8"
+      ],
+      "inventes": [
+        "M6"
+      ],
+      "succes": false,
+      "erreur": "",
+      "secondes": 0.7,
+      "modele": "gemini-flash-lite-latest"
+    },
+    {
+      "id": "M09",
+      "attendu": [
+        "M9"
+      ],
+      "obtenu": [
+        "M6"
+      ],
+      "trouves": [],
+      "manques": [
+        "M9"
+      ],
+      "inventes": [
+        "M6"
+      ],
+      "succes": false,
+      "erreur": "",
+      "secondes": 2.8,
+      "modele": "gemini-flash-lite-latest"
+    },
+    {
+      "id": "M10",
+      "attendu": [
+        "M6"
+      ],
+      "obtenu": [
+        "M8"
+      ],
+      "trouves": [],
+      "manques": [
+        "M6"
+      ],
+      "inventes": [
+        "M8"
+      ],
+      "succes": false,
+      "erreur": "",
+      "secondes": 0.9,
+      "modele": "gemini-flash-lite-latest"
+    }
+  ]
+}

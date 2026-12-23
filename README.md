@@ -314,7 +314,11 @@ Mesure faite le **2026-12-23** avec **openai/gpt-oss-20b** via le LLM configuré
 | M09 | MERISE | M9 | M9 | - | - |
 | M10 | MERISE | M6 | M6 | - | - |
 
-Aucun échec sur cette série. Les énoncés, le script et les résultats bruts sont dans [`benchmark/`](benchmark/). La durée totale mesurée est de 733 secondes (36,7 s par énoncé en moyenne). Cette mesure vaut pour ce jeu de 20 énoncés et ne garantit pas tous les sujets futurs. Le comparatif avec un chatbot sans outils reste à faire.
+Aucun échec sur cette série. Les énoncés, le script et les résultats bruts sont dans [`benchmark/`](benchmark/). La durée totale mesurée est de 733 secondes (36,7 s par énoncé en moyenne). Cette mesure vaut pour ce jeu de 20 énoncés et ne garantit pas tous les sujets futurs.
+
+### Comparatif avec un chatbot sans outils
+
+Le même modèle `openai/gpt-oss-20b`, le même jour et les mêmes 20 énoncés, avec une consigne unique et la liste des codes mais **sans outils Python** : **13 réussites exactes sur 20**, 15 codes trouvés sur 21, **6 manqués**, **8 inventés**. Échecs : U01, U03, M03, M06, M08, M09, M10. Détail dans [`benchmark/resultats_chatbot_2026-12-23.json`](benchmark/resultats_chatbot_2026-12-23.json) et script [`benchmark/run_chatbot_baseline.py`](benchmark/run_chatbot_baseline.py). C'est un comparatif indicatif d'un même LLM sans règles Python, pas une évaluation générale de tous les chatbots.
 
 ## Démonstration
 
