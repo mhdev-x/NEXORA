@@ -41,7 +41,7 @@ Le premier demande au LLM des règles avec phrase exacte, sujet, objet et maximu
 
 ### 4. `agent.audit_avec_boucle_agent`
 
-Envoie le prompt d’agent et `SCHEMAS_OUTILS`. Le LLM choisit ses outils ; Python exécute `outils.FONCTIONS`. Huit étapes max, `verifier_modele` obligatoire, vérification finale recalculée. En cas d’échec, retour à `audit_automatique`.
+Mode optionnel « Boucle d’agent complète » : envoie le prompt d’agent et `SCHEMAS_OUTILS`. Le LLM choisit ses outils ; Python exécute `outils.FONCTIONS`. Huit étapes max, `verifier_modele` obligatoire, vérification finale recalculée. En cas d’échec, retour à `audit_automatique`.
 
 ### 5. `agent._etape_mentorer`
 

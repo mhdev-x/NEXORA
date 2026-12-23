@@ -5,7 +5,7 @@ Répondre avec précision, reconnaître les limites, ne pas promettre plus que c
 ## 1. IA, agent et décision
 
 ### Q1. « En quoi est-ce un agent et pas un simple script enchaîné ? »
-**Réponse recommandée.** Dans le mode audit, le LLM reçoit un objectif et une liste d'outils, choisit lesquels appeler, voit leur résultat et peut changer de stratégie. La boucle est limitée à huit étapes et le journal indique chaque outil et sa raison. Le mode mentor, lui, est volontairement une machine à états. On revendique une autonomie bornée et contrôlée, pas une autonomie totale.
+**Réponse recommandée.** Dans le mode « Boucle d'agent complète », le LLM reçoit un objectif et une liste d'outils, choisit lesquels appeler, voit leur résultat et peut changer de stratégie. La boucle est limitée à huit étapes et le journal indique chaque outil et sa raison. Le mode Rapide par défaut suit le parcours fixe. Le mode mentor, lui, est volontairement une machine à états. On revendique une autonomie bornée et contrôlée.
 
 ### Q2. « Si l'IA extrait le modèle, n'est-ce pas elle qui décide au fond ? »
 **Réponse recommandée.** Elle propose une lecture de l'énoncé, oui. Mais elle ne juge pas le modèle : dès que le JSON existe, les règles Python le vérifient. Si l'extraction est fausse, le verdict peut être faux : nous l'assumons et montrons le JSON, les hypothèses et l'édition manuelle. Le point faible est visible, pas caché.

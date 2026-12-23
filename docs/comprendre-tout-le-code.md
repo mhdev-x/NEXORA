@@ -146,7 +146,7 @@ Quand l'audit finit, `agent.session_depuis_audit` crée la session, et l'applica
 
 ### Les deux chemins d'audit
 
-`audit_automatique` est le parcours fixe historique : il extrait, vérifie, analyse, dessine et rédige dans un ordre décidé par le code. `audit_avec_boucle_agent` est le parcours principal de l'interface : le LLM choisit ses outils, mais le code impose la vérification finale.
+`audit_automatique` est le parcours fixe historique : il extrait, vérifie, analyse, dessine et rédige dans un ordre décidé par le code. `audit_avec_boucle_agent` est le mode optionnel « Boucle d'agent complète » : le LLM choisit ses outils, mais le code impose la vérification finale. L'interface utilise par défaut `audit_automatique(..., redaction_ia=False)` : même extraction, mêmes règles, même S1, sans la sélection d'outils ni la reformulation IA du rapport.
 
 Le second fonctionne ainsi :
 
