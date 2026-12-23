@@ -53,7 +53,7 @@ dépendances, charge la clé et lance `demo.launch(share=True)`.
 
 ## Ce que le test doit montrer
 
-1. `python -m pytest -q` : **245 tests passent**.
+1. `python -m pytest -q` : **246 tests passent**.
 2. Dans l'onglet **1. Audit**, coller le contenu de
    `exemples/uml_bibliotheque.txt`, puis cliquer **Lancer l'audit**.
    Le rapport doit signaler **U6**.

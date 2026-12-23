@@ -175,9 +175,11 @@ l'interface. Détails et exemples dans `.env.exemple`.
    cas d'utilisation ou séquence) et **Niveau** (L1, L2, L3). Changer l'un des
    trois relance une nouvelle session. **En L1, UML n'est pas proposé et la
    session bascule sur Merise - MCD** : UML s'apprend en L2 et L3.
-2. **Onglet 1. Audit** (mode autonome) : colle un énoncé d'exercice ou une
-   description de ton modèle, puis clique sur **Lancer l'audit**. Le journal se
-   remplit, le rapport arrive et l'onglet **3. Diagramme** s'ouvre
+2. **Onglet 1. Audit** (mode autonome) : vérifie que **Type de diagramme UML**
+   correspond bien à l'énoncé (par exemple **Diagramme de classes** si le texte
+   parle de multiplicités), colle l'énoncé, puis clique sur **Lancer l'audit**.
+   Si le type choisi est incohérent, l'application le signale avant de lancer.
+   Le journal se remplit, le rapport arrive et l'onglet **3. Diagramme** s'ouvre
    automatiquement.
 3. **Onglet 2. Mentor** : dialogue pas à pas. L'agent pose 3 à 5 questions en
    mode guidé, propose un modèle JSON, puis traite une erreur à la fois. Écris
@@ -273,14 +275,14 @@ NEXORA/
 python -m pytest -q
 ```
 
-**245 tests passent**, sans clé d'API et sans réseau :
+**246 tests passent**, sans clé d'API et sans réseau :
 
 - `tests_rules.py` (78) : règles U1–U11, M1–M9, le format des constats, les
   multiplicités/cardinalités, `hints.json`, Mermaid, `proposer_tables` ;
 - `tests_autres_diagrammes.py` (52) : UC1–UC6, SQ1–SQ8, ET1–ET6, AC1–AC7, hypothèses ;
 - `tests_diagrammes_avances.py` (42) : OBJ1–OBJ5, COM1–COM7, CMP1–CMP6,
   DEP1–DEP7, normalisation et rendu Mermaid des quatre diagrammes avancés ;
-- `tests_agent.py` (50) : boucle d'états, audit autonome, comparaison à l'énoncé,
+- `tests_agent.py` (51) : boucle d'états, audit autonome, comparaison à l'énoncé,
   boucle d'agent, questions, suppression, jury virtuel, mémoire de session ;
 - `tests_acces_niveaux.py` (6) : en L1, UML est refusé et l'interface basculte
   sur Merise - MCD ; en L2/L3, UML est autorisé ;

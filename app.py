@@ -363,6 +363,26 @@ def changer_niveau(methode, niveau, type_uml):
             gr.update(value=description_pour(methode, type_uml)))
 
 
+_LIBELLES_TYPE_UML = {
+    "classes": "Diagramme de classes",
+    "cas_utilisation": "Diagramme de cas d'utilisation",
+    "sequence": "Diagramme de séquence",
+    "etats": "Diagramme d'états-transitions",
+    "activite": "Diagramme d'activité",
+    "objets": "Diagramme d'objets",
+    "communication": "Diagramme de communication",
+    "composants": "Diagramme de composants",
+    "deploiement": "Diagramme de déploiement",
+}
+
+
+def _type_diagramme_incoherent(description: str, type_uml: str) -> bool:
+    """Le texte parle clairement de classes (multiplicités) mais un autre type est choisi."""
+    bas = (description or "").lower()
+    return type_uml != "classes" and any(
+        mot in bas for mot in ("multiplicité", "multiplicites", "multiplicités"))
+
+
 def lancer_audit(description, methode, niveau, session, chat,
                  type_uml: str = "classes"):
     """Générateur : lance l'audit dans un fil et affiche le journal au fur et à mesure."""
@@ -374,6 +394,15 @@ def lancer_audit(description, methode, niveau, session, chat,
 
     if methode == "uml" and niveau == "L1":
         chat = list(chat or []) + [{"role": "assistant", "content": MESSAGE_UML_L1}]
+        yield (*_sorties(session, chat), gr.update())
+        return
+
+    if methode == "uml" and _type_diagramme_incoherent(description, type_uml):
+        message = ("Ton énoncé décrit des classes (il parle de multiplicités), mais le type "
+                   "sélectionné est « " + _LIBELLES_TYPE_UML.get(type_uml, type_uml) + " ». "
+                   "Choisis « Diagramme de classes » dans le menu Type de diagramme UML, "
+                   "puis relance. Changer ce menu relance une nouvelle session.")
+        chat = list(chat or []) + [{"role": "assistant", "content": message}]
         yield (*_sorties(session, chat), gr.update())
         return
 

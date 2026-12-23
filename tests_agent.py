@@ -691,3 +691,14 @@ def test_comparer_enonce_uml_lit_la_multiplicite_du_cote_objet():
 def test_chaque_schema_d_outil_correspond_a_une_fonction():
     noms_schemas = {s["function"]["name"] for s in agent.SCHEMAS_OUTILS}
     assert noms_schemas <= set(outils.FONCTIONS)
+
+
+def test_lancer_audit_previent_si_le_type_et_l_enonce_ne_correspondent_pas():
+    import app
+    texte = open('exemples/uml_bibliotheque.txt', encoding='utf-8').read()
+    session = agent.nouvelle_session('uml', 'L2', 'cas_utilisation')
+    sorties = list(app.lancer_audit(texte, 'uml', 'L2', session, [], 'cas_utilisation'))
+    assert len(sorties) == 1
+    message = sorties[-1][1][-1]['content']
+    assert 'Diagramme de classes' in message
+    assert 'multiplicités' in message
