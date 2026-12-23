@@ -9,3 +9,6 @@ documents/sources/*
 
 # Fichiers de verrouillage Word (~$...)
 ~$*
+
+# Documentation interne : reste en local, hors GitHub
+docs/
