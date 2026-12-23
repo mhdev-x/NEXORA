@@ -49,3 +49,15 @@ def test_interface_bascule_en_merise_en_l1():
     assert retour[0]["methode"] == "merise"
     assert retour[-2]["interactive"] is True
     assert ("UML", "uml") in retour[-3]["choices"]
+
+
+@pytest.mark.parametrize("type_uml", ["cas_utilisation", "sequence", "etats"])
+def test_onglet_mld_masque_pour_les_diagrammes_uml_sans_mld(type_uml):
+    visible, selection = app.visibilite_module_b("uml", type_uml)
+    assert visible["visible"] is False
+    assert selection.get("selected") == "autonome"
+
+
+def test_onglet_mld_visible_pour_uml_classes_et_mcd_merise():
+    assert app.visibilite_module_b("uml", "classes")[0]["visible"] is True
+    assert app.visibilite_module_b("merise", "sequence")[0]["visible"] is True

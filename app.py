@@ -483,6 +483,18 @@ def lancer_audit(description, methode, niveau, session, chat,
 # Construire l'interface
 # ---------------------------------------------------------------------------
 
+def _module_b_pertinent(methode: str, type_uml: str) -> bool:
+    """Le Module B s'applique au MCD Merise et au diagramme de classes UML."""
+    return methode == "merise" or (methode == "uml" and type_uml == "classes")
+
+
+def visibilite_module_b(methode, type_uml):
+    """Affiche l'onglet 4 seulement là où le MLD/SQL a du sens."""
+    visible = _module_b_pertinent(methode, type_uml)
+    select = gr.update() if visible else gr.update(selected="autonome")
+    return gr.update(visible=visible), select
+
+
 def creer_interface():
     with gr.Blocks(title="NEXORA - Agent Mentor de Conception") as demo:
         gr.HTML(
@@ -588,7 +600,7 @@ def creer_interface():
                     interactive=False,
                 )
 
-            with gr.Tab("4. MLD & SQL", id="module-b"):
+            with gr.Tab("4. MLD & SQL", id="module-b") as onglet_module_b:
                 gr.Markdown(
                     "À partir du MCD Merise (ou du diagramme de classes), NEXORA "
                     "propose les tables et un SQL simple à vérifier. Ce n'est pas "
@@ -606,17 +618,29 @@ def creer_interface():
                    moduleb_md, moduleb_sql]
 
         # Au chargement de la page : une session prête à l'emploi.
-        demo.load(nouvelle_session, inputs=[methode, niveau, type_uml], outputs=sorties)
+        demo.load(nouvelle_session, inputs=[methode, niveau, type_uml], outputs=sorties).then(
+            visibilite_module_b, inputs=[methode, type_uml],
+            outputs=[onglet_module_b, onglets_principaux],
+        )
 
         bouton_nouvelle.click(nouvelle_session, inputs=[methode, niveau, type_uml], outputs=sorties)
 
         # Changer de méthode relance une nouvelle session (cahier §10).
-        methode.change(nouvelle_session, inputs=[methode, niveau, type_uml], outputs=sorties)
+        methode.change(nouvelle_session, inputs=[methode, niveau, type_uml], outputs=sorties).then(
+            visibilite_module_b, inputs=[methode, type_uml],
+            outputs=[onglet_module_b, onglets_principaux],
+        )
         niveau.change(changer_niveau, inputs=[methode, niveau, type_uml],
-                      outputs=sorties + [methode, type_uml, description])
+                      outputs=sorties + [methode, type_uml, description]).then(
+            visibilite_module_b, inputs=[methode, type_uml],
+            outputs=[onglet_module_b, onglets_principaux],
+        )
 
         # Changer de type de diagramme UML relance une session et adapte le prompt.
-        type_uml.change(nouvelle_session, inputs=[methode, niveau, type_uml], outputs=sorties)
+        type_uml.change(nouvelle_session, inputs=[methode, niveau, type_uml], outputs=sorties).then(
+            visibilite_module_b, inputs=[methode, type_uml],
+            outputs=[onglet_module_b, onglets_principaux],
+        )
         methode.change(description_pour, inputs=[methode, type_uml], outputs=[description])
         type_uml.change(description_pour, inputs=[methode, type_uml], outputs=[description])
 

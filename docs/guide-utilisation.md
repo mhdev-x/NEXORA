@@ -133,6 +133,10 @@ cliquer sur **Valider le modèle et vérifier** sans passer par le chat.
 
 ### L'onglet 4. MLD & SQL
 
+L'onglet n'est visible que pour **Merise (MCD)** ou pour **UML - Diagramme de
+classes**. Il est masqué pour les cas d'utilisation et les séquences, qui ne se
+traduisent pas en tables.
+
 Quand un modèle existe dans la session (après un audit ou une validation), ouvre
 l'onglet **4. MLD & SQL** et clique sur **Proposer le MLD et le SQL**. L'agent propose :
 

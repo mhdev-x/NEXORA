@@ -30,7 +30,7 @@ Répondre avec précision, reconnaître les limites, ne pas promettre plus que c
 ### Q8. « Comparer à un chatbot qui n'a pas vos outils, n'est-ce pas déloyal ? »
 **Réponse recommandée.** Le but n'est pas de battre un chatbot. On montre ce qu'apporte une partie Python de validation : même modèle, même fiche de codes, 13/20 sans outils contre 20/20 dans notre pipeline sur ce jeu restreint. C'est un indice, pas une évaluation générale.
 
-### Q9. « Vos 261 tests simulent l'IA : que prouvent-ils vraiment ? »
+### Q9. « Vos 265 tests simulent l'IA : que prouvent-ils vraiment ? »
 **Réponse recommandée.** Ils vérifient ce qui est déterministe : règles, format des constats, transitions, garde-fous et bascule de fournisseurs. Ils ne prouvent pas la qualité de l'extraction réelle ; c'est séparément l'objet de la mesure sur 20 énoncés.
 
 ### Q10. « Avez-vous mesuré les faux positifs et les faux négatifs ? »

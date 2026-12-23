@@ -195,9 +195,11 @@ l'interface. Détails et exemples dans `.env.exemple`.
    à revoir, nombre d'indices, diagramme final). Après le bilan, le chat reste
    ouvert : une question comme « Explique-moi comment on résout cet exercice »
    reçoit une explication basée sur le modèle final et le cours.
-6. **4. MLD & SQL** : clique sur « Proposer le MLD et le SQL » pour obtenir le
-   passage au relationnel (clés étrangères, tables de jonction) et un
-   `CREATE TABLE` simple à vérifier.
+6. **4. MLD & SQL** : cet onglet n'apparaît que pour **Merise** ou pour
+   **UML - Diagramme de classes**. Clique sur « Proposer le MLD et le SQL » pour
+   obtenir le passage au relationnel (clés étrangères, tables de jonction) et un
+   `CREATE TABLE` simple à vérifier. Pour cas d'utilisation et séquence, il est
+   masqué.
 7. **Modèle JSON** : il est dans un encadré replié de l'onglet 1. Corrige-le
    si besoin, puis clique sur **Valider le modèle et vérifier**.
 
@@ -281,7 +283,7 @@ NEXORA/
 python -m pytest -q
 ```
 
-**261 tests passent**, sans clé d'API et sans réseau :
+**265 tests passent**, sans clé d'API et sans réseau :
 
 - `tests_rules.py` (78) : règles U1–U11, M1–M9, le format des constats, les
   multiplicités/cardinalités, `hints.json`, Mermaid, `proposer_tables` ;
@@ -290,7 +292,7 @@ python -m pytest -q
   DEP1–DEP7, normalisation et rendu Mermaid des quatre diagrammes avancés ;
 - `tests_agent.py` (53) : boucle d'états, audit autonome, comparaison à l'énoncé,
   boucle d'agent, questions, suppression, jury virtuel, mémoire de session ;
-- `tests_acces_niveaux.py` (6) : en L1, UML est refusé et l'interface basculte
+- `tests_acces_niveaux.py` (10) : en L1, UML est refusé et l'interface basculte
   sur Merise - MCD ; en L2/L3, UML est autorisé ;
 - `tests_llm.py` (17) : fournisseurs (Groq, Gemini, OpenRouter, Mistral, DeepSeek, OpenAI, Ollama), `FOURNISSEUR`, bascule, erreurs, repli JSON.
 
