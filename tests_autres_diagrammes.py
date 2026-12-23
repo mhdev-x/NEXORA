@@ -431,3 +431,10 @@ def test_le_diagramme_tient_dans_le_cadre_sans_scroll_interne():
     assert "min-height:520px" in iframe
     assert "overflow:hidden" in iframe
     assert "#diagram svg{width:100%!important;height:100%!important;" in iframe
+
+
+def test_le_diagramme_de_classes_est_dispose_de_gauche_a_droite():
+    import json
+    modele = json.load(open('tests_data/modeles_tests.json'))['uml']['correct']
+    code = outils.dessiner_diagramme(modele)
+    assert code.startswith('classDiagram\n    direction LR\n')

@@ -966,7 +966,9 @@ def _diagramme_uml(modele: dict) -> str:
     for i, classe in enumerate(classes):
         ids[i] = _id_mermaid(classe.get("nom"), f"Classe{i + 1}", utilises)
 
-    lignes = ["classDiagram"]
+    # Sens horizontal : l'écran est plus large que haut, le diagramme
+    # reste ainsi lisible au lieu d'être réduit pour tenir sur 604 px.
+    lignes = ["classDiagram", "    direction LR"]
 
     # 1. Les classes et leurs attributs
     for i, classe in enumerate(classes):
