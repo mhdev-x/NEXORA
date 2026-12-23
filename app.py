@@ -96,14 +96,23 @@ def _iframe_mermaid(code: str) -> str:
     document = (
         "<!doctype html><html><head><meta charset='utf-8'>"
         "<script src='" + html.escape(source, quote=True) + "'></script>"
-        "<style>body{margin:0;padding:10px;font-family:system-ui,sans-serif;background:#fff}"
-        "</style></head><body><pre class='mermaid'>"
+        "<style>html,body{height:100%;margin:0}*{box-sizing:border-box}"
+        "body{padding:10px;font-family:system-ui,sans-serif;background:#fff;"
+        "display:flex;align-items:center;justify-content:center;overflow:hidden}"
+        "#diagram{width:100%;height:100%;display:flex;align-items:center;justify-content:center}"
+        "#diagram>pre{width:100%;height:100%;margin:0;display:flex;"
+        "align-items:center;justify-content:center}"
+        "#diagram svg{width:100%!important;height:100%!important;"
+        "max-width:100%!important;max-height:100%!important;display:block}"
+        "</style></head><body><div id='diagram'><pre class='mermaid'>"
         + html.escape(code)
-        + "</pre><script>mermaid.initialize({startOnLoad:true});</script></body></html>"
+        + "</pre></div><script>mermaid.initialize({startOnLoad:true,useMaxWidth:true});"
+        "</script></body></html>"
     )
     return (
         '<iframe srcdoc="' + html.escape(document, quote=True) + '" '
-        'style="width:100%;height:520px;border:1px solid #d1d5db;border-radius:8px;">'
+        'style="width:100%;height:78vh;min-height:520px;max-height:900px;'
+        'border:1px solid #d1d5db;border-radius:8px;">'
         "</iframe>"
     )
 

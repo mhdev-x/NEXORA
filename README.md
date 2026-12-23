@@ -189,8 +189,10 @@ l'interface. Détails et exemples dans `.env.exemple`.
 3. **Onglet 2. Mentor** : dialogue pas à pas. L'agent pose 3 à 5 questions en
    mode guidé, propose un modèle JSON, puis traite une erreur à la fois. Écris
    tes réponses en langage naturel.
-4. **3. Diagramme** : le diagramme Mermaid s'affiche ; le plan B textuel est
-   sous le cadre.
+4. **3. Diagramme** : le diagramme Mermaid s'affiche dans une zone qui s'adapte
+   à la fenêtre (78 % de la hauteur, de 520 à 900 px). Le SVG est réduit
+   proportionnellement pour tenir en entier, sans barre de défilement interne ;
+   le plan B textuel reste sous le cadre.
 5. **Bilan** : il est dans un encadré replié de l'onglet 2 (notions maîtrisées,
    à revoir, nombre d'indices, diagramme final). Après le bilan, le chat reste
    ouvert : une question comme « Explique-moi comment on résout cet exercice »
@@ -283,11 +285,11 @@ NEXORA/
 python -m pytest -q
 ```
 
-**265 tests passent**, sans clé d'API et sans réseau :
+**266 tests passent**, sans clé d'API et sans réseau :
 
 - `tests_rules.py` (78) : règles U1–U11, M1–M9, le format des constats, les
   multiplicités/cardinalités, `hints.json`, Mermaid, `proposer_tables` ;
-- `tests_autres_diagrammes.py` (65) : UC1–UC6, SQ1–SQ8, ET1–ET6, AC1–AC7, hypothèses ;
+- `tests_autres_diagrammes.py` (66) : UC1–UC6, SQ1–SQ8, ET1–ET6, AC1–AC7, hypothèses ;
 - `tests_diagrammes_avances.py` (42) : OBJ1–OBJ5, COM1–COM7, CMP1–CMP6,
   DEP1–DEP7, normalisation et rendu Mermaid des quatre diagrammes avancés ;
 - `tests_agent.py` (53) : boucle d'états, audit autonome, comparaison à l'énoncé,

@@ -422,3 +422,12 @@ def test_rendu_association_trait_simple_ou_stereotype_communicate():
     m["associations"][0]["stereotype"] = "communicate"
     rendu = outils.dessiner_diagramme(m)
     assert 'A0 -- "«communicate»" -- U0' in rendu
+
+
+def test_le_diagramme_tient_dans_le_cadre_sans_scroll_interne():
+    import app
+    iframe = app._iframe_mermaid("classDiagram\n    class Client")
+    assert "height:78vh" in iframe
+    assert "min-height:520px" in iframe
+    assert "overflow:hidden" in iframe
+    assert "#diagram svg{width:100%!important;height:100%!important;" in iframe
