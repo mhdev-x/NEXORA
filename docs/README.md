@@ -18,7 +18,7 @@
 | [NEXORA_presentation_orale_3_membres.docx](NEXORA_presentation_orale_3_membres.docx) | version de secours Word à trois voix (absence du L3, après accord du professeur) |
 | [NEXORA_presentation_orale_3_membres.pptx](NEXORA_presentation_orale_3_membres.pptx) | version de secours des 8 diapositives, notes réattribuées au capitaine |
 | [demo.md](demo.md) | plan de démo de 5 minutes, checklist, sujets de secours |
-| [tests.md](tests.md) | les 246 tests, comment en ajouter |
+| [tests.md](tests.md) | les 247 tests, comment en ajouter |
 | [benchmark](../benchmark/) | les 20 énoncés, le script et le résultat daté de la mesure de fiabilité |
 | [corrections.md](corrections.md) | ce qui a été corrigé depuis la première ébauche |
 | [cours-verifies.md](cours-verifies.md) | ce que les cours ont fait changer dans les règles |

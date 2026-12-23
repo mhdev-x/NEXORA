@@ -198,18 +198,19 @@ SCHEMA_CAS_UTILISATION = """{
   "methode": "uml",
   "type_diagramme": "cas_utilisation",
   "systeme": "Distributeur automatique de billets",
-  "acteurs": [{"nom": "Client"}],
+  "acteurs": [{"nom": "Client"}, {"nom": "Client de la banque"}],
   "cas_utilisation": [
     {"nom": "Retirer de l'argent"},
     {"nom": "Consulter le solde"},
     {"nom": "Verifier la carte"}
   ],
   "associations": [
-    {"acteur": "Client", "cas": "Retirer de l'argent"}
+    {"acteur": "Client", "cas": "Retirer de l'argent"},
+    {"acteur": "Client de la banque", "cas": "Consulter le solde"}
   ],
   "relations": [
     {"type": "inclusion", "source": "Retirer de l'argent", "cible": "Verifier la carte"},
-    {"type": "extension", "source": "Retirer de l'argent", "cible": "Consulter le solde"},
+    {"type": "extension", "source": "Consulter le solde", "cible": "Retirer de l'argent"},
     {"type": "generalisation", "source": "Client de la banque", "cible": "Client"}
   ],
   "hypotheses": []
@@ -220,7 +221,7 @@ REGLES_SCHEMA_CAS_UTILISATION = """Précisions pour le diagramme de cas d'utilis
 - acteurs : liste d'objets {"nom": "..."}.
 - cas_utilisation : liste d'objets {"nom": "..."}. Le nom d'un cas commence par un verbe à l'infinitif (« Retirer de l'argent »).
 - associations : liste d'objets {"acteur": "...", "cas": "..."}. Chaque nom doit exister.
-- relations : liste d'objets {"type": "...", "source": "...", "cible": "..."}. Les types acceptés sont « inclusion », « extension » et « generalisation ». Pour inclusion : la source est le cas de base, la cible le cas inclus. Pour extension : la source est le cas qui étend, la cible le cas étendu. Pour generalisation : les deux sont deux acteurs ou deux cas.
+- relations : liste d'objets {"type": "...", "source": "...", "cible": "..."}. Les types acceptés sont « inclusion », « extension » et « generalisation ». Pour inclusion : la source est le cas de base, la cible le cas inclus. Pour extension : la source est le cas optionnel qui étend, la cible est le cas de base étendu. Pour generalisation : les deux sont deux acteurs ou deux cas, du spécialisé vers le général. Une association relie uniquement un acteur et un cas : trait plein, sans flèche. Deux acteurs ne sont jamais reliés par une association : seulement par une généralisation. Le cas de base d'une inclusion reste du côté source, le cas inclus du côté cible.
 - Si le texte décrit simplement un modèle déjà écrit, n'ajoute aucun acteur, cas ou relation qui n'est pas décrit. Si une information manque, laisse "" ou [].
 - Ne mets pas le système lui-même comme acteur.
 - Copie fidèlement les noms, même s'ils sont mal formulés.

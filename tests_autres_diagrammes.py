@@ -331,3 +331,14 @@ def test_prompt_generique_autorise_la_deduction_pour_un_exercice():
     assert "CONSIGNE_SOLUTION_EXERCICE" not in texte  # c'est une constante, pas son nom
     assert "résolution d'énoncé d'exercice" in texte
     assert "hypotheses" in texte
+
+
+def test_le_schema_cas_utilisation_est_valide_et_extension_va_vers_le_cas_de_base():
+    from prompts import SCHEMA_CAS_UTILISATION
+    modele = json.loads(SCHEMA_CAS_UTILISATION)
+    modele["methode"] = "uml"
+    modele["type_diagramme"] = "cas_utilisation"
+    assert outils.verifier_modele(modele) == []
+    extension = next(r for r in modele["relations"] if r["type"] == "extension")
+    assert extension["source"] == "Consulter le solde"
+    assert extension["cible"] == "Retirer de l'argent"
