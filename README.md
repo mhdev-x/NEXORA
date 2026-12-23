@@ -141,6 +141,9 @@ environnement Python.
 Le notebook importe `repondre` depuis `agent.py` et `demo` depuis `app.py` :
 ces deux noms sont conservés.
 
+Guide pas à pas pour un autre ordinateur (macOS, Linux, Windows et Colab) :
+[`docs/tester-sur-un-autre-ordinateur.md`](docs/tester-sur-un-autre-ordinateur.md).
+
 ### Variables de `.env.exemple`
 
 ```dotenv

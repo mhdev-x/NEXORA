@@ -1,0 +1,11 @@
+Méthode : Merise
+Sujet : commandes d'une boutique de quartier
+
+Règle de gestion : un client passe plusieurs commandes.
+
+Mon modèle actuel (MCD) :
+- Entité Client : id_client (identifiant), nom
+- Entité Commande : id_commande (identifiant), reference
+- Association passer entre Client (1,1) et Commande (0,N)
+
+Ce que je veux : un audit complet de mon modèle.
