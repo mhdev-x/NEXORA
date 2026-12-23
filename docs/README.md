@@ -13,6 +13,7 @@
 | [presentation-classe.md](presentation-classe.md) | **présentation de classe du mercredi** : l’équipe et le choix du projet, 2 min 30, sans démo |
 | [NEXORA_presentation_classe.docx](NEXORA_presentation_classe.docx) | fiche Word de la présentation de classe |
 | [NEXORA_questions_reponses_jury.docx](NEXORA_questions_reponses_jury.docx) | 20 questions-réponses Word pour préparer l’oral devant le jury |
+| [NEXORA_questions_pieges_jury.docx](NEXORA_questions_pieges_jury.docx) | 25 questions pièges très exigeantes, avec réponses honnêtes et une liste de phrases à ne pas dire |
 | [NEXORA_comprendre_le_code_pour_le_jury.docx](NEXORA_comprendre_le_code_pour_le_jury.docx) | guide Word du code : trajet d’un énoncé, six fonctions, une fonction par membre |
 | [NEXORA_le_code_de_A_a_Z.docx](NEXORA_le_code_de_A_a_Z.docx) | guide Word complet du code : sept modules, données, règles, audit, mentor, tests |
 | [presentation-orale.md](presentation-orale.md) | **script de la présentation devant le jury (jeudi) de 5 à 7 minutes**, répartition des voix et questions |
