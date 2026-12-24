@@ -287,7 +287,7 @@ NEXORA/
 python -m pytest -q
 ```
 
-**267 tests passent**, sans clé d'API et sans réseau :
+**293 tests passent**, sans clé d'API et sans réseau :
 
 - `tests_rules.py` (78) : règles U1–U11, M1–M9, le format des constats, les
   multiplicités/cardinalités, `hints.json`, Mermaid, `proposer_tables` ;
@@ -379,8 +379,9 @@ La répartition par niveau suit le tableau de travail ; la [documentation d'équ
 
 - La fiabilité de l'extraction a été mesurée sur 20 énoncés le 23 décembre 2026 :
   20 réussites exactes, 0 code manqué, 0 inventé (tableau plus haut). Ce résultat
-  vaut pour ce jeu et ne garantit pas tous les sujets ; le comparatif avec un
-  chatbot sans outils reste à faire.
+  vaut pour ce jeu et ne garantit pas tous les sujets. Le comparatif avec le même
+  modèle sans outils est publié plus haut : 13 réussites exactes sur 20 (6 codes
+  manqués, 8 inventés).
 - Les heuristiques (U6, M5, M6, « nom explicite » de U1) sont à confirmer avec
   le professeur : ce sont des avertissements, pas des erreurs.
 - `documents/` contient des fiches de révision alignées sur le cours ; à

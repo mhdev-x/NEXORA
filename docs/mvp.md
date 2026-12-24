@@ -76,7 +76,7 @@ d'objets et un diagramme de classes, ainsi qu'un vrai dépôt de plusieurs diagr
 - **Pas de nouvelle fonctionnalité hors MVP.** On termine d'abord le chemin principal.
 - **Un bug du chemin principal passe avant tout.** On le reproduit, on le corrige,
   on ajoute un test si possible.
-- **On n'ajoute pas de règles ni de fournisseurs pour le plaisir.** Les 267 tests
+- **On n'ajoute pas de règles ni de fournisseurs pour le plaisir.** Les 293 tests
   existants restent comme filet de sécurité ; on ne les supprime pas.
 - **Chaque membre sait expliquer le MVP avec ses mots.** Le reste de la documentation
   est disponible, mais on ne le récite pas pendant la démo.

@@ -68,14 +68,19 @@ def _statut_md() -> str:
 
 
 def _alerte_cle() -> str:
-    """Message explicite au démarrage si aucune clé d'API n'est configurée."""
+    """Message explicite au démarrage si aucun fournisseur distant n'est configuré."""
     try:
         fournisseurs = llm.lister_fournisseurs()
     except Exception as erreur:
         return f"**Configuration :** problème dans le .env - {erreur}"
-    noms = {f["nom"] for f in fournisseurs}
-    if "groq" not in noms and "gemini" not in noms:
-        return ("**Configuration :** aucune clé Groq ni Gemini détectée. "
+    distants = {"groq", "gemini", "openrouter", "mistral", "deepseek", "openai"}
+    configures = {
+        f["nom"] for f in fournisseurs
+        if f.get("nom") in distants and f.get("cle") and f.get("modele")
+    }
+    if not configures:
+        return ("**Configuration :** aucune clé API distante détectée (Groq, Gemini, "
+                "OpenRouter, Mistral, DeepSeek ou OpenAI). "
                 "L'agent essaiera Ollama (s'il tourne). Copie `.env.exemple` en `.env` "
                 "et mets ta clé gratuite dans `GROQ_API_KEY`, puis relance `python app.py`.")
     return ""
@@ -295,7 +300,7 @@ def envoyer_chat(message, chat, session, methode, niveau, type_uml: str = "class
     chat.append({"role": "user", "content": message})
     chat.append({"role": "assistant", "content": reponse})
     if session.get("etat") == "BILAN":
-        session["_bilan"] = reponse
+        session["_bilan"] = agent._generer_bilan(session)
     return _sorties(session, chat)
 
 
