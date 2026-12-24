@@ -670,17 +670,21 @@ def audit_automatique(description: str, methode: str, niveau: str = "L2",
                 "rapport": _rapport_impossible(message),
                 "journal": journal, "hypotheses": hypotheses, "regles_gestion": []}
     regles_gestion = []
-    try:
-        regles_gestion = outils.extraire_regles_gestion(description)
-    except Exception:
-        regles_gestion = []
-    if regles_gestion:
-        contradictions = outils.comparer_modele_enonce(modele, regles_gestion)
-        if contradictions:
-            erreurs = list(contradictions) + list(erreurs)
-            dire(f"{len(contradictions)} contradiction(s) entre l'énoncé et le modèle.")
+    if _comparaison_enonce_pertinente(methode, type_uml):
+        try:
+            regles_gestion = outils.extraire_regles_gestion(description)
+        except Exception as erreur:
+            regles_gestion = []
+            dire("Impossible d'extraire les règles de gestion de l'énoncé "
+                 f"({type(erreur).__name__} - {_texte(erreur)[:160]}).")
         else:
-            dire("Comparaison avec les règles de gestion : aucune contradiction.")
+            if regles_gestion:
+                contradictions = outils.comparer_modele_enonce(modele, regles_gestion)
+                if contradictions:
+                    erreurs = list(contradictions) + list(erreurs)
+                    dire(f"{len(contradictions)} contradiction(s) entre l'énoncé et le modèle.")
+                else:
+                    dire("Comparaison avec les règles de gestion : aucune contradiction.")
     erreurs = _trier_erreurs(erreurs)
     nb_erreurs, nb_avertissements = _compter(erreurs)
     dire(f"{nb_erreurs} erreur(s) et {nb_avertissements} avertissement(s) trouvés.")
@@ -782,7 +786,8 @@ def audit_avec_boucle_agent(description: str, methode: str, niveau: str = "L2",
             dire("Boucle d'agent indisponible (" + type(erreur).__name__ + "). "
                  "Retour au parcours fixe.")
             resultat = audit_automatique(description, methode, niveau_etudiant,
-                                         on_etape=on_etape, type_diagramme=type_diagramme)
+                                         on_etape=on_etape, type_diagramme=type_diagramme,
+                                         redaction_ia=False)
             resultat["journal"] = journal + list(resultat.get("journal") or [])
             return resultat
 
@@ -809,10 +814,15 @@ def audit_avec_boucle_agent(description: str, methode: str, niveau: str = "L2",
                     raise ValueError("arguments non objet")
                 if nom not in outils.FONCTIONS:
                     raise ValueError("outil inconnu : " + nom)
-                # Dans l'audit, le LLM ne doit pas corriger le modèle de l'étudiant :
-                # verifier_modele s'applique toujours au dernier modèle extrait.
-                if nom == "verifier_modele" and isinstance(etat.get("modele"), dict):
+                # Dans l'audit, le LLM ne doit altérer ni le modèle ni l'énoncé :
+                # Python impose les vraies valeurs à chaque outil de contrôle/rendu.
+                if nom in {"verifier_modele", "comparer_a_l_enonce",
+                           "dessiner_diagramme", "proposer_tables"}:
+                    if not isinstance(etat.get("modele"), dict):
+                        raise ValueError("Aucun modèle extrait : appelle d'abord extraire_modele.")
                     arguments["modele"] = etat["modele"]
+                    if nom == "comparer_a_l_enonce":
+                        arguments["enonce"] = _texte(description)
                 resultat_outil = outils.FONCTIONS[nom](**arguments)
             except Exception as erreur:
                 resultat_outil = {"erreur": f"{type(erreur).__name__} : {erreur}"}
@@ -837,7 +847,8 @@ def audit_avec_boucle_agent(description: str, methode: str, niveau: str = "L2",
     if not conclu or not isinstance(etat["modele"], dict) or not etat["verifie"]:
         dire("La boucle n'a pas abouti à une vérification valide. Retour au parcours fixe.")
         resultat = audit_automatique(description, methode, niveau_etudiant,
-                                     on_etape=on_etape, type_diagramme=type_diagramme)
+                                     on_etape=on_etape, type_diagramme=type_diagramme,
+                                     redaction_ia=False)
         resultat["journal"] = journal + list(resultat.get("journal") or [])
         return resultat
 
@@ -855,11 +866,13 @@ def audit_avec_boucle_agent(description: str, methode: str, niveau: str = "L2",
                 "rapport": _rapport_impossible(message), "journal": journal,
                 "hypotheses": hypotheses, "regles_gestion": etat.get("regles_gestion") or []}
     regles = etat.get("regles_gestion")
-    if regles is None:
+    if regles is None and _comparaison_enonce_pertinente(methode, type_uml):
         try:
             regles = outils.extraire_regles_gestion(description)
-        except Exception:
+        except Exception as erreur:
             regles = []
+            dire("Impossible d'extraire les règles de gestion de l'énoncé "
+                 f"({type(erreur).__name__} - {_texte(erreur)[:160]}).")
     if regles:
         contradictions = outils.comparer_modele_enonce(modele, regles)
         if contradictions:
@@ -869,9 +882,11 @@ def audit_avec_boucle_agent(description: str, methode: str, niveau: str = "L2",
     nb_erreurs, nb_avertissements = _compter(erreurs)
     dire(f"Vérification finale : {nb_erreurs} erreur(s) et {nb_avertissements} avertissement(s).")
     try:
-        diagramme = etat.get("diagramme") or outils.dessiner_diagramme(modele)
-    except Exception:
+        diagramme = outils.dessiner_diagramme(modele)
+        dire("Diagramme Mermaid régénéré depuis le modèle final.")
+    except Exception as erreur:
         diagramme = ""
+        dire(f"Le diagramme n'a pas pu être dessiné ({type(erreur).__name__}).")
     constats = _preparer_constats(erreurs)
     rapport = _rediger_rapport(modele, constats, diagramme, hypotheses,
                                niveau_etudiant, _demande_correction_complete(description))
@@ -1000,14 +1015,29 @@ def _etape_clarifier(session: dict, message: str) -> str:
             "l'onglet « Diagramme ».")
 
 
+def _comparaison_enonce_pertinente(methode: str, type_diagramme: str = "classes") -> bool:
+    """La comparaison S1 ne s'applique qu'au MCD Merise et au diagramme de classes UML."""
+    if methode == "merise":
+        return True
+    return methode == "uml" and outils._normaliser_type_uml(type_diagramme) == "classes"
+
+
 def _regles_gestion_session(session: dict) -> list[dict]:
-    """Demande les règles de gestion une fois, puis les garde pour les re-vérifications."""
+    """Demande les règles de gestion une fois (si pertinentes), sans cacher une erreur."""
+    if not _comparaison_enonce_pertinente(
+            session.get("methode", ""), session.get("type_diagramme", "classes")):
+        return []
     if session.get("_regles_gestion") is None:
         try:
             session["_regles_gestion"] = outils.extraire_regles_gestion(
                 session.get("_enonce") or "")
-        except Exception:
-            session["_regles_gestion"] = []
+        except Exception as erreur:
+            session["_regles_gestion"] = None
+            session.setdefault("journal", []).append(
+                "Impossible d'extraire les règles de gestion de l'énoncé "
+                f"({type(erreur).__name__} - {_texte(erreur)[:160]})."
+            )
+            return []
     return session.get("_regles_gestion") or []
 
 
