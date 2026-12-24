@@ -980,3 +980,37 @@ def test_regles_gestion_session_ne_cache_pas_erreur_et_ignore_hors_cible(monkeyp
     assert appels["n"] == 2
     assert session["_regles_gestion"] == regles
 
+
+# ---------------------------------------------------------------------------
+# Prompts : périmètre MVP et injection rétrocompatible de type_diagramme
+# ---------------------------------------------------------------------------
+
+def test_prompt_systeme_aligne_sur_mvp():
+    import prompts
+
+    texte = prompts.PROMPT_SYSTEME
+    assert "diagramme de classes" in texte
+    assert "cas d'utilisation" in texte
+    assert "séquence" in texte
+    assert "états-transitions" not in texte
+    assert "activité" not in texte
+
+
+def test_prompt_systeme_mentor_accepte_type_diagramme_optionnel():
+    import prompts
+
+    sans_type = prompts.prompt_systeme_mentor("uml", "L2")
+    assert "Méthode choisie par l'étudiant : uml." in sans_type
+    assert "Type de diagramme choisi" not in sans_type
+    assert "Niveau déclaré de l'étudiant : L2." in sans_type
+
+    avec_type = prompts.prompt_systeme_mentor("uml", "L2", type_diagramme=" sequence ")
+    pos_methode = avec_type.index("Méthode choisie par l'étudiant : uml.")
+    pos_type = avec_type.index("Type de diagramme choisi par l'étudiant : sequence.")
+    pos_niveau = avec_type.index("Niveau déclaré de l'étudiant : L2.")
+    assert pos_methode < pos_type < pos_niveau
+
+    blanc = prompts.prompt_systeme_mentor("merise", "L1", type_diagramme="   ")
+    assert "Type de diagramme choisi" not in blanc
+
+
