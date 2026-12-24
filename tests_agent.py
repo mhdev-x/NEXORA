@@ -736,3 +736,247 @@ def test_lancer_audit_par_defaut_utilise_le_parcours_rapide(monkeypatch):
     sorties = list(app.lancer_audit("Une description.", "uml", "L2", session, [], "classes"))
     assert appels == [("rapide", False)]
     assert sorties
+
+def test_boucle_agent_repli_si_appeler_llm_outils_echoue(monkeypatch):
+    def faux_outils(messages, schemas):
+        raise RuntimeError("fournisseur indisponible")
+
+    monkeypatch.setattr(agent.llm, "appeler_llm_outils", faux_outils)
+
+    appele = {"fixe": False}
+
+    def faux_audit_fixe(description, methode, niveau="L2", on_etape=None,
+                        type_diagramme="classes", **kwargs):
+        appele["fixe"] = True
+        return {"rapport": "ok repli", "journal": ["repli fixe"], "modele": {}, "erreurs": []}
+
+    monkeypatch.setattr(agent, "audit_automatique", faux_audit_fixe)
+
+    journal = []
+    resultat = agent.audit_avec_boucle_agent(
+        "Un client passe des commandes.", "uml", "L2", on_etape=journal.append
+    )
+    assert appele["fixe"] is True
+    assert resultat["rapport"] == "ok repli"
+    assert any("Retour au parcours fixe" in ligne for ligne in journal)
+
+
+def test_boucle_agent_plafond_huit_etapes_bascule_en_fixe(monkeypatch):
+    compteur = {"appels": 0}
+
+    def faux_outils_qui_boucle(messages, schemas):
+        compteur["appels"] += 1
+        return {
+            "role": "assistant",
+            "content": "Je réfléchis encore.",
+            "tool_calls": [],
+        }, "modele-test"
+
+    monkeypatch.setattr(agent.llm, "appeler_llm_outils", faux_outils_qui_boucle)
+
+    appele = {"fixe": False}
+
+    def faux_audit_fixe(description, methode, niveau="L2", on_etape=None,
+                        type_diagramme="classes", **kwargs):
+        appele["fixe"] = True
+        return {"rapport": "ok plafond", "journal": ["repli plafond"], "modele": {}, "erreurs": []}
+
+    monkeypatch.setattr(agent, "audit_automatique", faux_audit_fixe)
+
+    resultat = agent.audit_avec_boucle_agent(
+        "Un client passe des commandes.", "uml", "L2"
+    )
+    assert compteur["appels"] == 8
+    assert appele["fixe"] is True
+    assert resultat["rapport"] == "ok plafond"
+
+
+# ---------------------------------------------------------------------------
+# Lot 2 : verrouillage des outils, diagramme final, repli rapide, S1 ciblé
+# ---------------------------------------------------------------------------
+
+def test_boucle_agent_verrouille_comparer_dessiner_et_proposer_tables(monkeypatch):
+    modele_reel = copy.deepcopy(UML_U9)
+    modele_falsifie = copy.deepcopy(UML_CORRECT)
+    enonce_reel = "Un client passe plusieurs commandes."
+    captures = {}
+
+    monkeypatch.setitem(outils.FONCTIONS, "extraire_modele",
+                        lambda **kwargs: copy.deepcopy(modele_reel))
+    monkeypatch.setitem(outils.FONCTIONS, "comparer_a_l_enonce",
+                        lambda enonce, modele: (
+                            captures.update(comparer=(enonce, modele))
+                            or {"regles": [], "contradictions": []}
+                        ))
+    monkeypatch.setitem(outils.FONCTIONS, "dessiner_diagramme",
+                        lambda modele: (
+                            captures.update(dessiner=modele) or "flowchart LR\n    FAKE"
+                        ))
+    monkeypatch.setitem(outils.FONCTIONS, "proposer_tables",
+                        lambda modele: (
+                            captures.update(proposer=modele) or {"tables": [], "sql": ""}
+                        ))
+
+    def faux(messages, schemas):
+        nb = sum(1 for m in messages if m.get("role") == "tool")
+        if nb == 0:
+            return _reponse_outil("extraire_modele", {"texte": "x", "methode": "uml"}, "t1"), "m"
+        if nb == 1:
+            return _reponse_outil("comparer_a_l_enonce",
+                                  {"enonce": "énoncé falsifié", "modele": modele_falsifie}, "t2"), "m"
+        if nb == 2:
+            return _reponse_outil("dessiner_diagramme", {"modele": modele_falsifie}, "t3"), "m"
+        if nb == 3:
+            return _reponse_outil("proposer_tables", {"modele": modele_falsifie}, "t4"), "m"
+        if nb == 4:
+            return _reponse_outil("verifier_modele", {"modele": modele_falsifie}, "t5"), "m"
+        return {"role": "assistant", "content": "Terminé.", "tool_calls": []}, "m"
+
+    monkeypatch.setattr(llm, "appeler_llm_outils", faux)
+    agent.audit_avec_boucle_agent(enonce_reel, "uml", "L2")
+
+    assert captures["comparer"][0] == enonce_reel
+    assert captures["comparer"][1] == modele_reel
+    assert captures["dessiner"] == modele_reel
+    assert captures["proposer"] == modele_reel
+
+
+def test_boucle_agent_refuse_outils_controle_avant_extraction(monkeypatch):
+    def faux(messages, schemas):
+        nb = sum(1 for m in messages if m.get("role") == "tool")
+        if nb == 0:
+            return _reponse_outil("verifier_modele", {"modele": copy.deepcopy(UML_CORRECT)}, "t0"), "m"
+        if nb == 1:
+            return _reponse_outil("extraire_modele", {"texte": "x", "methode": "uml"}, "t1"), "m"
+        if nb == 2:
+            return _reponse_outil("verifier_modele", {"modele": copy.deepcopy(UML_CORRECT)}, "t2"), "m"
+        return {"role": "assistant", "content": "Fin.", "tool_calls": []}, "m"
+
+    monkeypatch.setitem(outils.FONCTIONS, "extraire_modele",
+                        lambda **kwargs: copy.deepcopy(UML_CORRECT))
+    monkeypatch.setattr(llm, "appeler_llm_outils", faux)
+    resultat = agent.audit_avec_boucle_agent("Un client.", "uml", "L2")
+    assert any("appelle d'abord extraire_modele" in ligne for ligne in resultat["journal"])
+
+
+def test_boucle_agent_regenere_toujours_le_diagramme_final(monkeypatch):
+    appels_dessin = []
+    original_dessiner = outils.dessiner_diagramme
+
+    def dessiner_espion(modele):
+        appels_dessin.append(copy.deepcopy(modele))
+        return original_dessiner(modele)
+
+    monkeypatch.setitem(outils.FONCTIONS, "extraire_modele",
+                        lambda **kwargs: copy.deepcopy(UML_CORRECT))
+    monkeypatch.setitem(outils.FONCTIONS, "dessiner_diagramme",
+                        lambda modele: "%% diagramme factice mis en cache")
+    monkeypatch.setattr(outils, "dessiner_diagramme", dessiner_espion)
+
+    def faux(messages, schemas):
+        nb = sum(1 for m in messages if m.get("role") == "tool")
+        if nb == 0:
+            return _reponse_outil("extraire_modele", {"texte": "x", "methode": "uml"}, "t1"), "m"
+        if nb == 1:
+            return _reponse_outil("dessiner_diagramme", {"modele": copy.deepcopy(UML_CORRECT)}, "t2"), "m"
+        if nb == 2:
+            return _reponse_outil("verifier_modele", {"modele": copy.deepcopy(UML_CORRECT)}, "t3"), "m"
+        return {"role": "assistant", "content": "Fin.", "tool_calls": []}, "m"
+
+    monkeypatch.setattr(llm, "appeler_llm_outils", faux)
+    resultat = agent.audit_avec_boucle_agent("Un client.", "uml", "L2")
+    assert len(appels_dessin) == 1
+    assert resultat["diagramme"].startswith("classDiagram")
+    assert "factice" not in resultat["diagramme"]
+    assert any("Diagramme Mermaid régénéré depuis le modèle final." in l for l in resultat["journal"])
+
+
+def test_boucle_agent_repli_passe_redaction_ia_false(monkeypatch):
+    options = []
+
+    def faux_audit_fixe(description, methode, niveau="L2", on_etape=None,
+                        type_diagramme="classes", redaction_ia=True):
+        options.append(redaction_ia)
+        return {"rapport": "ok", "journal": [], "modele": {}, "erreurs": []}
+
+    monkeypatch.setattr(agent, "audit_automatique", faux_audit_fixe)
+
+    # Cas 1 : exception de appeler_llm_outils
+    monkeypatch.setattr(agent.llm, "appeler_llm_outils",
+                        lambda m, s: (_ for _ in ()).throw(RuntimeError("panne")))
+    agent.audit_avec_boucle_agent("Un client.", "uml", "L2")
+
+    # Cas 2 : plafond de 8 étapes sans conclusion
+    monkeypatch.setattr(agent.llm, "appeler_llm_outils",
+                        lambda m, s: ({"role": "assistant", "content": "encore", "tool_calls": []}, "m"))
+    agent.audit_avec_boucle_agent("Un client.", "uml", "L2")
+
+    assert options == [False, False]
+
+
+@pytest.mark.parametrize("type_uml,modele", [
+    ("cas_utilisation", {
+        "methode": "uml", "type_diagramme": "cas_utilisation", "systeme": "Bib",
+        "acteurs": [{"nom": "Lecteur"}], "cas_utilisation": [{"nom": "Emprunter un livre"}],
+        "associations": [{"acteur": "Lecteur", "cas": "Emprunter un livre"}], "relations": [],
+    }),
+    ("sequence", {
+        "methode": "uml", "type_diagramme": "sequence", "nom": "Emprunt",
+        "participants": [{"nom": "Lecteur", "type": "acteur"}, {"nom": "Bib", "type": "objet"}],
+        "messages": [{"numero": 1, "de": "Lecteur", "vers": "Bib", "nom": "emprunter()", "type": "synchrone"}],
+        "fragments": [],
+    }),
+])
+def test_audit_automatique_ignore_regles_gestion_hors_merise_et_classes(monkeypatch, type_uml, modele):
+    monkeypatch.setattr(outils, "extraire_modele", lambda *a, **k: copy.deepcopy(modele))
+    monkeypatch.setattr(outils, "extraire_regles_gestion",
+                        lambda texte: (_ for _ in ()).throw(AssertionError("appel LLM inutile")))
+    resultat = agent.audit_automatique("Un énoncé quelconque.", "uml", "L2",
+                                       type_diagramme=type_uml, redaction_ia=False)
+    assert resultat["regles_gestion"] == []
+
+
+def test_audit_automatique_journalise_exception_regles_gestion(monkeypatch):
+    def echec(_texte):
+        raise RuntimeError("timeout règles")
+
+    monkeypatch.setattr(outils, "extraire_regles_gestion", echec)
+    phrases = []
+    resultat = agent.audit_automatique(json.dumps(UML_CORRECT), "uml", "L2",
+                                       on_etape=phrases.append, redaction_ia=False)
+    assert resultat["regles_gestion"] == []
+    assert any("Impossible d'extraire les règles de gestion" in p and "timeout règles" in p
+               for p in resultat["journal"])
+    assert phrases == resultat["journal"]
+
+
+def test_regles_gestion_session_ne_cache_pas_erreur_et_ignore_hors_cible(monkeypatch):
+    # Hors Merise / UML classes : aucun appel
+    session_seq = agent.nouvelle_session("uml", "L2", "sequence")
+    session_seq["_enonce"] = "Scénario."
+    monkeypatch.setattr(outils, "extraire_regles_gestion",
+                        lambda texte: (_ for _ in ()).throw(AssertionError("appel interdit")))
+    assert agent._regles_gestion_session(session_seq) == []
+
+    # UML classes : erreur -> journalisée, cache reste None, nouvel essai possible
+    session = agent.nouvelle_session("uml", "L2", "classes")
+    session["_enonce"] = "Un client passe plusieurs commandes."
+    appels = {"n": 0}
+
+    def flaky(_texte):
+        appels["n"] += 1
+        if appels["n"] == 1:
+            raise RuntimeError("429 temporaire")
+        return [{"phrase": "un client passe plusieurs commandes",
+                 "sujet": "Client", "objet": "Commande", "max": "N"}]
+
+    monkeypatch.setattr(outils, "extraire_regles_gestion", flaky)
+    assert agent._regles_gestion_session(session) == []
+    assert session["_regles_gestion"] is None
+    assert any("Impossible d'extraire les règles de gestion" in p for p in session["journal"])
+
+    regles = agent._regles_gestion_session(session)
+    assert len(regles) == 1
+    assert appels["n"] == 2
+    assert session["_regles_gestion"] == regles
+
