@@ -139,6 +139,32 @@ recrée sur son PC. L'erreur `ModuleNotFoundError: No module named 'gradio'`
 signifie que `pip install -r requirements.txt` n'a pas été lancé dans le bon
 environnement Python.
 
+### Interface web du prototype choisi
+
+`python app.py` lance maintenant le prototype retenu (variante A - Nuit &
+turquoise) sur <http://127.0.0.1:7860>. Le HTML du prototype est dans
+`web/nexora.html`, le pont JavaScript dans `web/nexora_api.js` et le serveur
+FastAPI dans `web_server.py`. Les appels LLM, les règles Python, le diagramme
+Mermaid, le MLD/SQL, le mentor et le jury sont les vrais modules NEXORA : les
+boutons ne sont plus des simulations.
+
+- `python app.py --gradio` (ou `NEXORA_UI=gradio`) rouvre l'ancienne interface
+  Gradio, conservée pour le notebook Colab.
+- `NEXORA_PORT=7861 python app.py` change le port, et `NEXORA_HOST` l'adresse
+  d'écoute.
+- Les réglages (niveau, méthode, type UML, mode d'audit), le journal, le
+  rapport, le JSON, le diagramme, le bilan, le jury, le MLD/SQL et les
+  questions libres sont branchés sur `/api/session`, `/api/audit/start`,
+  `/api/audit/status/{jobId}`, `/api/validate`, `/api/mentor/*`,
+  `/api/jury/start`, `/api/sql` et `/api/chat`.
+- Les pièces jointes PDF, DOCX et textes sont lues par `/api/extract` (pypdf et
+  python-docx). Les photos ne sont pas transcrites automatiquement (pas d'OCR).
+  La dictée vocale utilise l'API Web Speech du navigateur quand elle existe.
+- L'historique local et l'export SVG/PNG du prototype sont conservés. Une
+  session rouverte est restaurée côté serveur à partir de son snapshot.
+- Les tests de cette interface sont dans `tests_web.py` : ils remplacent les
+  appels LLM par des réponses déterministes et ne demandent aucune clé.
+
 **Google Colab** (plan B de démo) : ouvre `demarrage.ipynb`, ajoute
 `GROQ_API_KEY` dans les Secrets (icône clé), puis exécute les cellules.
 Le notebook importe `repondre` depuis `agent.py` et `demo` depuis `app.py` :
@@ -184,17 +210,15 @@ l'interface. Détails et exemples dans `.env.exemple`.
    correspond bien à l'énoncé (par exemple **Diagramme de classes** si le texte
    parle de multiplicités), colle l'énoncé, puis clique sur **Lancer l'audit**.
    Si le type choisi est incohérent, l'application le signale avant de lancer.
-   Le journal se remplit, le rapport arrive et l'onglet **3. Diagramme** s'ouvre
-   automatiquement.
+   Le journal se remplit, le rapport arrive et le diagramme est disponible dans
+   l'onglet **3. Diagramme**.
 3. **Onglet 2. Mentor** : dialogue pas à pas. L'agent pose 3 à 5 questions en
    mode guidé, propose un modèle JSON, puis traite une erreur à la fois. Écris
    tes réponses en langage naturel.
-4. **3. Diagramme** : le diagramme Mermaid s'affiche dans une zone qui s'adapte
-   à la fenêtre (78 % de la hauteur, de 520 à 900 px). Le SVG est réduit
-   proportionnellement pour tenir en entier, sans barre de défilement interne ;
-   le diagramme de classes est disposé de gauche à droite pour profiter de la
-   largeur de l'écran et garder des libellés lisibles. Le plan B textuel reste
-   sous le cadre.
+4. **3. Diagramme** : le diagramme Mermaid est rendu à partir du JSON, jamais
+   par l'IA. Le panneau Canvas en donne un aperçu, le plan B textuel et le code
+   Mermaid restent disponibles. Les boutons **Télécharger en SVG** et
+   **Télécharger en PNG** exportent le diagramme affiché.
 5. **Bilan** : il est dans un encadré replié de l'onglet 2 (notions maîtrisées,
    à revoir, nombre d'indices, diagramme final). Après le bilan, le chat reste
    ouvert : une question comme « Explique-moi comment on résout cet exercice »
@@ -253,7 +277,10 @@ Définitions et heuristiques : [`docs/regles.md`](docs/regles.md).
 
 ```
 NEXORA/
-  app.py              interface Gradio (garder demo, texte)
+  app.py              point d'entrée (prototype web + démo Gradio conservée)
+  web_server.py       serveur FastAPI de l'interface web et API JSON
+  web/nexora.html     prototype choisi (variante A - Nuit & turquoise)
+  web/nexora_api.js   pont entre le prototype et les vrais modules Python
   agent.py            boucle d'états, audit_automatique, repondre
   outils.py           outils du cahier, comparaison à l’énoncé, FONCTIONS
   llm.py              fournisseurs LLM + bascule, appeler_llm()
@@ -270,9 +297,10 @@ NEXORA/
   tests_agent.py      tests de l'orchestration (modèle simulé)
   tests_acces_niveaux.py  restriction L1 (UML interdit, bascule Merise)
   tests_llm.py        tests de la bascule de fournisseurs
+  tests_web.py        tests de l'interface web (audit, mentor, SQL, API)
   pytest.ini          découvre tests_*.py
   demarrage.ipynb     notebook Colab du kit (plan B)
-  requirements.txt    openai, gradio, requests, python-dotenv, pytest
+  requirements.txt    openai, gradio, FastAPI, uvicorn, pypdf, python-docx, pytest
   .env.exemple        variables de la section 11
   .gitignore          exclut .env
   documents/          fiches de cours .md (lus par chercher_dans_documents)
@@ -287,7 +315,7 @@ NEXORA/
 python -m pytest -q
 ```
 
-**267 tests passent**, sans clé d'API et sans réseau :
+**278 tests passent**, dont 11 pour l'interface web, sans clé d'API et sans réseau :
 
 - `tests_rules.py` (78) : règles U1–U11, M1–M9, le format des constats, les
   multiplicités/cardinalités, `hints.json`, Mermaid, `proposer_tables` ;
@@ -298,7 +326,8 @@ python -m pytest -q
   boucle d'agent, questions, suppression, jury virtuel, mémoire de session ;
 - `tests_acces_niveaux.py` (10) : en L1, UML est refusé et l'interface basculte
   sur Merise - MCD ; en L2/L3, UML est autorisé ;
-- `tests_llm.py` (17) : fournisseurs (Groq, Gemini, OpenRouter, Mistral, DeepSeek, OpenAI, Ollama), `FOURNISSEUR`, bascule, erreurs, repli JSON.
+- `tests_llm.py` (17) : fournisseurs (Groq, Gemini, OpenRouter, Mistral, DeepSeek, OpenAI, Ollama), `FOURNISSEUR`, bascule, erreurs, repli JSON ;
+- `tests_web.py` (11) : interface servie, sessions, audit en tâche de fond, rapport, SQL, mentor, validation JSON, chat, extraction PDF/DOCX/TXT et restauration.
 
 Les modèles de test sont dans `tests_data/modeles_tests.json` (un modèle
 correct par méthode + les trois cas faux imposés par le cahier : U4/U9/U6 et

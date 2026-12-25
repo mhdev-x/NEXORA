@@ -16,6 +16,7 @@ from __future__ import annotations
 
 import html
 import json
+import os
 import queue
 import sys
 import threading
@@ -703,5 +704,22 @@ def creer_interface():
 demo = creer_interface()
 
 
+def lancer_interface_web(host: str = "127.0.0.1", port: int = 7860) -> None:
+    """Lance le prototype choisi, branché sur le moteur Python par web_server.py."""
+    import uvicorn
+    from web_server import app as web_app
+
+    print(f"NEXORA - interface web : http://{host}:{port}")
+    uvicorn.run(web_app, host=host, port=port, log_level="info")
+
+
 if __name__ == "__main__":
-    demo.launch(share=("google.colab" in sys.modules))
+    if "google.colab" in sys.modules:
+        # Le notebook de départ importe encore demo et lance Gradio.
+        demo.launch(share=True)
+    elif "--gradio" in sys.argv or os.environ.get("NEXORA_UI", "").lower() == "gradio":
+        demo.launch(share=False)
+    else:
+        hote = os.environ.get("NEXORA_HOST", "127.0.0.1")
+        port = int(os.environ.get("NEXORA_PORT") or os.environ.get("PORT") or "7860")
+        lancer_interface_web(hote, port)

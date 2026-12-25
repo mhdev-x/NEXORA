@@ -1,0 +1,225 @@
+"""Tests de l'interface web NEXORA branchée sur le vrai moteur Python.
+
+Aucun appel réseau : les fonctions qui appellent le LLM sont remplacées par
+des réponses déterministes. Les règles, les modèles, le diagramme Mermaid,
+le SQL et les fonctions de session restent les vraies fonctions du projet.
+"""
+
+import base64
+import io
+import json
+import sys
+import time
+from pathlib import Path
+
+import pytest
+from fastapi.testclient import TestClient
+
+ROOT = Path(__file__).resolve().parent
+if str(ROOT) not in sys.path:
+    sys.path.insert(0, str(ROOT))
+
+import agent
+import outils
+import web_server
+
+MODELES = json.loads((ROOT / "tests_data" / "modeles_tests.json").read_text())
+
+
+@pytest.fixture(autouse=True)
+def vider_sessions():
+    web_server._SESSIONS.clear()
+    web_server._JOBS.clear()
+    yield
+    web_server._SESSIONS.clear()
+    web_server._JOBS.clear()
+
+
+@pytest.fixture
+def client():
+    with TestClient(web_server.app) as c:
+        yield c
+
+
+def _modele_uml():
+    return outils.normaliser_modele(MODELES["uml"]["correct"])
+
+
+def _faux_audit(journal=None, avec_erreur=True):
+    modele = _modele_uml()
+    erreurs = []
+    if avec_erreur:
+        erreurs = [{"code": "U4", "gravite": "erreur", "elements": ["LigneCommande"],
+                    "message_technique": "Multiplicité absente sur une extrémité"}]
+
+    def faux(description, methode, niveau="L2", on_etape=None, type_diagramme="classes",
+             redaction_ia=True):
+        phrases = journal or ["Lecture de la description.", "Modèle extrait.",
+                              "Vérification avec les règles UML.", "Rapport rédigé."]
+        if on_etape:
+            for p in phrases:
+                on_etape(p)
+        return {
+            "modele": modele,
+            "erreurs": erreurs,
+            "diagramme": outils.dessiner_diagramme(modele),
+            "rapport": "# Rapport d'audit - UML\n\nUn texte **réel**.",
+            "journal": list(phrases),
+            "hypotheses": [],
+            "regles_gestion": [],
+        }
+
+    return faux
+
+
+def _lancer_audit(client, monkeypatch, avec_erreur=True):
+    monkeypatch.setattr(agent, "audit_automatique", _faux_audit(avec_erreur=avec_erreur))
+    r = client.post("/api/audit/start", json={
+        "method": "uml", "level": "L2", "type": "classes", "mode": "fast",
+        "description": "Une bibliothèque prête des livres aux étudiants.",
+    })
+    assert r.status_code == 200, r.text
+    job = r.json()["jobId"]
+    statut = {}
+    for _ in range(200):
+        statut = client.get(f"/api/audit/status/{job}").json()
+        if statut["status"] != "running":
+            break
+        time.sleep(0.02)
+    assert statut["status"] == "done"
+    return r.json()["sessionId"], statut
+
+
+def test_la_page_sert_le_prototype_et_la_bridge_api(client):
+    r = client.get("/")
+    assert r.status_code == 200
+    html = r.text
+    assert 'id="nx-root"' in html
+    assert "/web/nexora_api.js" in html
+    assert "/assets/mermaid.min.js" in html
+    assert 'id="previewBar"' not in html  # la barre de simulation n'est plus dans la production
+    assert "connecter" not in html.lower()  # pas de texte de consigne dans la page
+
+
+def test_les_scripts_statiques_sont_servis(client):
+    r = client.get("/web/nexora_api.js")
+    assert r.status_code == 200
+    assert "function runAudit" in r.text
+    assert client.get("/assets/mermaid.min.js").status_code == 200
+
+
+def test_la_configuration_indique_le_modele_et_les_fournisseurs(client):
+    data = client.get("/api/config").json()
+    assert "fournisseurs" in data and "modele" in data and "alerte" in data
+
+
+def test_nouvelle_session_respecte_les_regles_de_niveau(client):
+    r = client.post("/api/session", json={"method": "merise", "level": "L1", "type": "classes"})
+    assert r.status_code == 200
+    etat = r.json()["state"]
+    assert etat["methode"] == "merise"
+    assert etat["type_diagramme"] == "mcd"
+    assert etat["etat"] == "CLARIFIER"
+    assert etat["auditFait"] is False
+
+    r = client.post("/api/session", json={"method": "uml", "level": "L1", "type": "classes"})
+    assert r.status_code == 400
+
+
+def test_un_audit_reel_remplit_journal_rapport_diagramme_et_sql(client, monkeypatch):
+    sid, statut = _lancer_audit(client, monkeypatch)
+    etat = statut["state"]
+    assert etat["auditFait"] is True
+    assert etat["diagrammePret"] is True
+    assert "classDiagram" in etat["diagramme"]
+    assert "<h1>Rapport d'audit" in etat["rapportHtml"]
+    assert etat["auditFait"] is True and etat["etat"] == "MENTORER"
+    assert len(etat["journal"]) == 4
+    assert etat["erreurs"][0]["code"] == "U4"
+    assert etat["snapshot"]["methode"] == "uml"
+
+    r = client.post("/api/sql", json={"sessionId": sid})
+    assert r.status_code == 200
+    sql = r.json()["result"]
+    assert sql["tables"] and "CREATE TABLE" in sql["sql"]
+    assert "remarques" in sql
+
+
+def test_audit_refuse_un_enonce_vide_et_un_type_incoherent(client):
+    r = client.post("/api/audit/start", json={"description": "   ", "method": "uml", "level": "L2"})
+    assert r.status_code == 400
+    r = client.post("/api/audit/start", json={
+        "description": "Les multiplicités de la classe Client...", "method": "uml",
+        "level": "L2", "type": "sequence",
+    })
+    assert r.status_code == 400
+    assert "Type de diagramme" in r.text or "séquence" in r.text or "classes" in r.text
+
+
+def test_le_mentor_demarre_sur_la_premiere_erreur_puis_accepte_un_message(client, monkeypatch):
+    sid, _ = _lancer_audit(client, monkeypatch)
+    r = client.post("/api/mentor/start", json={"sessionId": sid})
+    assert r.status_code == 200
+    assert "U4" in r.json()["reply"]
+
+    appele = {}
+    def faux_envoyer(session, message):
+        appele["message"] = message
+        return "Message mentor simulé"
+    monkeypatch.setattr(agent, "envoyer_message", faux_envoyer)
+    r = client.post("/api/mentor/message", json={"sessionId": sid, "message": "Ma correction"})
+    assert r.status_code == 200
+    assert r.json()["reply"] == "Message mentor simulé"
+    assert appele["message"] == "Ma correction"
+    assert "<p>" in r.json()["replyHtml"]
+
+
+def test_validation_json_invalide_repond_sans_planter(client, monkeypatch):
+    sid, _ = _lancer_audit(client, monkeypatch)
+    r = client.post("/api/validate", json={"sessionId": sid, "json": "{ ceci n'est pas du json"})
+    assert r.status_code == 200
+    assert "pas lisible" in r.json()["reply"]
+    assert "state" in r.json()
+
+
+def test_le_chat_libre_appelle_agent_repondre(client, monkeypatch):
+    sid = client.post("/api/session", json={"method": "uml", "level": "L2", "type": "classes"}).json()["sessionId"]
+    monkeypatch.setattr(agent, "repondre", lambda q, h=None: ("Réponse libre test", ["chercher_dans_documents"]))
+    r = client.post("/api/chat", json={"sessionId": sid, "message": "Qu'est-ce que l'agrégation ?"})
+    assert r.status_code == 200
+    assert r.json()["reply"] == "Réponse libre test"
+    assert r.json()["tools"] == ["chercher_dans_documents"]
+    r = client.post("/api/chat/reset", json={"sessionId": sid})
+    assert r.status_code == 200
+
+
+def test_extraction_d_un_document_word_et_d_un_texte(client):
+    from docx import Document
+    document = Document()
+    document.add_paragraph("Un client passe une ou plusieurs commandes.")
+    flux = io.BytesIO()
+    document.save(flux)
+    r = client.post("/api/extract", json={
+        "filename": "commande.docx", "data": base64.b64encode(flux.getvalue()).decode(),
+    })
+    assert r.status_code == 200
+    assert "Un client passe" in r.json()["texte"]
+
+    r = client.post("/api/extract", json={
+        "filename": "note.txt", "data": base64.b64encode("Un texte simple.".encode()).decode(),
+    })
+    assert r.status_code == 200
+    assert r.json()["texte"] == "Un texte simple."
+
+
+def test_restaurer_une_session_sauvegardee(client):
+    sid = client.post("/api/session", json={"method": "merise", "level": "L2", "type": "classes"}).json()["sessionId"]
+    avant = client.get(f"/api/session/{sid}").json()["state"]
+    copie = avant["snapshot"]
+
+    # On simule un redémarrage du serveur : la session en mémoire disparaît.
+    web_server._SESSIONS.clear()
+    r = client.post("/api/session/restore", json={"sessionId": sid, "snapshot": copie})
+    assert r.status_code == 200
+    assert r.json()["state"]["methode"] == "merise"
+    assert r.json()["state"]["type_diagramme"] == "mcd"

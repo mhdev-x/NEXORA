@@ -1,0 +1,798 @@
+(() => {
+  'use strict';
+
+  const $ = id => document.getElementById(id);
+  const sleep = ms => new Promise(resolve => setTimeout(resolve, ms));
+  const UML_TYPES = ['classes', 'cas_utilisation', 'sequence', 'etats', 'activite', 'objets', 'communication', 'composants', 'deploiement'];
+
+  async function lireErreur(reponse) {
+    let data = null;
+    try { data = await reponse.json(); } catch (_) {}
+    const detail = data && (data.detail || data.error);
+    if (Array.isArray(detail)) return detail.map(x => x.msg || String(x)).join(' ');
+    if (typeof detail === 'string') return detail;
+    return 'Erreur HTTP ' + reponse.status;
+  }
+  async function post(path, body) {
+    const r = await fetch(path, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body || {}) });
+    if (!r.ok) throw new Error(await lireErreur(r));
+    return r.json();
+  }
+  async function get(path) {
+    const r = await fetch(path, { cache: 'no-store' });
+    if (!r.ok) throw new Error(await lireErreur(r));
+    return r.json();
+  }
+
+  // ---------------------------------------------------------------------
+  // Petits utilitaires d'état et de notification
+  // ---------------------------------------------------------------------
+  let minuteurToast = null;
+  function notifier(message) {
+    const boite = $('botToast'), texte = $('botToastText');
+    if (!boite || !texte) return;
+    texte.textContent = message;
+    boite.classList.remove('hidden');
+    boite.classList.add('flex');
+    clearTimeout(minuteurToast);
+    minuteurToast = setTimeout(() => { boite.classList.add('hidden'); boite.classList.remove('flex'); }, 4500);
+  }
+  function settingsKey() { return [state.method, state.level, state.umlType, state.mode].join('|'); }
+  function currentPayload(extra) {
+    return Object.assign({ sessionId: state.sessionId || null, method: state.method, level: state.level, type: state.umlType, mode: state.mode }, extra || {});
+  }
+  function erreursReelles() { return (state.auditErrors || []).filter(e => e && e.gravite === 'erreur'); }
+  function avertissements() { return (state.auditErrors || []).filter(e => e && e.gravite !== 'erreur'); }
+  function updateModelStatus() {
+    const cible = $('modelStatusText');
+    if (cible) cible.textContent = "Modèle d'IA : " + (state.modeleIA || '-');
+  }
+  function errorText(exception) { return exception && exception.message ? exception.message : String(exception); }
+  function messageErreur(texte) { return '<div class="text-xs" style="color: var(--error);">' + esc(texte) + '</div>'; }
+
+  Object.assign(state, {
+    sessionId: null,
+    serverSnapshot: null,
+    auditReport: '',
+    auditReportHtml: '',
+    auditJournal: [],
+    auditErrors: [],
+    auditRunning: false,
+    auditError: '',
+    diagramCode: '',
+    diagramText: '',
+    sqlResult: null,
+    sqlLoading: false,
+    bilanHtml: '',
+    mentorStarted: false,
+    etatServeur: 'CLARIFIER',
+    modeleIA: '',
+    modelJson: '',
+    opToken: 0,
+    _settingsKey: null,
+    configAlerte: ''
+  });
+  state._settingsKey = settingsKey();
+
+  // Le prototype de l'équipe sauvegardait seulement son état visuel. On ajoute
+  // les champs du moteur réel pour que « Historique » restitue un audit complet.
+  ['sessionId', 'serverSnapshot', 'auditReport', 'auditReportHtml', 'auditJournal',
+   'auditErrors', 'diagramCode', 'diagramText', 'bilanHtml', 'sqlResult',
+   'mentorStarted', 'etatServeur', 'modeleIA', 'modelJson'].forEach(k => {
+    if (!KEEP.includes(k)) KEEP.push(k);
+  });
+
+  // Styles pour le rapport Markdown réel (le prototype n'affichait que du texte fixe).
+  const styleRapport = document.createElement('style');
+  styleRapport.textContent = `
+    .nx-rich { line-height: 1.65; }
+    .nx-rich h1 { font-size: 1.38rem; font-weight: 800; margin: 0.9rem 0 0.45rem; }
+    .nx-rich h2 { font-size: 1.18rem; font-weight: 800; margin: 0.9rem 0 0.4rem; }
+    .nx-rich h3 { font-size: 0.98rem; font-weight: 700; margin: 0.75rem 0 0.35rem; }
+    .nx-rich h4, .nx-rich h5, .nx-rich h6 { font-size: 0.88rem; font-weight: 700; margin: 0.7rem 0 0.3rem; }
+    .nx-rich p { margin: 0.5rem 0; }
+    .nx-rich ul, .nx-rich ol { margin: 0.45rem 0 0.55rem 1.15rem; padding-left: 1rem; }
+    .nx-rich ul { list-style: disc; } .nx-rich ol { list-style: decimal; }
+    .nx-rich li { margin: 0.16rem 0; }
+    .nx-rich pre { margin: 0.6rem 0; padding: 0.8rem; border-radius: 0.7rem; background: var(--code-bg); color: var(--code-text); overflow: auto; white-space: pre; font-size: 0.71rem; line-height: 1.55; }
+    .nx-rich code { font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; font-size: 0.86em; }
+    .nx-rich :not(pre) > code { background: var(--surface); border: 1px solid var(--border); padding: 0.08rem 0.28rem; border-radius: 0.3rem; }
+    .nx-rich table { width: 100%; border-collapse: collapse; display: block; overflow-x: auto; margin: 0.55rem 0; }
+    .nx-rich th, .nx-rich td { border: 1px solid var(--border); padding: 0.35rem 0.5rem; text-align: left; vertical-align: top; }
+    .nx-rich th { background: var(--surface); font-weight: 700; }
+    .nx-rich blockquote { margin: 0.6rem 0; padding-left: 0.75rem; border-left: 3px solid var(--primary); color: var(--muted); }
+    .nx-rich a { color: var(--primary); text-decoration: underline; }
+    .nx-rich hr { margin: 0.8rem 0; border-color: var(--border); }
+    .nx-diagram-svg { display: block; width: 100%; height: auto; }
+    .nx-diagram-svg svg { display: block; width: 100%; height: auto; max-width: 100%; }
+    #canvasDiagramPreview svg { display: block; width: 100%; height: auto; max-height: 200px; }
+    .nx-empty-diagram { display:flex; min-height:300px; align-items:center; justify-content:center; flex-direction:column; gap:0.65rem; color:var(--soft); font-size:0.78rem; text-align:center; padding:1.5rem; }
+  `;
+  document.head.appendChild(styleRapport);
+
+  // ---------------------------------------------------------------------
+  // Synchronisation de l'état client avec la réponse du serveur
+  // ---------------------------------------------------------------------
+  function applyPublic(pub) {
+    if (!pub) return;
+    state.sessionId = pub.sessionId || state.sessionId;
+    state.serverSnapshot = pub.snapshot || state.serverSnapshot;
+    state.etatServeur = pub.etat || 'CLARIFIER';
+    state.method = pub.methode || state.method;
+    state.level = pub.niveau || state.level;
+    if (UML_TYPES.includes(pub.type_diagramme)) state.umlType = pub.type_diagramme;
+    state.auditReport = pub.rapport || '';
+    state.auditReportHtml = pub.rapportHtml || '';
+    state.auditJournal = Array.isArray(pub.journal) ? pub.journal : [];
+    state.auditErrors = Array.isArray(pub.erreurs) ? pub.erreurs : [];
+    state.diagramCode = pub.diagramme || '';
+    state.diagramText = pub.diagrammeTextuel || '';
+    state.diagramReady = !!pub.diagrammePret;
+    state.diagramCorrected = !!pub.diagrammeCorrige;
+    state.hasAuditReport = !!pub.auditFait;
+    state.bilanHtml = pub.bilanHtml || '';
+    state.modeleIA = pub.modeleIA || state.modeleIA || '';
+    state.modelJson = typeof pub.modeleJson === 'string' ? pub.modeleJson : state.modelJson;
+    if (typeof pub.modeleJson === 'string') $('jsonEditor').value = pub.modeleJson;
+    state._settingsKey = settingsKey();
+    updateModelStatus();
+  }
+
+  function clearServerFields() {
+    state.sessionId = null;
+    state.serverSnapshot = null;
+    state.auditReport = '';
+    state.auditReportHtml = '';
+    state.auditJournal = [];
+    state.auditErrors = [];
+    state.auditRunning = false;
+    state.auditError = '';
+    state.diagramCode = '';
+    state.diagramText = '';
+    state.sqlResult = null;
+    state.sqlLoading = false;
+    state.sqlGenerated = false;
+    state.bilanHtml = '';
+    state.mentorStarted = false;
+    state.etatServeur = 'CLARIFIER';
+    state.modelJson = '';
+    state.hasAuditReport = false;
+    state.diagramReady = false;
+    state.diagramCorrected = false;
+    state.thinking = false;
+    state.opToken++;
+  }
+
+  // ---------------------------------------------------------------------
+  // Rendu du rapport d'audit avec les données réelles
+  // ---------------------------------------------------------------------
+  function ligneJournal(phrase, courant) {
+    return `<div class="flex items-start gap-2 rounded-xl border px-3 py-2" style="border-color: var(--border); background: var(--surface);">
+      <span style="color: ${courant ? 'var(--accent)' : 'var(--success)'};">${ic(courant ? 'spinner' : 'circle-check', 'h-3.5 w-3.5')}</span>
+      <span>${esc(phrase)}</span>
+    </div>`;
+  }
+
+  renderAudit = function () {
+    const log = $('actionLogBody'), rep = $('auditReportBody'), status = $('journalStatus'), badge = $('reportBadge');
+    if (!log || !rep || !status || !badge) return;
+    if (state.auditRunning) {
+      status.innerHTML = `<span class="inline-flex items-center gap-1.5" style="color: var(--accent);">${ic('spinner', 'h-3 w-3')} En cours…</span>`;
+      const lignes = (state.auditJournal || []).slice(-7);
+      log.innerHTML = lignes.length ? lignes.map((p, i) => ligneJournal(p, i === lignes.length - 1)).join('')
+        : `<div class="flex items-center gap-2 rounded-xl border px-3 py-2" style="border-color: var(--border); background: var(--surface);"><span style="color: var(--accent);">${ic('spinner', 'h-3.5 w-3.5')}</span><span>Préparation de l'audit (analyse de l'énoncé et règles déterministes)…</span></div>`;
+      badge.innerHTML = `<span style="color: var(--accent);">Vérification</span>`;
+      rep.innerHTML = `<div class="rounded-xl border border-dashed p-4" style="border-color: var(--border-strong); color: var(--muted);">Génération du rapport d'audit…</div>`;
+      return;
+    }
+    if (state.auditError) {
+      status.innerHTML = `<span style="color: var(--error);">Erreur</span>`;
+      log.innerHTML = `<div class="flex items-start gap-2 rounded-xl border px-3 py-2" style="border-color: var(--error); background: var(--error-soft);"><span style="color: var(--error);">${ic('circle-xmark', 'h-3.5 w-3.5')}</span><span>${esc(state.auditError)}</span></div>`;
+      badge.innerHTML = `<span class="font-semibold" style="color: var(--error);">Interrompu</span>`;
+      rep.innerHTML = `<div class="rounded-xl border border-l-4 p-3.5" style="border-color: var(--error); border-left-color: var(--error); background: var(--error-soft);">${esc(state.auditError)}</div>`;
+      return;
+    }
+    if (!state.hasAuditReport && !state.auditReportHtml) {
+      status.innerHTML = `<span style="color: var(--muted);">En attente</span>`;
+      log.innerHTML = `<div class="rounded-xl border border-dashed px-3 py-2.5" style="border-color: var(--border-strong); color: var(--soft);">Lance un audit pour suivre le journal des actions en direct.</div>`;
+      badge.innerHTML = '';
+      rep.innerHTML = `<div class="rounded-xl border border-dashed p-4" style="border-color: var(--border-strong); color: var(--muted);">Les erreurs et points validés apparaîtront ici.</div>`;
+      return;
+    }
+    const nbErr = erreursReelles().length, nbWarn = avertissements().length;
+    status.innerHTML = `<span style="color: var(--success);">Terminé</span>`;
+    const lignes = (state.auditJournal || []).slice(-8);
+    log.innerHTML = lignes.length ? lignes.map(p => ligneJournal(p, false)).join('')
+      : `<div class="flex items-center gap-2 rounded-xl border px-3 py-2" style="border-color: var(--border); background: var(--surface);"><span style="color: var(--success);">${ic('circle-check', 'h-3.5 w-3.5')}</span><span>Audit terminé.</span></div>`;
+    if (nbErr) {
+      badge.innerHTML = `<span class="rounded-full border px-2.5 py-0.5 font-semibold" style="border-color: var(--error); background: var(--error-soft); color: var(--error);">${nbErr} erreur${nbErr > 1 ? 's' : ''}</span>`;
+    } else if (nbWarn) {
+      badge.innerHTML = `<span class="rounded-full border px-2.5 py-0.5 font-semibold" style="border-color: var(--warning); background: var(--warning-soft); color: var(--warning);">${nbWarn} point${nbWarn > 1 ? 's' : ''} à vérifier</span>`;
+    } else {
+      badge.innerHTML = `<span class="rounded-full border px-2.5 py-0.5 font-semibold" style="border-color: var(--success); background: var(--success-soft); color: var(--success);">Aucune erreur</span>`;
+    }
+    rep.innerHTML = state.auditReportHtml
+      ? `<div class="nx-rich">${state.auditReportHtml}</div>`
+      : `<div class="rounded-xl border border-dashed p-4" style="border-color: var(--border-strong); color: var(--muted);">Rapport indisponible.</div>`;
+  };
+
+  // ---------------------------------------------------------------------
+  // Rendu Mermaid réel du diagramme et du canvas
+  // ---------------------------------------------------------------------
+  let sequenceDiagramme = 0;
+  function svgDeMermaid(resultat) {
+    if (typeof resultat === 'string') return resultat;
+    return resultat && typeof resultat.svg === 'string' ? resultat.svg : '';
+  }
+  async function rendreMermaid(cible, code, prefixe) {
+    if (!window.mermaid) throw new Error('Mermaid n’est pas chargé.');
+    const r = await window.mermaid.render(prefixe + '-' + (++sequenceDiagramme), code);
+    const svg = svgDeMermaid(r);
+    if (!svg) throw new Error('Mermaid n’a pas produit de SVG.');
+    cible.innerHTML = svg;
+  }
+  function resumeCanvas() {
+    const zone = $('canvasQuickAudit');
+    if (!zone) return;
+    if (!state.hasAuditReport) {
+      zone.innerHTML = `<div style="color: var(--soft);">Le résumé de l'audit et le diagramme mis à jour après correction apparaîtront ici en direct.</div>`;
+      return;
+    }
+    const nbErr = erreursReelles().length, nbWarn = avertissements().length;
+    const titre = nbErr ? `${nbErr} erreur${nbErr > 1 ? 's' : ''} à corriger` : (nbWarn ? `${nbWarn} point${nbWarn > 1 ? 's' : ''} à vérifier` : 'Modèle vérifié');
+    const couleur = nbErr ? 'var(--error)' : (nbWarn ? 'var(--warning)' : 'var(--success)');
+    const errs = (state.auditErrors || []).slice(0, 4).map(e => `<div class="flex items-start gap-2"><span style="color:${e.gravite === 'erreur' ? 'var(--error)' : 'var(--warning)'};">${ic(e.gravite === 'erreur' ? 'circle-xmark' : 'triangle-exclamation', 'h-3 w-3')}</span><span>${esc(e.code || e.message || '')}${e.elements && e.elements.length ? ' : ' + esc(Array.isArray(e.elements) ? e.elements.join(', ') : e.elements) : ''}</span></div>`).join('');
+    zone.innerHTML = `<div class="mb-2 font-semibold" style="color: ${couleur};">Synthèse rapide</div>
+      <div class="space-y-1.5"><div class="flex items-center gap-2"><span style="color:${couleur};">${ic(nbErr ? 'circle-xmark' : 'circle-check', 'h-3 w-3')}</span><span>${titre}</span></div>${errs}</div>`;
+  }
+
+  renderDiagramAndCanvas = function () {
+    const main = $('diagramMainBody'), preview = $('canvasDiagramPreview');
+    const badge = $('diagramMainBadge'), canvasBadge = $('canvasStatusBadge');
+    if (!main || !preview || !badge || !canvasBadge) return;
+    $('mermaidBox').value = state.diagramCode || '';
+    $('planBList').innerHTML = state.diagramText
+      ? `<pre class="whitespace-pre-wrap text-xs leading-relaxed" style="font-family:inherit;">${esc(state.diagramText)}</pre>`
+      : `<p style="color:var(--soft);">Aucune description textuelle pour le moment.</p>`;
+    if (!state.diagramReady || !state.diagramCode) {
+      main.innerHTML = `<div class="nx-empty-diagram"><span class="inline-flex h-10 w-10 items-center justify-center rounded-2xl" style="background:var(--surface);color:var(--primary);">${ic('diagram-project', 'h-5 w-5')}</span><div>Aucun diagramme pour le moment. Lance un audit ou décris ton modèle en mode mentor.</div></div>`;
+      preview.innerHTML = `<div class="text-xs" style="color:var(--soft);text-align:center;padding:1rem;">Aucun diagramme pour le moment.</div>`;
+      badge.classList.add('hidden'); badge.classList.remove('inline-flex');
+      canvasBadge.textContent = 'En attente';
+      canvasBadge.style.cssText = 'border-color: var(--border); color: var(--soft); background: var(--card);';
+      resumeCanvas();
+      return;
+    }
+    if (state.diagramCorrected) {
+      badge.classList.remove('hidden'); badge.classList.add('inline-flex');
+      badge.style.cssText = 'border-color: var(--success); background: var(--success-soft); color: var(--success);';
+      badge.innerHTML = `${ic('circle-check', 'h-3.5 w-3.5')} <span>Diagramme corrigé</span>`;
+      canvasBadge.textContent = 'Corrigé';
+      canvasBadge.style.cssText = 'border-color: var(--success); background: var(--success-soft); color: var(--success);';
+    } else {
+      const nbErr = erreursReelles().length;
+      badge.classList.remove('hidden'); badge.classList.add('inline-flex');
+      badge.style.cssText = 'border-color: var(--warning); background: var(--warning-soft); color: var(--warning);';
+      badge.innerHTML = `${ic('triangle-exclamation', 'h-3.5 w-3.5')} <span>${nbErr ? nbErr + ' point' + (nbErr > 1 ? 's' : '') + ' à corriger' : 'À vérifier'}</span>`;
+      canvasBadge.textContent = nbErr ? nbErr + ' alerte' + (nbErr > 1 ? 's' : '') : 'À vérifier';
+      canvasBadge.style.cssText = 'border-color: var(--warning); background: var(--warning-soft); color: var(--warning);';
+    }
+    main.innerHTML = `<div class="nx-empty-diagram">${ic('spinner', 'h-5 w-5')}<div>Rendu du diagramme…</div></div>`;
+    preview.innerHTML = `<div class="text-xs" style="color:var(--soft);text-align:center;padding:1rem;">Rendu du diagramme…</div>`;
+    resumeCanvas();
+    const code = state.diagramCode;
+    Promise.all([rendreMermaid(main, code, 'nx-diagramme'), rendreMermaid(preview, code, 'nx-apercu')])
+      .catch(err => {
+        main.innerHTML = `<div class="rounded-xl border border-l-4 p-3 text-xs" style="border-color:var(--error);border-left-color:var(--error);background:var(--error-soft);color:var(--text);">Le rendu Mermaid a échoué : ${esc(errorText(err))}</div>` + `<pre class="mt-3 rounded-xl p-3 text-xs" style="background:var(--code-bg);color:var(--code-text);overflow:auto;">${esc(code)}</pre>`;
+        preview.innerHTML = `<div class="text-xs" style="color:var(--error);text-align:center;padding:1rem;">Rendu indisponible.</div>`;
+      });
+  };
+
+  // ---------------------------------------------------------------------
+  // Rendu du MLD / SQL réel
+  // ---------------------------------------------------------------------
+  function htmlTableSql(table) {
+    const cles = table.cles || [], cols = table.colonnes || [], etr = table.cles_etrangeres || [];
+    const lignes = [];
+    cles.forEach(c => lignes.push(`<div><strong style="color:var(--accent);">PK</strong> ${esc(c)}</div>`));
+    cols.forEach(c => lignes.push(`<div>${esc(c)}</div>`));
+    etr.forEach(e => lignes.push(`<div style="color:var(--muted);"><strong>FK</strong> ${esc((e.colonnes || []).join(', '))} → ${esc(e.table || '')}(${esc((e.colonnes_table || []).join(', '))})</div>`));
+    return `<div class="rounded-xl border p-3.5 text-xs" style="background:var(--card);border-color:var(--border);">
+      <div class="font-bold" style="color:var(--primary);">${esc(table.nom || 'Table')}</div>
+      <div class="mono mt-2 space-y-1">${lignes.join('') || '<div style="color:var(--soft);">Aucune colonne.</div>'}</div>
+    </div>`;
+  }
+  renderSql = function () {
+    const area = $('sqlResultsArea'), box = $('sqlBox');
+    if (!area || !box) return;
+    if (state.sqlLoading) {
+      area.innerHTML = `<div class="rounded-2xl border border-dashed p-4 text-xs" style="border-color:var(--border-strong);color:var(--muted);">Calcul des tables et du SQL…</div>`;
+      box.value = '-- Calcul en cours…';
+      return;
+    }
+    const resultat = state.sqlResult;
+    if (!state.sqlGenerated || !resultat) {
+      area.innerHTML = `<div class="rounded-2xl border border-dashed p-4 text-xs" style="border-color:var(--border-strong);color:var(--muted);">Clique sur <strong>Proposer le MLD et le SQL</strong> pour afficher les tables, clés primaires et clés étrangères.</div>`;
+      box.value = '-- Aucun SQL proposé pour le moment.';
+      return;
+    }
+    const tables = resultat.tables || [];
+    const remarques = resultat.remarques || [];
+    let html = '';
+    if (tables.length) html += `<div class="grid grid-cols-1 gap-3 md:grid-cols-3">${tables.map(htmlTableSql).join('')}</div>`;
+    if (remarques.length) html += `<div class="rounded-xl border border-l-4 p-3 text-xs" style="border-color:var(--border);border-left-color:var(--warning);background:var(--card);"><div class="font-semibold" style="color:var(--warning);">Remarques à vérifier</div><ul class="mt-1 list-disc space-y-1 pl-4" style="color:var(--muted);">${remarques.map(r => `<li>${esc(r)}</li>`).join('')}</ul></div>`;
+    if (!html) html = `<div class="rounded-2xl border border-dashed p-4 text-xs" style="border-color:var(--border-strong);color:var(--muted);">Aucune table n'a été déduite de ce modèle.</div>`;
+    area.innerHTML = html;
+    box.value = resultat.sql || '-- Aucun SQL généré.';
+  };
+
+  // ---------------------------------------------------------------------
+  // Actions serveur
+  // ---------------------------------------------------------------------
+  async function runAudit() {
+    if (state.auditRunning) return;
+    const description = $('exerciseInput').value.trim();
+    if (!description) {
+      state.auditError = "Écris d'abord une description (ou choisis un exemple), puis relance l'audit.";
+      state.activeTab = 'audit';
+      renderAll();
+      return;
+    }
+    const token = ++state.opToken;
+    state.auditRunning = true;
+    state.thinking = true;
+    state.viewState = 'running';
+    state.activeTab = 'audit';
+    state.auditError = '';
+    state.auditJournal = [];
+    state.auditReportHtml = '';
+    state.auditReport = '';
+    state.auditErrors = [];
+    state.hasAuditReport = false;
+    state.diagramReady = false;
+    state.diagramCorrected = false;
+    state.diagramCode = '';
+    state.diagramText = '';
+    state.sqlResult = null; state.sqlGenerated = false;
+    state.bilanHtml = '';
+    state.mentorStarted = false;
+    state.messages = [welcomeMsg];
+    $('jsonEditor').value = '';
+    renderAll();
+    try {
+      const debut = await post('/api/audit/start', currentPayload({ description }));
+      if (token !== state.opToken) return;
+      state.sessionId = debut.sessionId;
+      while (true) {
+        await sleep(450);
+        if (token !== state.opToken) return;
+        const statut = await get('/api/audit/status/' + encodeURIComponent(debut.jobId));
+        if (token !== state.opToken) return;
+        state.auditJournal = statut.journal || [];
+        if (statut.status === 'running') { renderAudit(); continue; }
+        if (statut.status === 'error') throw new Error(statut.error || "L'audit a échoué.");
+        if (statut.status === 'done' && statut.state) {
+          applyPublic(statut.state);
+          state.auditJournal = statut.state.journal || statut.journal || [];
+          state.auditRunning = false;
+          state.thinking = false;
+          state.viewState = 'done';
+          state.auditError = '';
+          state.mentorStarted = false;
+          renderAll();
+          saveSession();
+          return;
+        }
+        throw new Error("Réponse d'audit inattendue.");
+      }
+    } catch (err) {
+      if (token !== state.opToken) return;
+      state.auditRunning = false;
+      state.thinking = false;
+      state.viewState = 'error';
+      state.auditError = errorText(err);
+      renderAll();
+      notifier(state.auditError);
+    }
+  }
+
+  async function validateJson() {
+    if (state.thinking) return;
+    const brut = $('jsonEditor').value.trim();
+    if (!brut) {
+      state.messages.push({ role: 'assistant', text: messageErreur("Le champ JSON est vide. Colle un modèle avant de valider.") });
+      state.activeTab = 'mentor';
+      renderAll();
+      return;
+    }
+    state.messages.push({ role: 'user', text: 'Je valide ce modèle JSON.' });
+    state.thinking = true;
+    renderMentor();
+    try {
+      const data = await post('/api/validate', currentPayload({ json: brut }));
+      applyPublic(data.state);
+      state.messages.push({ role: 'assistant', text: data.replyHtml || esc(data.reply) });
+      state.mentorStarted = true;
+      const reste = (data.state.erreurs || []).some(e => e.gravite === 'erreur');
+      state.activeTab = data.state.etat === 'BILAN' && !reste ? 'diagram' : 'mentor';
+      state.viewState = state.hasAuditReport ? 'done' : 'empty';
+    } catch (err) {
+      state.messages.push({ role: 'assistant', text: messageErreur(errorText(err)) });
+      notifier(errorText(err));
+    }
+    state.thinking = false;
+    renderAll();
+    saveSession();
+  }
+
+  async function ensureMentorStarted() {
+    if (state.thinking || state.mentorStarted) return;
+    if (!state.sessionId || !state.hasAuditReport) return;
+    state.mentorStarted = true;
+    state.thinking = true;
+    renderMentor();
+    try {
+      const data = await post('/api/mentor/start', currentPayload());
+      applyPublic(data.state);
+      state.messages.push({ role: 'assistant', text: data.replyHtml || esc(data.reply) });
+    } catch (err) {
+      state.mentorStarted = false;
+      state.messages.push({ role: 'assistant', text: messageErreur(errorText(err)) });
+      notifier(errorText(err));
+    }
+    state.thinking = false;
+    renderAll();
+    saveSession();
+  }
+
+  async function sendMentor() {
+    const inp = $('mentorInput');
+    const texte = inp.value.trim();
+    if (!texte || state.thinking) return;
+    state.messages.push({ role: 'user', text: texte });
+    inp.value = '';
+    state.thinking = true;
+    state.mentorStarted = true;
+    renderMentor();
+    try {
+      const data = await post('/api/mentor/message', currentPayload({ message: texte }));
+      applyPublic(data.state);
+      state.messages.push({ role: 'assistant', text: data.replyHtml || esc(data.reply) });
+    } catch (err) {
+      state.messages.push({ role: 'assistant', text: messageErreur(errorText(err)) });
+      notifier(errorText(err));
+    }
+    state.thinking = false;
+    renderAll();
+    saveSession();
+  }
+
+  async function lancerJury() {
+    if (state.thinking) return;
+    state.thinking = true;
+    state.activeTab = 'mentor';
+    state.mentorStarted = true;
+    renderAll();
+    try {
+      const data = await post('/api/jury/start', currentPayload());
+      applyPublic(data.state);
+      state.messages.push({ role: 'assistant', text: data.replyHtml || esc(data.reply) });
+    } catch (err) {
+      state.messages.push({ role: 'assistant', text: messageErreur(errorText(err)) });
+      notifier(errorText(err));
+    }
+    state.thinking = false;
+    renderAll();
+    saveSession();
+  }
+
+  async function proposerSql() {
+    if (state.sqlLoading) return;
+    state.sqlLoading = true;
+    state.activeTab = 'sql';
+    renderAll();
+    try {
+      const data = await post('/api/sql', currentPayload());
+      applyPublic(data.state);
+      state.sqlResult = data.result;
+      state.sqlGenerated = true;
+      state.sqlLoading = false;
+      renderAll();
+    } catch (err) {
+      state.sqlLoading = false;
+      state.sqlGenerated = true;
+      state.sqlResult = { tables: [], remarques: [errorText(err)], sql: '' };
+      renderAll();
+      notifier(errorText(err));
+    }
+  }
+
+  sendFreeChat = async function (override) {
+    const inp = $('freeChatInput');
+    const texte = (override !== undefined && override !== null ? String(override) : inp.value).trim();
+    if ((!texte && !state.freeChatAttachments.length) || state.freeChatThinking) return;
+    const noms = state.freeChatAttachments.map(f => f.name).join(', ');
+    const pieces = state.freeChatAttachments.map(f => f.texte
+      ? ("### Fichier joint : " + f.name + "\n" + f.texte)
+      : ("### Fichier joint : " + f.name + "\n(Contenu non disponible.)"));
+    const question = texte || 'Peux-tu analyser ce ou ces fichiers ?';
+    const message = (question + (pieces.length ? "\n\nDOCUMENTS JOINTS :\n" + pieces.join("\n\n") : '')).trim();
+    state.freeChatMessages.push({ role: 'user', text: question + (noms ? ' (' + noms + ')' : '') });
+    state.freeChatAttachments = [];
+    if (override === undefined || override === null) inp.value = '';
+    state.freeChatThinking = true;
+    renderFreeChat();
+    try {
+      const data = await post('/api/chat', currentPayload({ message }));
+      applyPublic(data.state);
+      state.freeChatMessages.push({ role: 'assistant', text: data.replyHtml || esc(data.reply) });
+    } catch (err) {
+      state.freeChatMessages.push({ role: 'assistant', text: messageErreur(errorText(err)) });
+      notifier(errorText(err));
+    }
+    state.freeChatThinking = false;
+    renderAll();
+    saveSession();
+  };
+
+  // ---------------------------------------------------------------------
+  // Écouteurs des boutons
+  // ---------------------------------------------------------------------
+  $('runAuditBtn').onclick = runAudit;
+  $('validateJsonBtn').onclick = validateJson;
+  $('proposeSqlBtn').onclick = proposerSql;
+  $('juryBtn').onclick = lancerJury;
+  $('sendMentorBtn').onclick = sendMentor;
+  $('sendFreeChatBtn').onclick = () => sendFreeChat();
+  document.querySelectorAll('.chat-sug').forEach(b => b.onclick = () => sendFreeChat(b.dataset.chatQ));
+
+  $('goMentorBtn').onclick = () => { state.activeTab = 'mentor'; renderTabsAndJourney(); ensureMentorStarted(); };
+  $('tabBar').addEventListener('click', e => {
+    const b = e.target.closest('[data-tab]');
+    if (b && b.dataset.tab === 'mentor') setTimeout(ensureMentorStarted, 0);
+  });
+
+  $('clearFreeChatBtn').onclick = () => {
+    state.freeChatMessages = [{ role: 'assistant', text: "Nouvelle conversation libre ouverte. De quoi veux-tu discuter ?" }];
+    state.freeChatAttachments = [];
+    if (state.sessionId) post('/api/chat/reset', currentPayload()).catch(() => {});
+    renderFreeChat();
+  };
+
+  // Rétablit la session serveur quand un ancien historique local est ouvert.
+  const ancienOpenSession = openSession;
+  openSession = function (id) {
+    ancienOpenSession(id);
+    const sid = state.sessionId;
+    if (!sid) return;
+    post('/api/session/restore', { sessionId: sid, snapshot: state.serverSnapshot || null })
+      .then(data => {
+        if (state.sessionId !== sid) return;
+        applyPublic(data.state);
+        renderAll();
+      })
+      .catch(() => {
+        if (state.sessionId !== sid) return;
+        state.sessionId = null;
+        renderAll();
+        notifier("Cette session n'est plus disponible sur le serveur. Relance un audit pour continuer.");
+      });
+  };
+
+  // Nouvelle session : on garde les réglages choisis et on oublie la session serveur.
+  const ancienStartNewSession = startNewSession;
+  startNewSession = function () {
+    const garde = { method: state.method, level: state.level, umlType: state.umlType, mode: state.mode };
+    ancienStartNewSession();
+    Object.assign(state, garde);
+    clearServerFields();
+    state._settingsKey = settingsKey();
+    state.messages = [welcomeMsg];
+    state.activeTab = 'audit';
+    state.apiMissing = !!state.configAlerte;
+    renderAll();
+    renderAttachments();
+    renderHistory();
+  };
+  $('newSessionBtn').onclick = () => { saveSession(); startNewSession(); closeSb(); };
+
+  // Changement de réglage : on garde du texte et on repart d'une session vide.
+  function reinitialiserApresReglage() {
+    const garde = { method: state.method, level: state.level, umlType: state.umlType, mode: state.mode };
+    const description = $('exerciseInput').value;
+    applyScenario('empty');
+    Object.assign(state, garde);
+    clearServerFields();
+    state._settingsKey = settingsKey();
+    state.activeTab = 'audit';
+    state.mentorStarted = false;
+    state.messages = [welcomeMsg];
+    $('jsonEditor').value = '';
+    if (description.trim()) $('exerciseInput').value = description;
+    state.apiMissing = !!state.configAlerte;
+    renderAll();
+    notifier('Réglages modifiés : relance l’audit pour repartir sur cette configuration.');
+  }
+  function verifierReglages() {
+    const cle = settingsKey();
+    if (cle === state._settingsKey) return;
+    reinitialiserApresReglage();
+  }
+  document.addEventListener('click', e => {
+    if (e.target.closest('[data-level],[data-method],[data-mode]')) setTimeout(verifierReglages, 0);
+  });
+  $('umlTypeSelect').addEventListener('change', () => setTimeout(verifierReglages, 0));
+
+  // ---------------------------------------------------------------------
+  // Extraction réelle des fichiers (TXT, Markdown, JSON, CSV, PDF, DOCX)
+  // ---------------------------------------------------------------------
+  function nomFichierLisible(file) { return (file.name || 'fichier'); }
+  function lireFichierTexte(file) {
+    return new Promise((resolve, reject) => {
+      const lecteur = new FileReader();
+      lecteur.onload = () => resolve(String(lecteur.result || ''));
+      lecteur.onerror = () => reject(new Error('Lecture du fichier impossible.'));
+      lecteur.readAsText(file);
+    });
+  }
+  function lireFichierBase64(file) {
+    return new Promise((resolve, reject) => {
+      const lecteur = new FileReader();
+      lecteur.onload = () => {
+        const s = String(lecteur.result || '');
+        resolve(s.slice(s.indexOf(',') + 1));
+      };
+      lecteur.onerror = () => reject(new Error('Lecture du fichier impossible.'));
+      lecteur.readAsDataURL(file);
+    });
+  }
+  async function extraireTexte(file) {
+    const ext = (file.name.split('.').pop() || '').toLowerCase();
+    if (['txt', 'md', 'markdown', 'json', 'csv', 'xml', 'yml', 'yaml', 'py', 'js', 'html', 'htm'].includes(ext)) {
+      return (await lireFichierTexte(file)).trim();
+    }
+    if (['pdf', 'docx'].includes(ext)) {
+      const data = await lireFichierBase64(file);
+      const rep = await post('/api/extract', { filename: file.name, data });
+      return (rep.texte || '').trim();
+    }
+    throw new Error("Extraction automatique non disponible pour ce format. Formats acceptés : TXT, Markdown, JSON, CSV, PDF, DOCX.");
+  }
+  async function traiterFichiers(filesList) {
+    for (const file of Array.from(filesList || [])) {
+      addFiles([file]);
+      const att = state.attachments.find(a => a.name === file.name && a.size === file.size);
+      if (att && att._extrait) continue;
+      try {
+        const texte = await extraireTexte(file);
+        if (!texte) throw new Error('Le fichier ne contient aucun texte lisible.');
+        const box = $('exerciseInput');
+        box.value = box.value.trim() ? box.value.trim() + '\n\n' + texte : texte;
+        if (att) att._extrait = true;
+        const hint = $('attachmentHint');
+        if (hint) hint.textContent = "Texte extrait ajouté ci-dessous : vérifie-le avant de lancer l'audit.";
+        notifier('Texte extrait de ' + nomFichierLisible(file));
+      } catch (err) {
+        if (att) att._extrait = false;
+        notifier(errorText(err));
+      }
+    }
+    renderAttachments();
+  }
+  const champFichier = $('exerciseFileInput');
+  champFichier.onchange = async e => { const fs = Array.from(e.target.files || []); champFichier.value = ''; await traiterFichiers(fs); };
+  $('auditComposer').addEventListener('drop', e => { if (e.dataTransfer && e.dataTransfer.files) traiterFichiers(e.dataTransfer.files); });
+  const fauxExtraire = $('simulateExtractBtn');
+  if (fauxExtraire) fauxExtraire.style.display = 'none';
+
+  // Fichiers joints dans l'onglet Questions : lecture locale du texte pour l'envoyer au modèle.
+  const champChat = $('freeChatFileInput');
+  $('freeChatFileBtn').onclick = () => champChat.click();
+  champChat.onchange = async e => {
+    const fs = Array.from(e.target.files || []);
+    champChat.value = '';
+    for (const file of fs) {
+      try {
+        const texte = await extraireTexte(file);
+        state.freeChatAttachments.push({ name: file.name, size: file.size, texte: texte.slice(0, 12000) });
+      } catch (err) {
+        notifier(errorText(err));
+      }
+    }
+    renderFreeChat();
+  };
+
+  // ---------------------------------------------------------------------
+  // Dictée vocale réelle via l'API Web Speech (quand le navigateur la propose)
+  // ---------------------------------------------------------------------
+  const SpeechClasse = window.SpeechRecognition || window.webkitSpeechRecognition;
+  let reconnaissance = null, minuteurRec = null, baseDictee = '', ancienChampDictee = null, dictionPourChat = false;
+  function arreterDictee() {
+    if (reconnaissance) { try { reconnaissance.stop(); } catch (_) {} }
+    if (minuteurRec) clearInterval(minuteurRec);
+    minuteurRec = null;
+    state.recording = false;
+    state.freeChatRecording = false;
+    state.transcribing = false;
+    updateMicUi();
+    renderFreeChat();
+  }
+  function demarrerDictee(pourChat) {
+    if (!SpeechClasse) {
+      notifier("La dictée vocale n'est pas prise en charge par ce navigateur. Utilise Chrome, Edge ou Safari récent.");
+      return;
+    }
+    if (reconnaissance) arreterDictee();
+    dictionPourChat = !!pourChat;
+    const champ = pourChat ? $('freeChatInput') : $('exerciseInput');
+    ancienChampDictee = champ;
+    baseDictee = champ.value;
+    reconnaissance = new SpeechClasse();
+    reconnaissance.lang = 'fr-FR';
+    reconnaissance.continuous = true;
+    reconnaissance.interimResults = true;
+    reconnaissance.onresult = event => {
+      let final = '', provisoire = '';
+      for (let i = event.resultIndex; i < event.results.length; i++) {
+        const morceau = event.results[i][0].transcript;
+        if (event.results[i].isFinal) final += morceau + ' ';
+        else provisoire += morceau;
+      }
+      if (final && baseDictee) baseDictee = (baseDictee + ' ' + final).replace(/\s+/g, ' ');
+      else if (final) baseDictee = (baseDictee + final).replace(/\s+/g, ' ');
+      if (ancienChampDictee) ancienChampDictee.value = (baseDictee + (provisoire ? (baseDictee ? ' ' : '') + provisoire : '')).trim();
+    };
+    reconnaissance.onerror = event => {
+      if (event.error === 'not-allowed' || event.error === 'service-not-allowed') notifier("Le micro n'est pas autorisé. Autorise-le dans le navigateur puis réessaie.");
+      else if (event.error === 'no-speech') notifier('Aucune parole détectée, réessaie.');
+      else notifier('Dictée interrompue : ' + event.error);
+    };
+    reconnaissance.onend = () => {
+      reconnaissance = null;
+      if (minuteurRec) clearInterval(minuteurRec);
+      minuteurRec = null;
+      state.recording = false; state.freeChatRecording = false; state.transcribing = false;
+      updateMicUi(); renderFreeChat();
+    };
+    state.recSeconds = 0;
+    if (pourChat) state.freeChatRecording = true; else state.recording = true;
+    updateMicUi(); renderFreeChat();
+    minuteurRec = setInterval(() => {
+      state.recSeconds += 1;
+      const t = $('recTimer'); if (t) t.textContent = Math.floor(state.recSeconds / 60) + ':' + String(state.recSeconds % 60).padStart(2, '0');
+    }, 1000);
+    try { reconnaissance.start(); } catch (_) { arreterDictee(); }
+  }
+  $('micBtn').onclick = () => { if (state.recording) arreterDictee(); else demarrerDictee(false); };
+  $('stopRecBtn').onclick = arreterDictee;
+  $('freeChatMicBtn').onclick = () => { if (state.freeChatRecording) arreterDictee(); else demarrerDictee(true); };
+  $('stopFreeChatRecBtn').onclick = arreterDictee;
+
+  // ---------------------------------------------------------------------
+  // Démarrage, thème, config, historique et premier contact
+  // ---------------------------------------------------------------------
+  const ancienEnterMain = enterMain;
+  enterMain = function (target) {
+    ancienEnterMain(target);
+    clearServerFields();
+    state.mentorStarted = false;
+    setTimeout(() => {
+      state._settingsKey = settingsKey();
+      state.apiMissing = !!state.configAlerte;
+      updateModelStatus();
+      renderAll();
+    }, 450);
+  };
+
+  get('/api/config').then(cfg => {
+    state.configAlerte = cfg.alerte || '';
+    if (cfg.modele) { state.modeleIA = cfg.modele; updateModelStatus(); }
+    if (cfg.alerte) {
+      state.apiMissing = true;
+      const p = document.querySelector('#apiAlert p');
+      if (p) p.textContent = cfg.alerte;
+    }
+  }).catch(() => {});
+
+  if (typeof renderHistory === 'function') renderHistory();
+})();

@@ -3,3 +3,8 @@ gradio>=6,<7
 requests
 python-dotenv
 pytest>=8.0
+fastapi>=0.110
+uvicorn>=0.30
+markdown-it-py>=3
+pypdf>=4
+python-docx>=1
