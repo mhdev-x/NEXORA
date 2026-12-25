@@ -68,6 +68,30 @@ def _html(texte: str) -> str:
         return ""
 
 
+def _retour_mentor(reponse: str) -> str:
+    """Classe le retour pédagogique pour que l'interface le colore correctement.
+
+    Le texte reste la source de vérité historique du moteur. Ce libellé
+    d'interface évite au JavaScript de deviner un verdict à partir d'une phrase.
+    """
+    texte = (reponse or "").lstrip()
+    if texte.startswith(("Bien, cette erreur a disparu.", "Bien, tu as compris.")):
+        return "correct"
+    if texte.startswith((
+        "Ce n'est pas encore corrigé.",
+        "Pas tout à fait encore.",
+        "Je ne peux pas accepter cette correction",
+        "Je n'ai pas réussi à transformer ta réponse",
+    )):
+        return "incorrect"
+    if texte.startswith((
+        "Je ne peux pas évaluer cette explication",
+        "Je ne peux pas vérifier cette explication",
+    )):
+        return "uncertain"
+    return "neutral"
+
+
 def _methode(valeur: Any) -> str:
     m = agent._normaliser_methode(valeur)
     if m not in {"uml", "merise"}:
@@ -376,7 +400,12 @@ def mentor_message(payload: dict):
         reponse = "Désolé, je n'ai pas pu répondre : " + str(erreur)
     if session.get("etat") == "BILAN":
         session["_bilan"] = reponse
-    return {"reply": reponse, "replyHtml": _html(reponse), "state": _public(sid, session)}
+    return {
+        "reply": reponse,
+        "replyHtml": _html(reponse),
+        "feedback": _retour_mentor(reponse),
+        "state": _public(sid, session),
+    }
 
 
 @app.post("/api/jury/start")

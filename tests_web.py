@@ -107,6 +107,7 @@ def test_la_page_sert_le_prototype_et_la_bridge_api(client):
     assert 'nxAjusterChampMessage' in js and 'window.scrollTo({ top: 0' in js
     assert '!e.shiftKey' in html
     assert 'embellirRapportAudit' in js and 'nx-rapport-constat' in js and 'nx-rapport-pli' in js
+    assert 'nx-retour-mentor' in html and 'data-verdict' in html and 'feedback' in js
     assert 'nx-rich nx-rich--message' in html
 
 
@@ -179,8 +180,21 @@ def test_le_mentor_demarre_sur_la_premiere_erreur_puis_accepte_un_message(client
     r = client.post("/api/mentor/message", json={"sessionId": sid, "message": "Ma correction"})
     assert r.status_code == 200
     assert r.json()["reply"] == "Message mentor simulé"
+    assert r.json()["feedback"] == "neutral"
     assert appele["message"] == "Ma correction"
     assert "<p>" in r.json()["replyHtml"]
+
+    for reponse_mentor, attendu in [
+        ("Bien, tu as compris. Explique encore avec tes mots.", "correct"),
+        ("Bien, cette erreur a disparu. Explique-moi pourquoi.", "correct"),
+        ("Pas tout à fait encore. Je te réexplique autrement.", "incorrect"),
+        ("Ce n'est pas encore corrigé. Relis l'indice.", "incorrect"),
+        ("Je ne peux pas évaluer cette explication sans le modèle d'IA.", "uncertain"),
+    ]:
+        monkeypatch.setattr(agent, "envoyer_message", lambda session, message, r=reponse_mentor: r)
+        r = client.post("/api/mentor/message", json={"sessionId": sid, "message": "Ma réponse"})
+        assert r.status_code == 200
+        assert r.json()["feedback"] == attendu
 
 
 def test_validation_json_invalide_repond_sans_planter(client, monkeypatch):
@@ -247,6 +261,7 @@ def test_le_css_classique_semantique_est_servi_localement(client):
     assert ".nx-champ-message-extensible" in css and ".nx-bouton-haut-de-page" in css
     assert "position: sticky" in css and "overflow-x: clip" in css
     assert ".nx-rapport-constat" in css and ".nx-rapport-pli" in css and ".nx-rapport-cours-titre" in css
+    assert '.nx-retour-mentor--correct' in css and '.nx-retour-mentor--incorrect' in css
 
 
 def test_l_interface_utilise_media_recorder_et_le_serveur_de_transcription(client):

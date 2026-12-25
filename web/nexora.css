@@ -3444,3 +3444,70 @@ code,
   padding-left: 0.6rem;
   border-left: 2px solid var(--accent);
 }
+
+/* ================================================================
+   Retour du mentor : juste en vert, à retravailler en rouge
+   ================================================================ */
+
+.nx-message-utilisateur[data-verdict="correct"] .nx-bulle-utilisateur,
+.nx-ligne-avatar[data-verdict="correct"] .nx-bulle-assistant {
+  border-color: var(--success) !important;
+  background: var(--success-soft) !important;
+  box-shadow: inset 3px 0 0 var(--success);
+}
+
+.nx-message-utilisateur[data-verdict="incorrect"] .nx-bulle-utilisateur,
+.nx-ligne-avatar[data-verdict="incorrect"] .nx-bulle-assistant {
+  border-color: var(--error) !important;
+  background: var(--error-soft) !important;
+  box-shadow: inset 3px 0 0 var(--error);
+}
+
+.nx-message-utilisateur[data-verdict="uncertain"] .nx-bulle-utilisateur,
+.nx-ligne-avatar[data-verdict="uncertain"] .nx-bulle-assistant {
+  border-color: var(--warning) !important;
+  background: var(--warning-soft) !important;
+  box-shadow: inset 3px 0 0 var(--warning);
+}
+
+.nx-retour-mentor {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+  width: fit-content;
+  margin: -0.15rem 0 0.55rem;
+  padding: 0.2rem 0.55rem;
+  border: 1px solid currentColor;
+  border-radius: 9999px;
+  font-size: 0.67rem;
+  font-weight: 750;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  animation: nxRetourApparait 0.2s ease-out both;
+}
+
+.nx-retour-mentor--correct {
+  color: var(--success);
+  background: var(--success-soft);
+}
+
+.nx-retour-mentor--incorrect {
+  color: var(--error);
+  background: var(--error-soft);
+}
+
+.nx-retour-mentor--uncertain {
+  color: var(--warning);
+  background: var(--warning-soft);
+}
+
+@keyframes nxRetourApparait {
+  from {
+    opacity: 0;
+    transform: translateY(-2px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}

@@ -596,7 +596,8 @@
     const inp = $('mentorInput');
     const texte = inp.value.trim();
     if (!texte || state.thinking) return;
-    state.messages.push({ role: 'user', text: texte });
+    const messageUtilisateur = { role: 'user', text: texte };
+    state.messages.push(messageUtilisateur);
     inp.value = '';
     nxAjusterChampMessage(inp);
     state.thinking = true;
@@ -605,13 +606,20 @@
     try {
       const data = await post('/api/mentor/message', currentPayload({ message: texte }));
       applyPublic(data.state);
-      state.messages.push({ role: 'assistant', text: data.replyHtml || esc(data.reply) });
+      const verdict = data.feedback && data.feedback !== 'neutral' ? data.feedback : '';
+      const messageAssistant = { role: 'assistant', text: data.replyHtml || esc(data.reply) };
+      if (verdict) {
+        messageUtilisateur.verdict = verdict;
+        messageAssistant.verdict = verdict;
+      }
+      state.messages.push(messageAssistant);
     } catch (err) {
       state.messages.push({ role: 'assistant', text: messageErreur(errorText(err)) });
       notifier(errorText(err));
     }
     state.thinking = false;
     renderAll();
+    if (state.messages[state.messages.length - 1]?.verdict === 'incorrect') inp.focus();
     saveSession();
   }
 

@@ -173,6 +173,9 @@ boutons ne sont plus des simulations.
   de revenir en haut de la page dès qu'on a défilé.
 - Sur ordinateur, la barre latérale et le Canvas restent fixes (`position: sticky`) :
   seul le contenu central défile. Sur mobile, la barre latérale reste un tiroir.
+- Les réponses au mentor sont évaluées et colorées : vert pour une réponse juste,
+  rouge pour une réponse à retravailler, ambre si le modèle n'a pas pu évaluer.
+  Un badge textuel double la couleur pour rester accessible.
 - Le rapport d'audit est mis en forme côté client : sections numérotées, JSON et
   code Mermaid repliables, cartes d'erreurs avec code, gravité, éléments
   concernés, question et indice séparés, puis extraits de cours lisibles.
