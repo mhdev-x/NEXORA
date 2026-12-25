@@ -244,6 +244,7 @@ def test_l_interface_utilise_media_recorder_et_le_serveur_de_transcription(clien
     assert "/api/transcribe" in js
     assert "SpeechRecognition" not in js
     assert "envoyerApercuLive" in js
+    assert "STT_APERCUS_MAX = 8" in js and "STT_INTERVALLE_MS = 6500" in js
     assert 'id="voiceLive"' in html and 'id="chatVoiceLive"' in html
 
 
@@ -265,3 +266,29 @@ def test_transcription_vocale_recoit_l_audio_et_renvoie_le_texte(client, monkeyp
 
     r = client.post("/api/transcribe", json={"data": ""})
     assert r.status_code == 400
+
+
+def test_une_limite_groq_renvoie_un_message_clair_sans_second_essai(client, monkeypatch):
+    monkeypatch.setenv("GROQ_API_KEY", "cle-de-test")
+    appels = []
+
+    class Reponse429:
+        status_code = 429
+        headers = {}
+
+        @staticmethod
+        def json():
+            return {"error": {"message": "Rate limit reached. Please try again in 6s."}}
+
+    def faux_post(*args, **kwargs):
+        appels.append(kwargs)
+        return Reponse429()
+
+    monkeypatch.setattr(web_server.requests, "post", faux_post)
+    audio = b"a" * 250
+    r = client.post("/api/transcribe", json={
+        "data": base64.b64encode(audio).decode(), "mime": "audio/webm",
+    })
+    assert r.status_code == 429
+    assert "10 requêtes par minute" in r.text
+    assert len(appels) == 1  # pas de second appel inutile avec whisper-large-v3-turbo

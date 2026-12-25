@@ -162,8 +162,11 @@ boutons ne sont plus des simulations.
 - La dictée vocale utilise `MediaRecorder` dans le navigateur puis Whisper via
   `/api/transcribe` (Groq, `whisper-large-v3`). Elle demande l'autorisation du
   micro et une clé `GROQ_API_KEY` dans `.env`. Pendant la dictée, le serveur
-  transcrit aussi l'audio toutes les 1,2 s : le texte apparaît en direct dans
-  un panneau « Transcription en direct » avant l'insertion finale.
+  transcrit aussi l'audio pendant la dictée, au maximum une fois toutes les
+  6,5 s et 8 fois par minute, pour respecter la limite Groq de 10 requêtes par
+  minute : le texte apparaît dans un panneau « Transcription en direct » avant
+  l'insertion finale. Le silence ou une erreur passagère d'aperçu n'empêche pas
+  la transcription finale.
 - L'historique local et l'export SVG/PNG du prototype sont conservés. Une
   session rouverte est restaurée côté serveur à partir de son snapshot.
 - Les tests de cette interface sont dans `tests_web.py` : ils remplacent les
@@ -330,7 +333,7 @@ NEXORA/
 python -m pytest -q
 ```
 
-**281 tests passent**, dont 14 pour l'interface web, sans clé d'API et sans réseau :
+**282 tests passent**, dont 15 pour l'interface web, sans clé d'API et sans réseau :
 
 - `tests_rules.py` (78) : règles U1–U11, M1–M9, le format des constats, les
   multiplicités/cardinalités, `hints.json`, Mermaid, `proposer_tables` ;
@@ -342,7 +345,7 @@ python -m pytest -q
 - `tests_acces_niveaux.py` (10) : en L1, UML est refusé et l'interface basculte
   sur Merise - MCD ; en L2/L3, UML est autorisé ;
 - `tests_llm.py` (17) : fournisseurs (Groq, Gemini, OpenRouter, Mistral, DeepSeek, OpenAI, Ollama), `FOURNISSEUR`, bascule, erreurs, repli JSON ;
-- `tests_web.py` (14) : interface servie, Tailwind local, sessions, audit en tâche de fond, rapport, SQL, mentor, validation JSON, chat, extraction PDF/DOCX/TXT, dictée serveur et restauration.
+- `tests_web.py` (15) : interface servie, Tailwind local, sessions, audit en tâche de fond, rapport, SQL, mentor, validation JSON, chat, extraction PDF/DOCX/TXT, dictée serveur, quota Groq et restauration.
 
 Les modèles de test sont dans `tests_data/modeles_tests.json` (un modèle
 correct par méthode + les trois cas faux imposés par le cahier : U4/U9/U6 et

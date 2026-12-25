@@ -708,6 +708,12 @@
   let enregistreur = null, fluxMicro = null, morceauxAudio = [], minuteurRec = null;
   let minuteurLive = null, envoiLiveEnCours = false, generationDictee = 0;
   let dicteeActive = false, ouvertureMicro = false;
+  // Quota Groq : 10 requêtes par minute. On réserve 2 requêtes pour la
+  // transcription finale et on espace les aperçus d'au moins 6,5 secondes.
+  const STT_FENETRE_MS = 60000;
+  const STT_INTERVALLE_MS = 6500;
+  const STT_APERCUS_MAX = 8;
+  let appelsSTT = [];
 
   function mimeAudioChoisi() {
     if (!window.MediaRecorder || typeof MediaRecorder.isTypeSupported !== 'function') return '';
@@ -748,11 +754,42 @@
     renderFreeChat();
   }
 
+  function appelsRecentsSTT() {
+    const maintenant = Date.now();
+    appelsSTT = appelsSTT.filter(t => maintenant - t < STT_FENETRE_MS);
+    return appelsSTT;
+  }
+  function marquerAppelSTT() {
+    appelsRecentsSTT();
+    appelsSTT.push(Date.now());
+  }
+  function peutEnvoyerApercuSTT() {
+    const recents = appelsRecentsSTT();
+    if (recents.length >= STT_APERCUS_MAX) return false;
+    const dernier = recents.length ? recents[recents.length - 1] : 0;
+    return !dernier || Date.now() - dernier >= STT_INTERVALLE_MS;
+  }
+  async function attendreCreneauFinalSTT() {
+    for (let essai = 0; essai < 30; essai++) {
+      const recents = appelsRecentsSTT();
+      const maintenant = Date.now();
+      const dernier = recents.length ? recents[recents.length - 1] : 0;
+      let attente = Math.max(0, STT_INTERVALLE_MS - (maintenant - dernier));
+      if (recents.length >= 10) {
+        attente = Math.max(attente, STT_FENETRE_MS - (maintenant - recents[0]) + 100);
+      }
+      if (attente <= 0) return;
+      await sleep(Math.min(attente, STT_INTERVALLE_MS));
+    }
+  }
+
   async function envoyerApercuLive(gen, pourChat, type) {
     if (!dicteeActive || gen !== generationDictee || envoiLiveEnCours || !morceauxAudio.length) return;
     const blob = new Blob(morceauxAudio.slice(), { type });
     if (blob.size < 800) return;
+    if (!peutEnvoyerApercuSTT()) return;
     envoiLiveEnCours = true;
+    marquerAppelSTT();
     try {
       const donnees = await angleAudio(blob);
       const reponse = await post('/api/transcribe', { data: donnees, mime: type, language: 'fr' });
@@ -852,6 +889,8 @@
       const blob = new Blob(morceaux, { type: typeCopie });
       try {
         const donnees = await angleAudio(blob);
+        await attendreCreneauFinalSTT();
+        marquerAppelSTT();
         const reponse = await post('/api/transcribe', { data: donnees, mime: typeCopie, language: 'fr' });
         const texte = String(reponse.texte || '').trim();
         if (!texte) throw new Error('Aucun texte reconnu.');

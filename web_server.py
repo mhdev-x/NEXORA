@@ -533,10 +533,19 @@ def _transcrire_audio(donnees: bytes, mime: str = "audio/webm", langue: str = "f
                 return texte
             derniere_erreur = "transcription vide"
             continue
+        if reponse.status_code == 429:
+            # Ne pas réessayer avec un autre modèle : cela consommerait un second
+            # quota et est trompeur pour l'utilisateur. L'aperçu est déjà limité
+            # côté navigateur pour respecter les 10 requêtes par minute.
+            raise HTTPException(
+                status_code=429,
+                detail="Limite de transcription Groq atteinte (10 requêtes par minute). "
+                       "Patiente quelques secondes puis réessaie.",
+            )
         derniere_erreur = _erreur_transcription(reponse)
-        if reponse.status_code not in (400, 404, 429, 500, 502, 503):
+        if reponse.status_code not in (400, 404, 500, 502, 503):
             break
-    raise HTTPException(status_code=502, detail="Transcription impossible : " + derniere_erreur)
+    raise HTTPException(status_code=502, detail=derniere_erreur)
 
 
 @app.post("/api/transcribe")
