@@ -106,6 +106,8 @@ def test_la_page_sert_le_prototype_et_la_bridge_api(client):
     js=client.get('/web/nexora_api.js').text
     assert 'nxAjusterChampMessage' in js and 'window.scrollTo({ top: 0' in js
     assert '!e.shiftKey' in html
+    assert 'embellirRapportAudit' in js and 'nx-rapport-constat' in js and 'nx-rapport-pli' in js
+    assert 'nx-rich nx-rich--message' in html
 
 
 def test_les_scripts_statiques_sont_servis(client):
@@ -244,6 +246,7 @@ def test_le_css_classique_semantique_est_servi_localement(client):
     assert ".nx-icone-taille-14" in css
     assert ".nx-champ-message-extensible" in css and ".nx-bouton-haut-de-page" in css
     assert "position: sticky" in css and "overflow-x: clip" in css
+    assert ".nx-rapport-constat" in css and ".nx-rapport-pli" in css and ".nx-rapport-cours-titre" in css
 
 
 def test_l_interface_utilise_media_recorder_et_le_serveur_de_transcription(client):

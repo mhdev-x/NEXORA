@@ -173,6 +173,9 @@ boutons ne sont plus des simulations.
   de revenir en haut de la page dès qu'on a défilé.
 - Sur ordinateur, la barre latérale et le Canvas restent fixes (`position: sticky`) :
   seul le contenu central défile. Sur mobile, la barre latérale reste un tiroir.
+- Le rapport d'audit est mis en forme côté client : sections numérotées, JSON et
+  code Mermaid repliables, cartes d'erreurs avec code, gravité, éléments
+  concernés, question et indice séparés, puis extraits de cours lisibles.
 - Les tests de cette interface sont dans `tests_web.py` : ils remplacent les
   appels LLM par des réponses déterministes et ne demandent aucune clé.
 - Le CSS est classique et écrit à la main dans `web/nexora.css` : variables de

@@ -480,7 +480,7 @@
                       <span id="bilanChevron" class="nx-icone-ui-12" style="color: var(--muted);" data-icon="chevron-down"></span>
                     </button>
                     <div id="bilanAccordionBody" class="nx-masque nx-corps-accordeon" style="border-color: var(--border);">
-                      <div id="bilanText" class="nx-texte-constat" style="color: var(--muted);"></div>
+                      <div id="bilanText" class="nx-rich nx-texte-constat" style="color: var(--muted);"></div>
                       <button id="juryBtn" class="nx-pill nx-bouton-valider-json">
                         <span class="nx-icone-ui-14" style="color: var(--primary);" data-icon="gavel"></span>
                         <span>Lancer le jury virtuel</span>
@@ -1128,7 +1128,7 @@
           <div class="nx-bulle-assistant"
             style="background: var(--card); border-color: var(--border); color: var(--text);">
             <div class="nx-auteur-message" style="color: var(--accent);">NEXORA</div>
-            <div>${m.text}</div>
+            <div class="nx-rich nx-rich--message">${m.text}</div>
           </div>
         </div>
       `).join('');
@@ -1312,7 +1312,7 @@
           <div class="nx-bulle-assistant"
             style="background: var(--card); border-color: var(--border); color: var(--text);">
             <div class="nx-auteur-message" style="color: var(--accent);">NEXORA</div>
-            <div>${m.text}</div>
+            <div class="nx-rich nx-rich--message">${m.text}</div>
           </div>
         </div>
       `).join('');

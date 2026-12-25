@@ -173,6 +173,152 @@
     </div>`;
   }
 
+  function embellirRapportAudit(conteneur) {
+    const racine = conteneur.querySelector('.nx-rich');
+    if (!racine || racine.dataset.rapportStyle === '1') return;
+    racine.dataset.rapportStyle = '1';
+    racine.classList.add('nx-rapport');
+
+    // 1. Découper le rapport en sections numérotées.
+    const enfants = Array.from(racine.children);
+    let sectionCourante = null;
+    for (const enfant of enfants) {
+      if (enfant.tagName === 'H2') {
+        const numero = (enfant.textContent || '').trim().match(/^(\d+)\.\s/);
+        if (numero) {
+          sectionCourante = document.createElement('section');
+          sectionCourante.className = 'nx-rapport-section';
+          sectionCourante.dataset.section = numero[1];
+          racine.insertBefore(sectionCourante, enfant);
+          enfant.classList.add('nx-rapport-section-titre');
+          sectionCourante.appendChild(enfant);
+          continue;
+        }
+      }
+      if (sectionCourante) sectionCourante.appendChild(enfant);
+    }
+
+    // 2. Le niveau de l'étudiant devient une pastille discrète.
+    const meta = Array.from(racine.children).find(el =>
+      el.tagName === 'P' && /^Niveau de l'étudiant/.test((el.textContent || '').trim()));
+    if (meta) meta.classList.add('nx-rapport-niveau');
+
+    // 3. Les longs blocs techniques sont repliables pour revenir aux erreurs.
+    const pliages = [
+      ['1', 'Voir le modèle JSON compris'],
+      ['2', 'Voir le code Mermaid de secours'],
+    ];
+    for (const [num, libelle] of pliages) {
+      const sec = racine.querySelector(`.nx-rapport-section[data-section="${num}"]`);
+      const pre = sec && sec.querySelector(':scope > pre');
+      if (!pre) continue;
+      const nbLignes = pre.textContent.split('\n').length;
+      const details = document.createElement('details');
+      details.className = 'nx-rapport-pli';
+      const summary = document.createElement('summary');
+      summary.innerHTML = `<span class="nx-rapport-pli-titre">${esc(libelle)}</span><span class="nx-rapport-pli-meta">${nbLignes} lignes</span>`;
+      pre.replaceWith(details);
+      details.appendChild(summary);
+      details.appendChild(pre);
+    }
+
+    // 4. Les erreurs deviennent des cartes lisibles : code, gravité, éléments,
+    //    question et indice distincts.
+    const secErreurs = racine.querySelector('.nx-rapport-section[data-section="3"]');
+    if (secErreurs) {
+      const titres = Array.from(secErreurs.children).filter(el => el.tagName === 'H3');
+      const enteteErreurs = secErreurs.querySelector(':scope > .nx-rapport-section-titre');
+      if (!titres.length) {
+        const message = secErreurs.querySelector(':scope > p');
+        if (message) message.classList.add('nx-rapport-succes');
+      } else if (enteteErreurs) {
+        const compteur = document.createElement('span');
+        compteur.className = 'nx-rapport-compteur';
+        compteur.textContent = `${titres.length} constat${titres.length > 1 ? 's' : ''}`;
+        enteteErreurs.appendChild(compteur);
+      }
+
+      for (const titre of titres) {
+        const morceaux = (titre.textContent || '').trim().match(/^(\d+\.\d+)\s+\[([^\]]+)\]\s+([^\s]+)\s+-\s+(.+)$/);
+        if (!morceaux) continue;
+        const [, numero, graviteBrute, codeConstat, message] = morceaux;
+        const gravite = /avert/i.test(graviteBrute) ? 'avertissement' : 'erreur';
+        const libelle = gravite === 'avertissement' ? 'Avertissement' : 'Erreur';
+        const icone = ic(gravite === 'avertissement' ? 'triangle-exclamation' : 'circle-xmark', 'nx-icone-taille-12');
+
+        const suivants = [];
+        let suivant = titre.nextElementSibling;
+        while (suivant && !['H3', 'H2'].includes(suivant.tagName)) {
+          suivants.push(suivant);
+          suivant = suivant.nextElementSibling;
+        }
+        const valeurApresLabel = (debut) => {
+          const p = suivants.find(el => el.tagName === 'P' && (el.textContent || '').trim().toLowerCase().startsWith(debut));
+          if (!p) return '';
+          const texte = (p.textContent || '').trim();
+          const separateur = texte.indexOf(':');
+          return separateur >= 0 ? texte.slice(separateur + 1).trim() : texte;
+        };
+        const elements = valeurApresLabel('éléments concernés');
+        const question = valeurApresLabel('question (niveau 1)');
+        const indice = valeurApresLabel('indice (niveau 2)');
+        const explication = valeurApresLabel('explication complète');
+
+        const puces = elements
+          .split(/\s*,\s*/)
+          .filter(Boolean)
+          .map(el => `<span class="nx-rapport-element">${esc(el)}</span>`)
+          .join('');
+        const blocQuestion = question
+          ? `<div class="nx-rapport-eclairage nx-rapport-eclairage--question"><span class="nx-rapport-micro-label">Question - niveau 1</span><p>${esc(question)}</p></div>`
+          : '';
+        const blocIndice = indice
+          ? `<div class="nx-rapport-eclairage nx-rapport-eclairage--indice"><span class="nx-rapport-micro-label">Indice - niveau 2</span><p>${esc(indice)}</p></div>`
+          : '';
+        const blocExplication = explication
+          ? `<div class="nx-rapport-eclairage nx-rapport-eclairage--explication"><span class="nx-rapport-micro-label">Explication complète - niveau 4</span><p>${esc(explication)}</p></div>`
+          : '';
+
+        const carte = document.createElement('article');
+        carte.className = `nx-rapport-constat nx-rapport-constat--${gravite}`;
+        carte.innerHTML = `
+          <div class="nx-rapport-constat-entete">
+            <span class="nx-rapport-constat-numero">${esc(numero)}</span>
+            <span class="nx-rapport-constat-code">${esc(codeConstat)}</span>
+            <span class="nx-rapport-constat-gravite">${icone} ${libelle}</span>
+          </div>
+          <h4 class="nx-rapport-constat-titre">${esc(message)}</h4>
+          <div class="nx-rapport-constat-elements">
+            <span class="nx-rapport-micro-label">Éléments concernés</span>${puces}
+          </div>
+          <div class="nx-rapport-constat-corps">${blocQuestion}${blocIndice}${blocExplication}</div>
+        `;
+        titre.replaceWith(carte);
+        for (const noeud of suivants) noeud.remove();
+      }
+    }
+
+    // 5. Les extraits de cours : transformer le titre fourni par le Markdown
+    //    (parfois long et mal hiérarchisé) en en-tête code + source + phrase.
+    const secCours = racine.querySelector('.nx-rapport-section[data-section="4"]');
+    if (secCours) {
+      const titresCours = Array.from(secCours.children).filter(el =>
+        el.tagName === 'H2' && !el.classList.contains('nx-rapport-section-titre'));
+      for (const titre of titresCours) {
+        const texte = (titre.textContent || '').replace(/\s+/g, ' ').trim();
+        const morceaux = texte.match(/^(.+?)\s+-\s+\[([^\]]+)\]\s*(.+)$/);
+        if (!morceaux) continue;
+        const [, codeCours, source, phrase] = morceaux;
+        titre.classList.add('nx-rapport-cours-titre');
+        titre.innerHTML = `<span class="nx-rapport-cours-code">${esc(codeCours.trim())}</span><span class="nx-rapport-cours-source">${esc(source)}</span>`;
+        const paragraphe = document.createElement('p');
+        paragraphe.className = 'nx-rapport-cours-phrase';
+        paragraphe.textContent = phrase.trim();
+        titre.insertAdjacentElement('afterend', paragraphe);
+      }
+    }
+  }
+
   renderAudit = function () {
     const log = $('actionLogBody'), rep = $('auditReportBody'), status = $('journalStatus'), badge = $('reportBadge');
     if (!log || !rep || !status || !badge) return;
@@ -214,6 +360,7 @@
     rep.innerHTML = state.auditReportHtml
       ? `<div class="nx-rich">${state.auditReportHtml}</div>`
       : `<div class="nx-cadre-vide-audit" style="border-color: var(--border-strong); color: var(--muted);">Rapport indisponible.</div>`;
+    embellirRapportAudit(rep);
   };
 
   // ---------------------------------------------------------------------
