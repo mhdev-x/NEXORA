@@ -243,6 +243,7 @@ def test_le_css_classique_semantique_est_servi_localement(client):
     assert "@media (min-width:" in css
     assert ".nx-icone-taille-14" in css
     assert ".nx-champ-message-extensible" in css and ".nx-bouton-haut-de-page" in css
+    assert "position: sticky" in css and "overflow-x: clip" in css
 
 
 def test_l_interface_utilise_media_recorder_et_le_serveur_de_transcription(client):

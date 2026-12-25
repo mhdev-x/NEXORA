@@ -1139,7 +1139,9 @@ video {
   overflow-y: auto;
 }
 .nx-page {
-  overflow-x: hidden;
+  /* clip au lieu de hidden : hidden crée un conteneur de défilement qui
+     désactive position: sticky sur la barre latérale et le Canvas. */
+  overflow-x: clip;
 }
 .nx-nom-fichier,
 .nx-nom-fichier-audit,
@@ -3017,4 +3019,28 @@ code,
 .nx-bouton-haut-de-page svg {
   width: 1rem;
   height: 1rem;
+}
+
+/* ================================================================
+   Défilement de la page : seules les colonnes latérales restent fixes
+   ================================================================ */
+
+@media (min-width: 1024px) {
+  .nx-barre-laterale {
+    position: sticky;
+    top: 0;
+    align-self: flex-start;
+    height: 100vh;
+    overflow-y: auto;
+  }
+}
+
+@media (min-width: 1280px) {
+  .nx-panneau-canvas {
+    position: sticky;
+    top: 65px; /* hauteur de l'en-tête collant */
+    align-self: flex-start;
+    height: calc(100vh - 65px);
+    overflow-y: auto;
+  }
 }
