@@ -2959,3 +2959,66 @@ code,
 #nx-root .nx-grad {
   background: linear-gradient(135deg, #007a72, #006e6b);
 }
+
+/* ================================================================
+   Champs de dialogue extensibles et retour en haut de page
+   ================================================================ */
+
+/* Les deux champs de dialogue sont des textarea qui grandissent avec le texte. */
+.nx-champ-message-extensible,
+.nx-champ-dialogue-extensible {
+  display: block;
+  min-height: 2.5rem;
+  max-height: 12rem;
+  height: auto;
+  line-height: 1.45;
+  white-space: pre-wrap;
+  resize: none;
+  overflow-y: hidden;
+}
+
+/* Bouton flottant pour remonter en haut de la page, au-dessus du robot. */
+.nx-bouton-haut-de-page {
+  position: fixed;
+  right: 1rem;
+  bottom: 11rem;
+  z-index: 32;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 2.75rem;
+  height: 2.75rem;
+  border: 1px solid var(--primary);
+  border-radius: 9999px;
+  background: var(--card);
+  color: var(--primary);
+  box-shadow: var(--shadow);
+  opacity: 0;
+  visibility: hidden;
+  pointer-events: none;
+  transform: translateY(0.5rem);
+  transition: opacity 0.2s ease, transform 0.2s ease, background-color 0.2s ease,
+    color 0.2s ease;
+}
+
+.nx-bouton-haut-de-page.est-visible {
+  opacity: 1;
+  visibility: visible;
+  pointer-events: auto;
+  transform: translateY(0);
+}
+
+.nx-bouton-haut-de-page:hover {
+  background: var(--primary);
+  color: var(--card);
+}
+
+.nx-bouton-haut-de-page:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+
+.nx-bouton-haut-de-page svg {
+  width: 1rem;
+  height: 1rem;
+}

@@ -451,6 +451,7 @@
     if (!texte || state.thinking) return;
     state.messages.push({ role: 'user', text: texte });
     inp.value = '';
+    nxAjusterChampMessage(inp);
     state.thinking = true;
     state.mentorStarted = true;
     renderMentor();
@@ -520,6 +521,7 @@
     state.freeChatMessages.push({ role: 'user', text: question + (noms ? ' (' + noms + ')' : '') });
     state.freeChatAttachments = [];
     if (override === undefined || override === null) inp.value = '';
+    nxAjusterChampMessage(inp);
     state.freeChatThinking = true;
     renderFreeChat();
     try {
@@ -897,6 +899,7 @@
         const champ = $(pourChatCopie ? 'freeChatInput' : 'exerciseInput');
         const avant = champ.value.trim();
         champ.value = avant ? avant + '\n' + texte : texte;
+        nxAjusterChampMessage(champ);
         notifier('Texte transcrit ajouté.');
       } catch (err) {
         notifier('Transcription impossible : ' + errorText(err));
@@ -952,6 +955,61 @@
       renderAll();
     }, 450);
   };
+
+  // ---------------------------------------------------------------------
+  // Champs de dialogue qui grandissent avec le texte (Mentor et Questions)
+  // ---------------------------------------------------------------------
+  function nxAjusterChampMessage(champ) {
+    if (!champ) return;
+    if (!champ.classList.contains('nx-champ-message-extensible') &&
+        !champ.classList.contains('nx-champ-dialogue-extensible')) return;
+    champ.style.height = 'auto';
+    const hauteurMax = 192; // 12rem
+    const hauteur = Math.min(champ.scrollHeight, hauteurMax);
+    champ.style.height = hauteur + 'px';
+    champ.style.overflowY = champ.scrollHeight > hauteurMax ? 'auto' : 'hidden';
+  }
+  function nxAjusterChampsMessages() {
+    ['mentorInput', 'freeChatInput'].forEach(id => nxAjusterChampMessage($(id)));
+    nxMettreAJourBoutonHaut();
+  }
+  for (const id of ['mentorInput', 'freeChatInput']) {
+    const champ = $(id);
+    if (champ) champ.addEventListener('input', () => nxAjusterChampMessage(champ));
+  }
+  window.addEventListener('resize', nxAjusterChampsMessages);
+
+  // Le bouton « retour en haut » apparaît dès que l'utilisateur a descendu la page.
+  function nxMettreAJourBoutonHaut() {
+    const bouton = $('backToTopBtn');
+    if (!bouton) return;
+    const portee = document.documentElement.scrollHeight - window.innerHeight;
+    const enBas = portee > 0 && window.scrollY >= portee - 120;
+    const visible = window.scrollY > 200 || (enBas && window.scrollY > 70);
+    bouton.classList.toggle('est-visible', visible);
+    bouton.setAttribute('aria-hidden', visible ? 'false' : 'true');
+    bouton.tabIndex = visible ? 0 : -1;
+  }
+  const nxBoutonHaut = $('backToTopBtn');
+  if (nxBoutonHaut) {
+    nxBoutonHaut.addEventListener('click', () => {
+      const reduire = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+      window.scrollTo({ top: 0, behavior: reduire ? 'auto' : 'smooth' });
+      const titre = document.querySelector('h1');
+      if (titre) { titre.setAttribute('tabindex', '-1'); titre.focus({ preventScroll: true }); }
+    });
+    window.addEventListener('scroll', nxMettreAJourBoutonHaut, { passive: true });
+    nxMettreAJourBoutonHaut();
+  }
+
+  // Après chaque rendu (changement d'onglet, nouveau message, etc.), on recalcule
+  // la hauteur des textareas car elles peuvent passer de masquées à visibles.
+  const nxRenderAllAvantMessages = renderAll;
+  renderAll = function (...args) {
+    nxRenderAllAvantMessages(...args);
+    nxAjusterChampsMessages();
+  };
+  requestAnimationFrame(nxAjusterChampsMessages);
 
   get('/api/config').then(cfg => {
     state.configAlerte = cfg.alerte || '';

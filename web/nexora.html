@@ -452,13 +452,13 @@
                     <div class="nx-ligne-saisie-message">
                       <div class="nx-champ-extensible">
                         <div class="nx-etiquette-message" style="color: var(--soft);">Ton message</div>
-                        <input
+                        <textarea
                           id="mentorInput"
-                          type="text"
+                          rows="1"
                           placeholder="Écris ta réponse ou ta correction…"
-                          class="nx-champ-message"
+                          class="nx-champ-message nx-champ-message-extensible"
                           style="color: var(--text);"
-                        />
+                        ></textarea>
                       </div>
                       <button id="sendMentorBtn" class="nx-grad nx-bouton-envoyer-message">
                         <span>Envoyer</span>
@@ -637,13 +637,14 @@
                         <span class="nx-icone-ui-14" style="color: var(--accent);" data-icon="microphone"></span>
                       </button>
                       <input id="freeChatFileInput" type="file" multiple accept=".pdf,.docx,.txt,.md,.markdown,.json,.csv,.xml,.yml,.yaml,.py,.js,.html,.htm" class="nx-masque" />
-                      <input
+                      <textarea
                         id="freeChatInput"
-                        type="text"
+                        rows="1"
                         placeholder="Pose ta question sur UML ou Merise"
-                        class="nx-champ-dialogue-libre"
+                        class="nx-champ-dialogue-libre nx-champ-dialogue-extensible"
                         style="color: var(--text);"
-                      />
+                        aria-label="Pose ta question sur UML ou Merise"
+                      ></textarea>
                       <button id="sendFreeChatBtn" type="button" class="nx-grad nx-bouton-envoyer-message">
                         <span>Envoyer</span>
                         <span class="nx-icone-ui-12" data-icon="paper-plane"></span>
@@ -697,6 +698,14 @@
           <span class="nx-pastille-statut" style="background: var(--success); border-color: var(--card);"></span>
         </span>
         <span class="nx-masque nx-visible-sm-inline">NEXORA</span>
+      </button>
+
+      <!-- Retour en haut de page -->
+      <button id="backToTopBtn" class="nx-bouton-haut-de-page" type="button"
+        aria-label="Revenir en haut de la page" title="Revenir en haut de la page" aria-hidden="true" tabindex="-1">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <path d="M12 19V5"></path><path d="m5 12 7-7 7 7"></path>
+        </svg>
       </button>
     </div>
 
@@ -1401,7 +1410,7 @@
     document.getElementById('backToReportBtn').onclick = () => { state.activeTab = 'audit'; renderTabsAndJourney(); };
     document.getElementById('floatingMentorBtn').onclick = () => { state.activeTab = 'chat'; renderTabsAndJourney(); renderFreeChat(); };
     document.getElementById('sendFreeChatBtn').onclick = () => sendFreeChat();
-    document.getElementById('freeChatInput').addEventListener('keydown', (e) => { if (e.key === 'Enter') { e.preventDefault(); sendFreeChat(); } });
+    document.getElementById('freeChatInput').addEventListener('keydown', (e) => { if (e.key === 'Enter' && !e.shiftKey && !e.isComposing) { e.preventDefault(); sendFreeChat(); } });
     document.getElementById('clearFreeChatBtn').onclick = () => {
       state.freeChatMessages = [{ role: 'assistant', text: "Nouvelle conversation libre ouverte. De quoi veux-tu discuter ?" }];
       state.freeChatAttachments = [];
@@ -1500,7 +1509,7 @@
       }, 650);
     }
     document.getElementById('sendMentorBtn').onclick = sendMentor;
-    document.getElementById('mentorInput').addEventListener('keydown', (e) => { if (e.key === 'Enter') { e.preventDefault(); sendMentor(); } });
+    document.getElementById('mentorInput').addEventListener('keydown', (e) => { if (e.key === 'Enter' && !e.shiftKey && !e.isComposing) { e.preventDefault(); sendMentor(); } });
 
     document.querySelectorAll('.state-btn').forEach(b => b.onclick = () => applyScenario(b.dataset.state));
 

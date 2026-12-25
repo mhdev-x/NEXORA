@@ -168,6 +168,9 @@ boutons ne sont plus des simulations.
   silence ou une erreur passagère d'aperçu n'empêche pas la transcription finale.
 - L'historique local et l'export SVG/PNG du prototype sont conservés. Une
   session rouverte est restaurée côté serveur à partir de son snapshot.
+- Les champs de dialogue Mentor et Questions grandissent automatiquement avec le
+  texte (Entrée envoie, Maj+Entrée ajoute une ligne). Un bouton flottant permet
+  de revenir en haut de la page dès qu'on a défilé.
 - Les tests de cette interface sont dans `tests_web.py` : ils remplacent les
   appels LLM par des réponses déterministes et ne demandent aucune clé.
 - Le CSS est classique et écrit à la main dans `web/nexora.css` : variables de

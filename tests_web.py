@@ -101,6 +101,11 @@ def test_la_page_sert_le_prototype_et_la_bridge_api(client):
     assert "tailwind" not in html.lower()
     assert 'id="previewBar"' not in html  # la barre de simulation n'est plus dans la production
     assert "connecter" not in html.lower()  # pas de texte de consigne dans la page
+    assert '<textarea' in html and 'nx-champ-message-extensible' in html and 'nx-champ-dialogue-extensible' in html
+    assert 'id="backToTopBtn"' in html and 'nx-bouton-haut-de-page' in html
+    js=client.get('/web/nexora_api.js').text
+    assert 'nxAjusterChampMessage' in js and 'window.scrollTo({ top: 0' in js
+    assert '!e.shiftKey' in html
 
 
 def test_les_scripts_statiques_sont_servis(client):
@@ -237,6 +242,7 @@ def test_le_css_classique_semantique_est_servi_localement(client):
     assert ".nx-page" in css and ".nx-masque" in css
     assert "@media (min-width:" in css
     assert ".nx-icone-taille-14" in css
+    assert ".nx-champ-message-extensible" in css and ".nx-bouton-haut-de-page" in css
 
 
 def test_l_interface_utilise_media_recorder_et_le_serveur_de_transcription(client):
