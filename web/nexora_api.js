@@ -74,7 +74,10 @@
     messageLocal: '',
     modeLocal: false,
     modelesOllama: [],
-    ollamaJoignable: false
+    optionsModeles: [],
+    ollamaJoignable: false,
+    fournisseurActif: '',
+    modeleActif: ''
   });
   state._settingsKey = settingsKey();
 
@@ -1179,6 +1182,9 @@
     state.modelesOllama = Array.isArray(cfg.modeles_ollama) ? cfg.modeles_ollama : [];
     state.ollamaJoignable = !!cfg.ollama_joignable;
     if (cfg.modele) { state.modeleIA = cfg.modele; updateModelStatus(); }
+    state.optionsModeles = Array.isArray(cfg.options_modeles) ? cfg.options_modeles : [];
+    state.fournisseurActif = cfg.fournisseur_actif || '';
+    state.modeleActif = cfg.modele_actif || '';
     state.apiMissing = !!cfg.alerte;
     const alerte = $('apiAlert');
     if (alerte) {
@@ -1207,51 +1213,49 @@
     const boite = $('modelPickerList');
     const etat = $('modelPickerEtat');
     if (!boite) return;
-    if (!state.ollamaJoignable) {
-      boite.innerHTML = `
-        <div class="nx-liste-modeles-vide">
-          <div class="nx-liste-modeles-vide-titre">Ollama ne répond pas</div>
-          <p>Lance l'application Ollama ou la commande <code>ollama serve</code>, puis actualise cette liste.</p>
-        </div>`;
-      if (etat) etat.textContent = 'Service local indisponible sur localhost:11434.';
-      return;
-    }
-    if (!state.modelesOllama.length) {
-      boite.innerHTML = `
-        <div class="nx-liste-modeles-vide">
-          <div class="nx-liste-modeles-vide-titre">Aucun modèle installé</div>
-          <p>Dans un terminal, lance par exemple <code>ollama pull qwen2.5:3b</code>, puis actualise cette liste.</p>
-        </div>`;
-      if (etat) etat.textContent = 'Ollama répond, mais aucun modèle n\'est installé.';
-      return;
-    }
-    boite.innerHTML = state.modelesOllama.map(m => {
-      const actif = state.modeLocal && m.nom === state.modeleIA;
-      const details = [];
-      if (m.parametres) details.push(m.parametres);
-      if (m.quantisation) details.push(m.quantisation);
-      if (m.taille_go) details.push(Number(m.taille_go).toLocaleString('fr-FR') + ' Go');
-      if ((m.capacites || []).includes('tools')) details.push('outils');
-      const meta = details.map(x => `<span class="nx-etiquette-modele">${esc(String(x))}</span>`).join('');
-      return `<button type="button" class="nx-carte-modele" data-modele="${esc(m.nom)}" ${actif ? 'aria-current="true"' : ''}>
+    const options = state.optionsModeles || [];
+    const locaux = options.filter(m => m.local);
+    const clouds = options.filter(m => !m.local);
+
+    const carte = (m) => {
+      const details = [`<span class="nx-etiquette-modele nx-etiquette-modele--fournisseur">${esc(m.libelle || m.fournisseur)}</span>`];
+      if (m.parametres) details.push(`<span class="nx-etiquette-modele">${esc(String(m.parametres))}</span>`);
+      if (m.quantisation) details.push(`<span class="nx-etiquette-modele">${esc(String(m.quantisation))}</span>`);
+      if (m.taille_go) details.push(`<span class="nx-etiquette-modele">${esc(Number(m.taille_go).toLocaleString('fr-FR') + ' Go')}</span>`);
+      if ((m.capacites || []).includes('tools')) details.push('<span class="nx-etiquette-modele">outils</span>');
+      return `<button type="button" class="nx-carte-modele" data-fournisseur="${esc(m.fournisseur)}" data-modele="${esc(m.modele)}" ${m.actif ? 'aria-current="true"' : ''}>
         <span class="nx-carte-modele-corps">
-          <span class="nx-carte-modele-nom">${esc(m.nom)}</span>
-          <span class="nx-carte-modele-details">${meta}</span>
+          <span class="nx-carte-modele-nom">${esc(m.modele)}</span>
+          <span class="nx-carte-modele-details">${details.join('')}</span>
         </span>
-        <span class="nx-carte-modele-check">${actif ? ic('circle-check', 'nx-icone-taille-14') : ''}</span>
+        <span class="nx-carte-modele-check">${m.actif ? ic('circle-check', 'nx-icone-taille-14') : ''}</span>
       </button>`;
-    }).join('');
+    };
+
+    let html = '';
+    if (locaux.length) {
+      html += `<section class="nx-groupe-options-modele"><h3 class="nx-groupe-options-titre">Ollama local <span>${locaux.length}</span></h3><div class="nx-groupe-options-liste">${locaux.map(carte).join('')}</div></section>`;
+    } else if (!state.ollamaJoignable) {
+      html += `<div class="nx-liste-modeles-vide"><div class="nx-liste-modeles-vide-titre">Ollama ne répond pas</div><p>Lance l'application Ollama ou la commande <code>ollama serve</code>, puis actualise cette liste.</p></div>`;
+    } else {
+      html += `<div class="nx-liste-modeles-vide"><div class="nx-liste-modeles-vide-titre">Aucun modèle local installé</div><p>Dans un terminal, lance par exemple <code>ollama pull qwen2.5:3b</code>, puis actualise cette liste.</p></div>`;
+    }
+    if (clouds.length) {
+      html += `<section class="nx-groupe-options-modele"><h3 class="nx-groupe-options-titre">Fournisseurs cloud configurés <span>${clouds.length}</span></h3><div class="nx-groupe-options-liste">${clouds.map(carte).join('')}</div></section>`;
+    }
+    boite.innerHTML = html;
     if (etat) {
-      etat.textContent = state.modelesOllama.length + ' modèle' +
-        (state.modelesOllama.length > 1 ? 's' : '') + ' installé' +
-        (state.modelesOllama.length > 1 ? 's' : '') +
-        (state.modeLocal ? ' · actif : ' + state.modeleIA : ' · aucun mode local actif');
+      const actif = options.find(m => m.actif);
+      etat.textContent = options.length
+        ? options.length + ' modèle' + (options.length > 1 ? 's' : '') + ' disponible' + (options.length > 1 ? 's' : '') +
+          (actif ? ' · actif : ' + actif.libelle + ' - ' + actif.modele : '')
+        : 'Aucun modèle disponible.';
     }
   }
 
   async function rafraichirListeModeles() {
     const boite = $('modelPickerList');
-    if (boite) boite.innerHTML = '<p class="nx-liste-modeles-chargement">Lecture des modèles installés…</p>';
+    if (boite) boite.innerHTML = '<p class="nx-liste-modeles-chargement">Lecture des modèles disponibles…</p>';
     try {
       await chargerConfiguration();
       rendreListeModeles();
@@ -1294,9 +1298,11 @@
       for (const b of liste.querySelectorAll('.nx-carte-modele')) b.disabled = true;
       if (etat) etat.textContent = 'Activation de ' + nom + '...';
       try {
-        const resultat = await post('/api/model/select', { modele: nom });
+        const resultat = await post('/api/model/select', {
+          fournisseur: carte.dataset.fournisseur || 'ollama', modele: nom
+        });
         appliquerConfiguration(resultat.config);
-        notifier(resultat.message || ('Modèle local activé : ' + nom));
+        notifier(resultat.message || ('Modèle activé : ' + nom));
         dialogueModele.close();
       } catch (err) {
         if (etat) etat.textContent = 'Changement impossible : ' + errorText(err);

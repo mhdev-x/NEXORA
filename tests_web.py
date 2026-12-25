@@ -123,6 +123,18 @@ def test_les_scripts_statiques_sont_servis(client):
 
 
 def test_la_configuration_indique_le_modele_et_les_fournisseurs(client, monkeypatch):
+    for variable in ("FOURNISSEUR", "GROQ_API_KEY", "GEMINI_API_KEY", "OPENROUTER_API_KEY",
+                     "MISTRAL_API_KEY", "DEEPSEEK_API_KEY", "OPENAI_API_KEY", "MODELE",
+                     "MODELE_GEMINI", "MODELE_OPENROUTER", "MODELE_MISTRAL",
+                     "MODELE_DEEPSEEK", "MODELE_OPENAI", "MODELE_OLLAMA"):
+        monkeypatch.delenv(variable, raising=False)
+    monkeypatch.setenv("FOURNISSEUR", "ollama")
+    monkeypatch.setenv("GROQ_API_KEY", "cle-test")
+    monkeypatch.setenv("MODELE", "qwen2.5:3b")
+    monkeypatch.setenv("MODELE_OLLAMA", "qwen2.5:3b")
+    monkeypatch.setenv("GEMINI_API_KEY", "cle-test")
+    monkeypatch.setenv("MODELE_GEMINI", "gemini-test")
+    monkeypatch.setattr(llm, "modele_qui_repond", lambda: "")
     modeles = [
         {"nom": "qwen2.5:3b", "parametres": "3.1B", "quantisation": "Q4_K_M",
          "taille_go": 1.9, "capacites": ["completion", "tools"]},
@@ -130,9 +142,6 @@ def test_la_configuration_indique_le_modele_et_les_fournisseurs(client, monkeypa
          "taille_go": 2.0, "capacites": ["completion", "tools"]},
     ]
     monkeypatch.setattr(web_server, "_lire_modeles_ollama", lambda: modeles)
-    monkeypatch.setattr(llm, "lister_fournisseurs",
-                        lambda: [{"nom": "ollama", "modele": os.environ.get("MODELE", "qwen2.5:3b")}])
-    monkeypatch.setattr(llm, "modele_qui_repond", lambda: "")
     data = client.get("/api/config").json()
     assert "fournisseurs" in data and "modele" in data and "alerte" in data
     assert data["fournisseurs"] == ["ollama"]
@@ -141,25 +150,44 @@ def test_la_configuration_indique_le_modele_et_les_fournisseurs(client, monkeypa
     assert "Mode local Ollama actif" in data["message_local"]
     assert [m["nom"] for m in data["modeles_ollama"]] == ["qwen2.5:3b", "llama3.2:3b"]
     assert data["ollama_joignable"] is True
+    options = data["options_modeles"]
+    assert any(o["fournisseur"] == "ollama" and o["modele"] == "qwen2.5:3b" and o["actif"] for o in options)
+    assert any(o["fournisseur"] == "groq" and o["modele"] == "openai/gpt-oss-20b" and not o["local"] for o in options)
+    assert any(o["fournisseur"] == "gemini" and o["modele"] == "gemini-test" for o in options)
+    assert sum(1 for o in options if o["local"]) == 2
 
     monkeypatch.setattr(web_server, "_lire_modeles_ollama", lambda: None)
     data = client.get("/api/config").json()
     assert data["mode_local"] is True and data["ollama_pret"] is False
     assert "service ne répond pas" in data["alerte"]
     assert data["modeles_ollama"] == []
+    assert any(o["fournisseur"] == "groq" for o in data["options_modeles"])
 
-    # Le choix depuis l'interface valide le nom, puis force Ollama pour le processus.
-    monkeypatch.setenv("FOURNISSEUR", "ollama")
-    monkeypatch.setenv("MODELE", "qwen2.5:3b")
-    monkeypatch.setenv("MODELE_OLLAMA", "qwen2.5:3b")
     monkeypatch.setattr(web_server, "_lire_modeles_ollama", lambda: modeles)
-    r = client.post("/api/model/select", json={"modele": "absent:1b"})
+    r = client.post("/api/model/select", json={"fournisseur": "ollama", "modele": "absent:1b"})
     assert r.status_code == 404
-    r = client.post("/api/model/select", json={"modele": "llama3.2:3b"})
+    r = client.post("/api/model/select", json={"fournisseur": "ollama", "modele": "llama3.2:3b"})
     assert r.status_code == 200
     assert r.json()["config"]["modele"] == "llama3.2:3b"
     assert r.json()["config"]["mode_local"] is True
     assert os.environ["MODELE"] == "llama3.2:3b"
+
+    r = client.post("/api/model/select", json={"fournisseur": "groq", "modele": "openai/gpt-oss-20b"})
+    assert r.status_code == 200
+    assert r.json()["config"]["fournisseurs"] == ["groq"]
+    assert r.json()["config"]["mode_local"] is False
+    assert r.json()["config"]["modele_actif"] == "openai/gpt-oss-20b"
+    assert os.environ["FOURNISSEUR"] == "groq"
+
+    r = client.post("/api/model/select", json={"fournisseur": "ollama", "modele": "qwen2.5:3b"})
+    assert r.status_code == 200
+    assert r.json()["config"]["fournisseurs"] == ["ollama"]
+
+    r = client.post("/api/model/select", json={"fournisseur": "gemini", "modele": "gemini-test"})
+    assert r.status_code == 200
+    options = r.json()["config"]["options_modeles"]
+    assert any(o["fournisseur"] == "groq" and o["modele"] == "openai/gpt-oss-20b" and not o["actif"] for o in options)
+    assert any(o["fournisseur"] == "gemini" and o["modele"] == "gemini-test" and o["actif"] for o in options)
 
 
 def test_nouvelle_session_respecte_les_regles_de_niveau(client):

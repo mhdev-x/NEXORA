@@ -258,6 +258,64 @@ def _etat_ollama(modele: str) -> tuple[bool, bool]:
     return True, modele in noms or any(n.startswith(modele + ":") for n in noms)
 
 
+LIBELLES_FOURNISSEURS = {
+    "groq": "Groq",
+    "gemini": "Google Gemini",
+    "openrouter": "OpenRouter",
+    "mistral": "Mistral AI",
+    "deepseek": "DeepSeek",
+    "openai": "OpenAI",
+    "ollama": "Ollama local",
+}
+
+
+def _options_modeles(modeles_ollama: list[dict] | None) -> list[dict]:
+    """Liste ce que l'utilisateur peut choisir : modèles Ollama installés et modèles cloud configurés."""
+    options = []
+    noms_ollama = {m["nom"] for m in (modeles_ollama or [])}
+    # Groq utilise historiquement MODELE. Cette variable devient le modèle du
+    # fournisseur forcé après un choix dans l'interface : on ne propose pas à
+    # Groq le nom d'un modèle local ou le modèle d'un autre fournisseur.
+    force = os.getenv("FOURNISSEUR", "").strip().lower()
+    modele_groq = ""
+    if force in ("", "groq"):
+        modele_groq = os.getenv("MODELE", "").strip()
+    if not modele_groq or modele_groq in noms_ollama:
+        modele_groq = llm.MODELE_GROQ_DEFAUT
+    candidats_cloud = [
+        ("groq", "GROQ_API_KEY", modele_groq),
+        ("gemini", "GEMINI_API_KEY", os.getenv("MODELE_GEMINI", "").strip()),
+        ("openrouter", "OPENROUTER_API_KEY", os.getenv("MODELE_OPENROUTER", "").strip()),
+        ("mistral", "MISTRAL_API_KEY", os.getenv("MODELE_MISTRAL", "").strip()),
+        ("deepseek", "DEEPSEEK_API_KEY", os.getenv("MODELE_DEEPSEEK", "").strip()),
+        ("openai", "OPENAI_API_KEY", os.getenv("MODELE_OPENAI", "").strip()),
+    ]
+    for nom, variable_cle, modele in candidats_cloud:
+        if (os.getenv(variable_cle, "") or "").strip() and modele:
+            options.append({
+                "fournisseur": nom,
+                "libelle": LIBELLES_FOURNISSEURS[nom],
+                "modele": modele,
+                "local": False,
+                "parametres": "",
+                "quantisation": "",
+                "taille_go": 0,
+                "capacites": [],
+            })
+    for m in modeles_ollama or []:
+        options.append({
+            "fournisseur": "ollama",
+            "libelle": LIBELLES_FOURNISSEURS["ollama"],
+            "modele": m["nom"],
+            "local": True,
+            "parametres": m.get("parametres", ""),
+            "quantisation": m.get("quantisation", ""),
+            "taille_go": m.get("taille_go", 0),
+            "capacites": m.get("capacites", []),
+        })
+    return options
+
+
 def _config() -> dict:
     try:
         fournisseurs = llm.lister_fournisseurs()
@@ -295,6 +353,15 @@ def _config() -> dict:
                     "http://localhost:11434. Lance l'application Ollama ou « ollama serve », "
                     "puis recharge la page."
                 )
+        fournisseur_actif = llm.DERNIER_FOURNISSEUR or (noms[0] if noms else "")
+        modele_actif = llm.DERNIER_MODELE or (
+            str(fournisseurs[0].get("modele") or "") if fournisseurs else ""
+        )
+        options = _options_modeles(modeles_ollama)
+        for option in options:
+            option["actif"] = (
+                option["fournisseur"] == fournisseur_actif and option["modele"] == modele_actif
+            )
         return {
             "fournisseurs": noms,
             "modele": modele,
@@ -304,6 +371,9 @@ def _config() -> dict:
             "message_local": message_local,
             "ollama_joignable": service_ok,
             "modeles_ollama": modeles_ollama or [],
+            "options_modeles": options,
+            "fournisseur_actif": fournisseur_actif,
+            "modele_actif": modele_actif,
         }
     except Exception as erreur:
         return {
@@ -311,6 +381,7 @@ def _config() -> dict:
             "alerte": "Configuration .env invalide : " + str(erreur),
             "mode_local": False, "ollama_pret": None, "message_local": "",
             "ollama_joignable": False, "modeles_ollama": [],
+            "options_modeles": [], "fournisseur_actif": "", "modele_actif": "",
         }
 
 
@@ -326,19 +397,33 @@ def config():
 
 @app.post("/api/model/select")
 def select_model(payload: dict):
-    """Bascule NEXORA sur un modèle Ollama installé, pour ce processus serveur."""
-    nom = str(payload.get("modele") or "").strip()
-    modeles = _lire_modeles_ollama()
-    if modeles is None:
+    """Bascule NEXORA sur un modèle local ou cloud configuré, pour ce processus."""
+    fournisseur = str(payload.get("fournisseur") or "ollama").strip().lower()
+    modele = str(payload.get("modele") or "").strip()
+    if fournisseur not in LIBELLES_FOURNISSEURS:
+        raise HTTPException(status_code=400, detail="Fournisseur inconnu.")
+    modeles_ollama = _lire_modeles_ollama()
+    if fournisseur == "ollama" and modeles_ollama is None:
         raise HTTPException(status_code=503, detail="Ollama ne répond pas sur localhost:11434.")
-    if not any(m["nom"] == nom for m in modeles):
-        raise HTTPException(status_code=404, detail="Ce modèle n'est pas installé dans Ollama.")
+    options = _options_modeles(modeles_ollama)
+    option = next((o for o in options if o["fournisseur"] == fournisseur and o["modele"] == modele), None)
+    if option is None:
+        raise HTTPException(status_code=404, detail="Ce modèle n'est pas disponible dans la configuration actuelle.")
+    variable = {
+        "groq": "MODELE", "gemini": "MODELE_GEMINI", "openrouter": "MODELE_OPENROUTER",
+        "mistral": "MODELE_MISTRAL", "deepseek": "MODELE_DEEPSEEK", "openai": "MODELE_OPENAI",
+        "ollama": "MODELE_OLLAMA",
+    }[fournisseur]
     with _LOCK:
-        os.environ["FOURNISSEUR"] = "ollama"
-        os.environ["MODELE"] = nom
-        os.environ["MODELE_OLLAMA"] = nom
+        os.environ["FOURNISSEUR"] = fournisseur
+        os.environ["MODELE"] = modele
+        os.environ[variable] = modele
         llm.reinitialiser()
-    return {"ok": True, "message": "Modèle local activé : " + nom, "config": _config()}
+    return {
+        "ok": True,
+        "message": "Modèle activé : " + option["libelle"] + " · " + modele,
+        "config": _config(),
+    }
 
 
 @app.get("/api/sample")

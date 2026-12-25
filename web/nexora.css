@@ -3760,3 +3760,40 @@ code,
   color: var(--muted);
   font-size: 0.82rem;
 }
+
+.nx-groupe-options-modele {
+  margin: 0;
+}
+
+.nx-groupe-options-titre {
+  display: flex;
+  align-items: center;
+  gap: 0.4rem;
+  margin: 0.1rem 0 0.45rem;
+  color: var(--muted);
+  font-size: 0.67rem;
+  font-weight: 750;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+
+.nx-groupe-options-titre span {
+  padding: 0.1rem 0.42rem;
+  border: 1px solid var(--border);
+  border-radius: 9999px;
+  color: var(--muted);
+  font-size: 0.64rem;
+  letter-spacing: 0;
+}
+
+.nx-groupe-options-liste {
+  display: grid;
+  gap: 0.55rem;
+}
+
+.nx-etiquette-modele--fournisseur {
+  border-color: var(--primary);
+  background: var(--primary-soft);
+  color: var(--accent);
+  font-weight: 700;
+}
