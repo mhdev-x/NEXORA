@@ -179,6 +179,9 @@ boutons ne sont plus des simulations.
 - Le rapport d'audit est mis en forme côté client : sections numérotées, JSON et
   code Mermaid repliables, cartes d'erreurs avec code, gravité, éléments
   concernés, question et indice séparés, puis extraits de cours lisibles.
+- Le pied de la barre latérale ouvre le choix des modèles Ollama installés : nom,
+  taille, quantification et capacités. Un clic active le modèle pour la session
+  du serveur via `POST /api/model/select` ; la liste se recharge avec « Actualiser ».
 - Les tests de cette interface sont dans `tests_web.py` : ils remplacent les
   appels LLM par des réponses déterministes et ne demandent aucune clé.
 - Le CSS est classique et écrit à la main dans `web/nexora.css` : variables de

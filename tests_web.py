@@ -8,6 +8,7 @@ le SQL et les fonctions de session restent les vraies fonctions du projet.
 import base64
 import io
 import json
+import os
 import sys
 import time
 from pathlib import Path
@@ -105,6 +106,7 @@ def test_la_page_sert_le_prototype_et_la_bridge_api(client):
     assert '<textarea' in html and 'nx-champ-message-extensible' in html and 'nx-champ-dialogue-extensible' in html
     assert 'id="backToTopBtn"' in html and 'nx-bouton-haut-de-page' in html
     assert 'id="ollamaNotice"' in html and 'nx-encart-local' in html
+    assert 'id="modelPickerDialog"' in html and 'id="modelPickerBtn"' in html
     js=client.get('/web/nexora_api.js').text
     assert 'nxAjusterChampMessage' in js and 'window.scrollTo({ top: 0' in js
     assert '!e.shiftKey' in html
@@ -121,21 +123,43 @@ def test_les_scripts_statiques_sont_servis(client):
 
 
 def test_la_configuration_indique_le_modele_et_les_fournisseurs(client, monkeypatch):
+    modeles = [
+        {"nom": "qwen2.5:3b", "parametres": "3.1B", "quantisation": "Q4_K_M",
+         "taille_go": 1.9, "capacites": ["completion", "tools"]},
+        {"nom": "llama3.2:3b", "parametres": "3.2B", "quantisation": "Q4_K_M",
+         "taille_go": 2.0, "capacites": ["completion", "tools"]},
+    ]
+    monkeypatch.setattr(web_server, "_lire_modeles_ollama", lambda: modeles)
     monkeypatch.setattr(llm, "lister_fournisseurs",
-                        lambda: [{"nom": "ollama", "modele": "qwen2.5:3b"}])
+                        lambda: [{"nom": "ollama", "modele": os.environ.get("MODELE", "qwen2.5:3b")}])
     monkeypatch.setattr(llm, "modele_qui_repond", lambda: "")
-    monkeypatch.setattr(web_server, "_etat_ollama", lambda modele: (True, True))
     data = client.get("/api/config").json()
     assert "fournisseurs" in data and "modele" in data and "alerte" in data
     assert data["fournisseurs"] == ["ollama"]
     assert data["mode_local"] is True and data["ollama_pret"] is True
     assert data["alerte"] == ""
     assert "Mode local Ollama actif" in data["message_local"]
+    assert [m["nom"] for m in data["modeles_ollama"]] == ["qwen2.5:3b", "llama3.2:3b"]
+    assert data["ollama_joignable"] is True
 
-    monkeypatch.setattr(web_server, "_etat_ollama", lambda modele: (False, False))
+    monkeypatch.setattr(web_server, "_lire_modeles_ollama", lambda: None)
     data = client.get("/api/config").json()
     assert data["mode_local"] is True and data["ollama_pret"] is False
     assert "service ne répond pas" in data["alerte"]
+    assert data["modeles_ollama"] == []
+
+    # Le choix depuis l'interface valide le nom, puis force Ollama pour le processus.
+    monkeypatch.setenv("FOURNISSEUR", "ollama")
+    monkeypatch.setenv("MODELE", "qwen2.5:3b")
+    monkeypatch.setenv("MODELE_OLLAMA", "qwen2.5:3b")
+    monkeypatch.setattr(web_server, "_lire_modeles_ollama", lambda: modeles)
+    r = client.post("/api/model/select", json={"modele": "absent:1b"})
+    assert r.status_code == 404
+    r = client.post("/api/model/select", json={"modele": "llama3.2:3b"})
+    assert r.status_code == 200
+    assert r.json()["config"]["modele"] == "llama3.2:3b"
+    assert r.json()["config"]["mode_local"] is True
+    assert os.environ["MODELE"] == "llama3.2:3b"
 
 
 def test_nouvelle_session_respecte_les_regles_de_niveau(client):
@@ -276,7 +300,7 @@ def test_le_css_classique_semantique_est_servi_localement(client):
     assert ".nx-champ-message-extensible" in css and ".nx-bouton-haut-de-page" in css
     assert "position: sticky" in css and "overflow-x: clip" in css
     assert ".nx-rapport-constat" in css and ".nx-rapport-pli" in css and ".nx-rapport-cours-titre" in css
-    assert ".nx-encart-local" in css
+    assert ".nx-encart-local" in css and ".nx-dialogue-modele" in css and ".nx-carte-modele" in css
     assert '.nx-retour-mentor--correct' in css and '.nx-retour-mentor--incorrect' in css
 
 

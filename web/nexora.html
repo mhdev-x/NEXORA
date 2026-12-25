@@ -166,13 +166,15 @@
 
         <!-- Footer sidebar : Statut modele -->
         <div class="nx-pied-section-laterale" style="border-color: var(--border);">
-          <div class="nx-ligne-parametre"
-            style="background: var(--card); border-color: var(--border); color: var(--text);">
+          <button id="modelPickerBtn" type="button" class="nx-ligne-parametre nx-selecteur-modele"
+            style="background: var(--card); border-color: var(--border); color: var(--text);"
+            aria-haspopup="dialog" aria-controls="modelPickerDialog" title="Choisir le modèle d'IA">
             <span class="nx-groupe-icone-texte">
               <span class="nx-icone-ui-14" style="color: var(--accent);" data-icon="microchip"></span>
               <span id="modelStatusText">Modèle d'IA : -</span>
             </span>
-          </div>
+            <span class="nx-icone-ui-14 nx-selecteur-modele-chevron" style="color: var(--soft);" data-icon="chevron-down" aria-hidden="true"></span>
+          </button>
         </div>
       </aside>
 
@@ -724,6 +726,25 @@
     </div>
 
 
+
+    <dialog id="modelPickerDialog" class="nx-dialogue-modele" aria-labelledby="modelPickerTitre">
+      <div class="nx-dialogue-modele-entete">
+        <div>
+          <div class="nx-dialogue-modele-surtitre">Ollama local</div>
+          <h2 id="modelPickerTitre" class="nx-dialogue-modele-titre">Choisir un modèle</h2>
+        </div>
+        <button id="modelPickerCloseBtn" type="button" class="nx-bouton-fermer-modele"
+          aria-label="Fermer le choix du modèle">
+          <span class="nx-icone-ui-16" data-icon="xmark"></span>
+        </button>
+      </div>
+      <p class="nx-dialogue-modele-intro">Clique sur un modèle installé sur cet ordinateur. Il devient le modèle actif du serveur dès que tu le choisis.</p>
+      <div id="modelPickerList" class="nx-liste-modeles"></div>
+      <div class="nx-dialogue-modele-pied">
+        <span id="modelPickerEtat" class="nx-texte-petit" role="status"></span>
+        <button id="modelPickerRefreshBtn" type="button" class="nx-bouton-outil">Actualiser la liste</button>
+      </div>
+    </dialog>
 
   </div>
 

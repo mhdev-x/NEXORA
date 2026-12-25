@@ -217,19 +217,45 @@ def _new_session(payload: dict) -> dict:
     return _public(sid, session)
 
 
-def _etat_ollama(modele: str) -> tuple[bool, bool]:
-    """Vérifie que le service Ollama local répond et que le modèle demandé existe."""
+def _lire_modeles_ollama() -> list[dict] | None:
+    """Rend la liste des modèles installés dans Ollama, ou None si le service ne répond pas."""
     base = llm.BASE_OLLAMA.removesuffix("/v1")
     try:
         reponse = requests.get(base + "/api/tags", timeout=0.8)
         if not reponse.ok:
-            return False, False
-        modeles = reponse.json().get("models") or []
-        noms = {str(m.get("name") or m.get("model") or "") for m in modeles if isinstance(m, dict)}
-        modele_present = modele in noms or any(n.startswith(modele + ":") for n in noms)
-        return True, modele_present
+            return None
+        brut = reponse.json().get("models") or []
     except Exception:
+        return None
+    modeles = []
+    for element in brut:
+        if not isinstance(element, dict):
+            continue
+        nom = str(element.get("name") or element.get("model") or "").strip()
+        if not nom:
+            continue
+        details = element.get("details") or {}
+        try:
+            taille_go = round(int(element.get("size") or 0) / 1_000_000_000, 1)
+        except (TypeError, ValueError):
+            taille_go = 0
+        modeles.append({
+            "nom": nom,
+            "parametres": str(details.get("parameter_size") or ""),
+            "quantisation": str(details.get("quantization_level") or ""),
+            "taille_go": taille_go,
+            "capacites": [str(c) for c in (element.get("capabilities") or [])],
+        })
+    return sorted(modeles, key=lambda m: m["nom"].lower())
+
+
+def _etat_ollama(modele: str) -> tuple[bool, bool]:
+    """Vérifie que le service Ollama local répond et que le modèle demandé existe."""
+    modeles = _lire_modeles_ollama()
+    if modeles is None:
         return False, False
+    noms = {m["nom"] for m in modeles}
+    return True, modele in noms or any(n.startswith(modele + ":") for n in noms)
 
 
 def _config() -> dict:
@@ -244,9 +270,14 @@ def _config() -> dict:
         message_local = ""
         mode_local = not cloud and noms == ["ollama"]
         ollama_pret = None
+        modeles_ollama = _lire_modeles_ollama()
+        service_ok = modeles_ollama is not None
         if mode_local:
             modele_local = str(fournisseurs[0].get("modele") or modele or "")
-            service_ok, modele_ok = _etat_ollama(modele_local)
+            modele_ok = any(
+                m["nom"] == modele_local or m["nom"].startswith(modele_local + ":")
+                for m in (modeles_ollama or [])
+            )
             ollama_pret = service_ok and modele_ok
             if ollama_pret:
                 message_local = (
@@ -271,12 +302,15 @@ def _config() -> dict:
             "mode_local": mode_local,
             "ollama_pret": ollama_pret,
             "message_local": message_local,
+            "ollama_joignable": service_ok,
+            "modeles_ollama": modeles_ollama or [],
         }
     except Exception as erreur:
         return {
             "fournisseurs": [], "modele": "",
             "alerte": "Configuration .env invalide : " + str(erreur),
             "mode_local": False, "ollama_pret": None, "message_local": "",
+            "ollama_joignable": False, "modeles_ollama": [],
         }
 
 
@@ -288,6 +322,23 @@ def index():
 @app.get("/api/config")
 def config():
     return _config()
+
+
+@app.post("/api/model/select")
+def select_model(payload: dict):
+    """Bascule NEXORA sur un modèle Ollama installé, pour ce processus serveur."""
+    nom = str(payload.get("modele") or "").strip()
+    modeles = _lire_modeles_ollama()
+    if modeles is None:
+        raise HTTPException(status_code=503, detail="Ollama ne répond pas sur localhost:11434.")
+    if not any(m["nom"] == nom for m in modeles):
+        raise HTTPException(status_code=404, detail="Ce modèle n'est pas installé dans Ollama.")
+    with _LOCK:
+        os.environ["FOURNISSEUR"] = "ollama"
+        os.environ["MODELE"] = nom
+        os.environ["MODELE_OLLAMA"] = nom
+        llm.reinitialiser()
+    return {"ok": True, "message": "Modèle local activé : " + nom, "config": _config()}
 
 
 @app.get("/api/sample")
