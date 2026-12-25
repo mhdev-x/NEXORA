@@ -32,10 +32,10 @@
     const boite = $('botToast'), texte = $('botToastText');
     if (!boite || !texte) return;
     texte.textContent = message;
-    boite.classList.remove('hidden');
-    boite.classList.add('flex');
+    boite.classList.remove('nx-masque');
+    boite.classList.add('nx-affiche-flex');
     clearTimeout(minuteurToast);
-    minuteurToast = setTimeout(() => { boite.classList.add('hidden'); boite.classList.remove('flex'); }, 4500);
+    minuteurToast = setTimeout(() => { boite.classList.add('nx-masque'); boite.classList.remove('nx-affiche-flex'); }, 4500);
   }
   function settingsKey() { return [state.method, state.level, state.umlType, state.mode].join('|'); }
   function currentPayload(extra) {
@@ -48,7 +48,7 @@
     if (cible) cible.textContent = "Modèle d'IA : " + (state.modeleIA || '-');
   }
   function errorText(exception) { return exception && exception.message ? exception.message : String(exception); }
-  function messageErreur(texte) { return '<div class="text-xs" style="color: var(--error);">' + esc(texte) + '</div>'; }
+  function messageErreur(texte) { return '<div class="nx-texte-petit" style="color: var(--error);">' + esc(texte) + '</div>'; }
 
   Object.assign(state, {
     sessionId: null,
@@ -167,8 +167,8 @@
   // Rendu du rapport d'audit avec les données réelles
   // ---------------------------------------------------------------------
   function ligneJournal(phrase, courant) {
-    return `<div class="flex items-start gap-2 rounded-xl border px-3 py-2" style="border-color: var(--border); background: var(--surface);">
-      <span style="color: ${courant ? 'var(--accent)' : 'var(--success)'};">${ic(courant ? 'spinner' : 'circle-check', 'h-3.5 w-3.5')}</span>
+    return `<div class="nx-ligne-journal" style="border-color: var(--border); background: var(--surface);">
+      <span style="color: ${courant ? 'var(--accent)' : 'var(--success)'};">${ic(courant ? 'spinner' : 'circle-check', 'nx-icone-taille-14')}</span>
       <span>${esc(phrase)}</span>
     </div>`;
   }
@@ -177,43 +177,43 @@
     const log = $('actionLogBody'), rep = $('auditReportBody'), status = $('journalStatus'), badge = $('reportBadge');
     if (!log || !rep || !status || !badge) return;
     if (state.auditRunning) {
-      status.innerHTML = `<span class="inline-flex items-center gap-1.5" style="color: var(--accent);">${ic('spinner', 'h-3 w-3')} En cours…</span>`;
+      status.innerHTML = `<span class="nx-groupe-inline" style="color: var(--accent);">${ic('spinner', 'nx-icone-taille-12')} En cours…</span>`;
       const lignes = (state.auditJournal || []).slice(-7);
       log.innerHTML = lignes.length ? lignes.map((p, i) => ligneJournal(p, i === lignes.length - 1)).join('')
-        : `<div class="flex items-center gap-2 rounded-xl border px-3 py-2" style="border-color: var(--border); background: var(--surface);"><span style="color: var(--accent);">${ic('spinner', 'h-3.5 w-3.5')}</span><span>Préparation de l'audit (analyse de l'énoncé et règles déterministes)…</span></div>`;
+        : `<div class="nx-ligne-journal-audit" style="border-color: var(--border); background: var(--surface);"><span style="color: var(--accent);">${ic('spinner', 'nx-icone-taille-14')}</span><span>Préparation de l'audit (analyse de l'énoncé et règles déterministes)…</span></div>`;
       badge.innerHTML = `<span style="color: var(--accent);">Vérification</span>`;
-      rep.innerHTML = `<div class="rounded-xl border border-dashed p-4" style="border-color: var(--border-strong); color: var(--muted);">Génération du rapport d'audit…</div>`;
+      rep.innerHTML = `<div class="nx-cadre-vide-audit" style="border-color: var(--border-strong); color: var(--muted);">Génération du rapport d'audit…</div>`;
       return;
     }
     if (state.auditError) {
       status.innerHTML = `<span style="color: var(--error);">Erreur</span>`;
-      log.innerHTML = `<div class="flex items-start gap-2 rounded-xl border px-3 py-2" style="border-color: var(--error); background: var(--error-soft);"><span style="color: var(--error);">${ic('circle-xmark', 'h-3.5 w-3.5')}</span><span>${esc(state.auditError)}</span></div>`;
-      badge.innerHTML = `<span class="font-semibold" style="color: var(--error);">Interrompu</span>`;
-      rep.innerHTML = `<div class="rounded-xl border border-l-4 p-3.5" style="border-color: var(--error); border-left-color: var(--error); background: var(--error-soft);">${esc(state.auditError)}</div>`;
+      log.innerHTML = `<div class="nx-ligne-journal" style="border-color: var(--error); background: var(--error-soft);"><span style="color: var(--error);">${ic('circle-xmark', 'nx-icone-taille-14')}</span><span>${esc(state.auditError)}</span></div>`;
+      badge.innerHTML = `<span class="nx-gras" style="color: var(--error);">Interrompu</span>`;
+      rep.innerHTML = `<div class="nx-cadre-audit-erreur" style="border-color: var(--error); border-left-color: var(--error); background: var(--error-soft);">${esc(state.auditError)}</div>`;
       return;
     }
     if (!state.hasAuditReport && !state.auditReportHtml) {
       status.innerHTML = `<span style="color: var(--muted);">En attente</span>`;
-      log.innerHTML = `<div class="rounded-xl border border-dashed px-3 py-2.5" style="border-color: var(--border-strong); color: var(--soft);">Lance un audit pour suivre le journal des actions en direct.</div>`;
+      log.innerHTML = `<div class="nx-cadre-attente-audit" style="border-color: var(--border-strong); color: var(--soft);">Lance un audit pour suivre le journal des actions en direct.</div>`;
       badge.innerHTML = '';
-      rep.innerHTML = `<div class="rounded-xl border border-dashed p-4" style="border-color: var(--border-strong); color: var(--muted);">Les erreurs et points validés apparaîtront ici.</div>`;
+      rep.innerHTML = `<div class="nx-cadre-vide-audit" style="border-color: var(--border-strong); color: var(--muted);">Les erreurs et points validés apparaîtront ici.</div>`;
       return;
     }
     const nbErr = erreursReelles().length, nbWarn = avertissements().length;
     status.innerHTML = `<span style="color: var(--success);">Terminé</span>`;
     const lignes = (state.auditJournal || []).slice(-8);
     log.innerHTML = lignes.length ? lignes.map(p => ligneJournal(p, false)).join('')
-      : `<div class="flex items-center gap-2 rounded-xl border px-3 py-2" style="border-color: var(--border); background: var(--surface);"><span style="color: var(--success);">${ic('circle-check', 'h-3.5 w-3.5')}</span><span>Audit terminé.</span></div>`;
+      : `<div class="nx-ligne-journal-audit" style="border-color: var(--border); background: var(--surface);"><span style="color: var(--success);">${ic('circle-check', 'nx-icone-taille-14')}</span><span>Audit terminé.</span></div>`;
     if (nbErr) {
-      badge.innerHTML = `<span class="rounded-full border px-2.5 py-0.5 font-semibold" style="border-color: var(--error); background: var(--error-soft); color: var(--error);">${nbErr} erreur${nbErr > 1 ? 's' : ''}</span>`;
+      badge.innerHTML = `<span class="nx-badge-audit" style="border-color: var(--error); background: var(--error-soft); color: var(--error);">${nbErr} erreur${nbErr > 1 ? 's' : ''}</span>`;
     } else if (nbWarn) {
-      badge.innerHTML = `<span class="rounded-full border px-2.5 py-0.5 font-semibold" style="border-color: var(--warning); background: var(--warning-soft); color: var(--warning);">${nbWarn} point${nbWarn > 1 ? 's' : ''} à vérifier</span>`;
+      badge.innerHTML = `<span class="nx-badge-audit" style="border-color: var(--warning); background: var(--warning-soft); color: var(--warning);">${nbWarn} point${nbWarn > 1 ? 's' : ''} à vérifier</span>`;
     } else {
-      badge.innerHTML = `<span class="rounded-full border px-2.5 py-0.5 font-semibold" style="border-color: var(--success); background: var(--success-soft); color: var(--success);">Aucune erreur</span>`;
+      badge.innerHTML = `<span class="nx-badge-audit" style="border-color: var(--success); background: var(--success-soft); color: var(--success);">Aucune erreur</span>`;
     }
     rep.innerHTML = state.auditReportHtml
       ? `<div class="nx-rich">${state.auditReportHtml}</div>`
-      : `<div class="rounded-xl border border-dashed p-4" style="border-color: var(--border-strong); color: var(--muted);">Rapport indisponible.</div>`;
+      : `<div class="nx-cadre-vide-audit" style="border-color: var(--border-strong); color: var(--muted);">Rapport indisponible.</div>`;
   };
 
   // ---------------------------------------------------------------------
@@ -241,9 +241,9 @@
     const nbErr = erreursReelles().length, nbWarn = avertissements().length;
     const titre = nbErr ? `${nbErr} erreur${nbErr > 1 ? 's' : ''} à corriger` : (nbWarn ? `${nbWarn} point${nbWarn > 1 ? 's' : ''} à vérifier` : 'Modèle vérifié');
     const couleur = nbErr ? 'var(--error)' : (nbWarn ? 'var(--warning)' : 'var(--success)');
-    const errs = (state.auditErrors || []).slice(0, 4).map(e => `<div class="flex items-start gap-2"><span style="color:${e.gravite === 'erreur' ? 'var(--error)' : 'var(--warning)'};">${ic(e.gravite === 'erreur' ? 'circle-xmark' : 'triangle-exclamation', 'h-3 w-3')}</span><span>${esc(e.code || e.message || '')}${e.elements && e.elements.length ? ' : ' + esc(Array.isArray(e.elements) ? e.elements.join(', ') : e.elements) : ''}</span></div>`).join('');
-    zone.innerHTML = `<div class="mb-2 font-semibold" style="color: ${couleur};">Synthèse rapide</div>
-      <div class="space-y-1.5"><div class="flex items-center gap-2"><span style="color:${couleur};">${ic(nbErr ? 'circle-xmark' : 'circle-check', 'h-3 w-3')}</span><span>${titre}</span></div>${errs}</div>`;
+    const errs = (state.auditErrors || []).slice(0, 4).map(e => `<div class="nx-ligne-constat"><span style="color:${e.gravite === 'erreur' ? 'var(--error)' : 'var(--warning)'};">${ic(e.gravite === 'erreur' ? 'circle-xmark' : 'triangle-exclamation', 'nx-icone-taille-12')}</span><span>${esc(e.code || e.message || '')}${e.elements && e.elements.length ? ' : ' + esc(Array.isArray(e.elements) ? e.elements.join(', ') : e.elements) : ''}</span></div>`).join('');
+    zone.innerHTML = `<div class="nx-titre-liste" style="color: ${couleur};">Synthèse rapide</div>
+      <div class="nx-pile-compacte"><div class="nx-groupe-icone-texte"><span style="color:${couleur};">${ic(nbErr ? 'circle-xmark' : 'circle-check', 'nx-icone-taille-12')}</span><span>${titre}</span></div>${errs}</div>`;
   }
 
   renderDiagramAndCanvas = function () {
@@ -252,39 +252,39 @@
     if (!main || !preview || !badge || !canvasBadge) return;
     $('mermaidBox').value = state.diagramCode || '';
     $('planBList').innerHTML = state.diagramText
-      ? `<pre class="whitespace-pre-wrap text-xs leading-relaxed" style="font-family:inherit;">${esc(state.diagramText)}</pre>`
+      ? `<pre class="nx-texte-diagramme" style="font-family:inherit;">${esc(state.diagramText)}</pre>`
       : `<p style="color:var(--soft);">Aucune description textuelle pour le moment.</p>`;
     if (!state.diagramReady || !state.diagramCode) {
-      main.innerHTML = `<div class="nx-empty-diagram"><span class="inline-flex h-10 w-10 items-center justify-center rounded-2xl" style="background:var(--surface);color:var(--primary);">${ic('diagram-project', 'h-5 w-5')}</span><div>Aucun diagramme pour le moment. Lance un audit ou décris ton modèle en mode mentor.</div></div>`;
-      preview.innerHTML = `<div class="text-xs" style="color:var(--soft);text-align:center;padding:1rem;">Aucun diagramme pour le moment.</div>`;
-      badge.classList.add('hidden'); badge.classList.remove('inline-flex');
+      main.innerHTML = `<div class="nx-empty-diagram"><span class="nx-icone-vide-diagramme" style="background:var(--surface);color:var(--primary);">${ic('diagram-project', 'nx-icone-taille-20')}</span><div>Aucun diagramme pour le moment. Lance un audit ou décris ton modèle en mode mentor.</div></div>`;
+      preview.innerHTML = `<div class="nx-texte-petit" style="color:var(--soft);text-align:center;padding:1rem;">Aucun diagramme pour le moment.</div>`;
+      badge.classList.add('nx-masque'); badge.classList.remove('nx-affiche-inline-flex');
       canvasBadge.textContent = 'En attente';
       canvasBadge.style.cssText = 'border-color: var(--border); color: var(--soft); background: var(--card);';
       resumeCanvas();
       return;
     }
     if (state.diagramCorrected) {
-      badge.classList.remove('hidden'); badge.classList.add('inline-flex');
+      badge.classList.remove('nx-masque'); badge.classList.add('nx-affiche-inline-flex');
       badge.style.cssText = 'border-color: var(--success); background: var(--success-soft); color: var(--success);';
-      badge.innerHTML = `${ic('circle-check', 'h-3.5 w-3.5')} <span>Diagramme corrigé</span>`;
+      badge.innerHTML = `${ic('circle-check', 'nx-icone-taille-14')} <span>Diagramme corrigé</span>`;
       canvasBadge.textContent = 'Corrigé';
       canvasBadge.style.cssText = 'border-color: var(--success); background: var(--success-soft); color: var(--success);';
     } else {
       const nbErr = erreursReelles().length;
-      badge.classList.remove('hidden'); badge.classList.add('inline-flex');
+      badge.classList.remove('nx-masque'); badge.classList.add('nx-affiche-inline-flex');
       badge.style.cssText = 'border-color: var(--warning); background: var(--warning-soft); color: var(--warning);';
-      badge.innerHTML = `${ic('triangle-exclamation', 'h-3.5 w-3.5')} <span>${nbErr ? nbErr + ' point' + (nbErr > 1 ? 's' : '') + ' à corriger' : 'À vérifier'}</span>`;
+      badge.innerHTML = `${ic('triangle-exclamation', 'nx-icone-taille-14')} <span>${nbErr ? nbErr + ' point' + (nbErr > 1 ? 's' : '') + ' à corriger' : 'À vérifier'}</span>`;
       canvasBadge.textContent = nbErr ? nbErr + ' alerte' + (nbErr > 1 ? 's' : '') : 'À vérifier';
       canvasBadge.style.cssText = 'border-color: var(--warning); background: var(--warning-soft); color: var(--warning);';
     }
-    main.innerHTML = `<div class="nx-empty-diagram">${ic('spinner', 'h-5 w-5')}<div>Rendu du diagramme…</div></div>`;
-    preview.innerHTML = `<div class="text-xs" style="color:var(--soft);text-align:center;padding:1rem;">Rendu du diagramme…</div>`;
+    main.innerHTML = `<div class="nx-empty-diagram">${ic('spinner', 'nx-icone-taille-20')}<div>Rendu du diagramme…</div></div>`;
+    preview.innerHTML = `<div class="nx-texte-petit" style="color:var(--soft);text-align:center;padding:1rem;">Rendu du diagramme…</div>`;
     resumeCanvas();
     const code = state.diagramCode;
     Promise.all([rendreMermaid(main, code, 'nx-diagramme'), rendreMermaid(preview, code, 'nx-apercu')])
       .catch(err => {
-        main.innerHTML = `<div class="rounded-xl border border-l-4 p-3 text-xs" style="border-color:var(--error);border-left-color:var(--error);background:var(--error-soft);color:var(--text);">Le rendu Mermaid a échoué : ${esc(errorText(err))}</div>` + `<pre class="mt-3 rounded-xl p-3 text-xs" style="background:var(--code-bg);color:var(--code-text);overflow:auto;">${esc(code)}</pre>`;
-        preview.innerHTML = `<div class="text-xs" style="color:var(--error);text-align:center;padding:1rem;">Rendu indisponible.</div>`;
+        main.innerHTML = `<div class="nx-cadre-remarque" style="border-color:var(--error);border-left-color:var(--error);background:var(--error-soft);color:var(--text);">Le rendu Mermaid a échoué : ${esc(errorText(err))}</div>` + `<pre class="nx-cadre-erreur-diagramme" style="background:var(--code-bg);color:var(--code-text);overflow:auto;">${esc(code)}</pre>`;
+        preview.innerHTML = `<div class="nx-texte-petit" style="color:var(--error);text-align:center;padding:1rem;">Rendu indisponible.</div>`;
       });
   };
 
@@ -297,31 +297,31 @@
     cles.forEach(c => lignes.push(`<div><strong style="color:var(--accent);">PK</strong> ${esc(c)}</div>`));
     cols.forEach(c => lignes.push(`<div>${esc(c)}</div>`));
     etr.forEach(e => lignes.push(`<div style="color:var(--muted);"><strong>FK</strong> ${esc((e.colonnes || []).join(', '))} → ${esc(e.table || '')}(${esc((e.colonnes_table || []).join(', '))})</div>`));
-    return `<div class="rounded-xl border p-3.5 text-xs" style="background:var(--card);border-color:var(--border);">
-      <div class="font-bold" style="color:var(--primary);">${esc(table.nom || 'Table')}</div>
-      <div class="mono mt-2 space-y-1">${lignes.join('') || '<div style="color:var(--soft);">Aucune colonne.</div>'}</div>
+    return `<div class="nx-carte-entite" style="background:var(--card);border-color:var(--border);">
+      <div class="nx-titre-entite" style="color:var(--primary);">${esc(table.nom || 'Table')}</div>
+      <div class="mono nx-liste-champs-entite">${lignes.join('') || '<div style="color:var(--soft);">Aucune colonne.</div>'}</div>
     </div>`;
   }
   renderSql = function () {
     const area = $('sqlResultsArea'), box = $('sqlBox');
     if (!area || !box) return;
     if (state.sqlLoading) {
-      area.innerHTML = `<div class="rounded-2xl border border-dashed p-4 text-xs" style="border-color:var(--border-strong);color:var(--muted);">Calcul des tables et du SQL…</div>`;
+      area.innerHTML = `<div class="nx-cadre-vide" style="border-color:var(--border-strong);color:var(--muted);">Calcul des tables et du SQL…</div>`;
       box.value = '-- Calcul en cours…';
       return;
     }
     const resultat = state.sqlResult;
     if (!state.sqlGenerated || !resultat) {
-      area.innerHTML = `<div class="rounded-2xl border border-dashed p-4 text-xs" style="border-color:var(--border-strong);color:var(--muted);">Clique sur <strong>Proposer le MLD et le SQL</strong> pour afficher les tables, clés primaires et clés étrangères.</div>`;
+      area.innerHTML = `<div class="nx-cadre-vide" style="border-color:var(--border-strong);color:var(--muted);">Clique sur <strong>Proposer le MLD et le SQL</strong> pour afficher les tables, clés primaires et clés étrangères.</div>`;
       box.value = '-- Aucun SQL proposé pour le moment.';
       return;
     }
     const tables = resultat.tables || [];
     const remarques = resultat.remarques || [];
     let html = '';
-    if (tables.length) html += `<div class="grid grid-cols-1 gap-3 md:grid-cols-3">${tables.map(htmlTableSql).join('')}</div>`;
-    if (remarques.length) html += `<div class="rounded-xl border border-l-4 p-3 text-xs" style="border-color:var(--border);border-left-color:var(--warning);background:var(--card);"><div class="font-semibold" style="color:var(--warning);">Remarques à vérifier</div><ul class="mt-1 list-disc space-y-1 pl-4" style="color:var(--muted);">${remarques.map(r => `<li>${esc(r)}</li>`).join('')}</ul></div>`;
-    if (!html) html = `<div class="rounded-2xl border border-dashed p-4 text-xs" style="border-color:var(--border-strong);color:var(--muted);">Aucune table n'a été déduite de ce modèle.</div>`;
+    if (tables.length) html += `<div class="nx-grille-cartes-trois">${tables.map(htmlTableSql).join('')}</div>`;
+    if (remarques.length) html += `<div class="nx-cadre-remarque" style="border-color:var(--border);border-left-color:var(--warning);background:var(--card);"><div class="nx-gras" style="color:var(--warning);">Remarques à vérifier</div><ul class="nx-liste-remarques" style="color:var(--muted);">${remarques.map(r => `<li>${esc(r)}</li>`).join('')}</ul></div>`;
+    if (!html) html = `<div class="nx-cadre-vide" style="border-color:var(--border-strong);color:var(--muted);">Aucune table n'a été déduite de ce modèle.</div>`;
     area.innerHTML = html;
     box.value = resultat.sql || '-- Aucun SQL généré.';
   };
@@ -738,12 +738,12 @@
   function afficherLive(pourChat, texte) {
     const [boite, zone] = panneauLive(pourChat);
     if (!boite || !zone) return;
-    boite.classList.remove('hidden');
+    boite.classList.remove('nx-masque');
     zone.textContent = texte || 'En attente de parole…';
   }
   function cacherLive(pourChat) {
     const [boite, zone] = panneauLive(pourChat);
-    if (boite) boite.classList.add('hidden');
+    if (boite) boite.classList.add('nx-masque');
     if (zone) zone.textContent = 'En attente de parole…';
   }
   function finDictee() {

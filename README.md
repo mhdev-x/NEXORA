@@ -162,23 +162,18 @@ boutons ne sont plus des simulations.
 - La dictée vocale utilise `MediaRecorder` dans le navigateur puis Whisper via
   `/api/transcribe` (Groq, `whisper-large-v3`). Elle demande l'autorisation du
   micro et une clé `GROQ_API_KEY` dans `.env`. Pendant la dictée, le serveur
-  transcrit aussi l'audio pendant la dictée, au maximum une fois toutes les
-  6,5 s et 8 fois par minute, pour respecter la limite Groq de 10 requêtes par
-  minute : le texte apparaît dans un panneau « Transcription en direct » avant
-  l'insertion finale. Le silence ou une erreur passagère d'aperçu n'empêche pas
-  la transcription finale.
+  transcrit l'audio au maximum une fois toutes les 6,5 s et 8 fois par minute,
+  pour respecter la limite Groq de 10 requêtes par minute : le texte apparaît
+  dans un panneau « Transcription en direct » avant l'insertion finale. Le
+  silence ou une erreur passagère d'aperçu n'empêche pas la transcription finale.
 - L'historique local et l'export SVG/PNG du prototype sont conservés. Une
   session rouverte est restaurée côté serveur à partir de son snapshot.
 - Les tests de cette interface sont dans `tests_web.py` : ils remplacent les
   appels LLM par des réponses déterministes et ne demandent aucune clé.
-- Tailwind n'est plus chargé depuis le CDN : les utilitaires sont compilés
-  localement dans `web/tailwind.css` (source `web/tailwind.input.css`,
-  configuration `tailwind.config.js`). Pour reconstruire le CSS après une
-  modification des classes :
-
-  ```bash
-  npx tailwindcss@3.4.17 -c tailwind.config.js -i web/tailwind.input.css -o web/tailwind.css --minify
-  ```
+- Le CSS est classique et écrit à la main dans `web/nexora.css` : variables de
+  thème, classes sémantiques (`.nx-page`, `.nx-carte-audit`, `.nx-message-...`),
+  media queries et états `:hover`/`:focus`. Il n'y a plus de Tailwind, de
+  compilation CSS ni de Node requis pour lancer le projet.
 
 **Google Colab** (plan B de démo) : ouvre `demarrage.ipynb`, ajoute
 `GROQ_API_KEY` dans les Secrets (icône clé), puis exécute les cellules.
@@ -296,9 +291,7 @@ NEXORA/
   web_server.py       serveur FastAPI de l'interface web et API JSON
   web/nexora.html     prototype choisi (variante A - Nuit & turquoise)
   web/nexora_api.js   pont entre le prototype et les vrais modules Python
-  web/tailwind.css    utilitaires Tailwind compilés localement
-  web/tailwind.input.css  source Tailwind (base, components, utilities)
-  tailwind.config.js  fichiers scannés pour le build CSS
+  web/nexora.css      styles classiques de l'interface (sans framework)
   agent.py            boucle d'états, audit_automatique, repondre
   outils.py           outils du cahier, comparaison à l’énoncé, FONCTIONS
   llm.py              fournisseurs LLM + bascule, appeler_llm()
@@ -345,7 +338,7 @@ python -m pytest -q
 - `tests_acces_niveaux.py` (10) : en L1, UML est refusé et l'interface basculte
   sur Merise - MCD ; en L2/L3, UML est autorisé ;
 - `tests_llm.py` (17) : fournisseurs (Groq, Gemini, OpenRouter, Mistral, DeepSeek, OpenAI, Ollama), `FOURNISSEUR`, bascule, erreurs, repli JSON ;
-- `tests_web.py` (15) : interface servie, Tailwind local, sessions, audit en tâche de fond, rapport, SQL, mentor, validation JSON, chat, extraction PDF/DOCX/TXT, dictée serveur, quota Groq et restauration.
+- `tests_web.py` (15) : interface servie, CSS classique sémantique, sessions, audit en tâche de fond, rapport, SQL, mentor, validation JSON, chat, extraction PDF/DOCX/TXT, dictée serveur, quota Groq et restauration.
 
 Les modèles de test sont dans `tests_data/modeles_tests.json` (un modèle
 correct par méthode + les trois cas faux imposés par le cahier : U4/U9/U6 et

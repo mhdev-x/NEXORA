@@ -1,0 +1,2961 @@
+/* ================================================================
+   NEXORA - feuille de style classique
+   Aucun framework CSS : les règles ci-dessous sont du CSS standard.
+   Organisation : remise à zéro, classes sémantiques de l'interface,
+   puis styles maison (thème, robot, composants, animations).
+   ================================================================ */
+
+/* 1. Base et classes sémantiques de l'interface */
+
+*,
+::before,
+::after {
+  --nx-border-spacing-x: 0;
+  --nx-border-spacing-y: 0;
+  --nx-translate-x: 0;
+  --nx-translate-y: 0;
+  --nx-rotate: 0;
+  --nx-skew-x: 0;
+  --nx-skew-y: 0;
+  --nx-scale-x: 1;
+  --nx-scale-y: 1;
+  --nx-pan-x:  ;
+  --nx-pan-y:  ;
+  --nx-pinch-zoom:  ;
+  --nx-scroll-snap-strictness: proximity;
+  --nx-gradient-from-position:  ;
+  --nx-gradient-via-position:  ;
+  --nx-gradient-to-position:  ;
+  --nx-ordinal:  ;
+  --nx-slashed-zero:  ;
+  --nx-numeric-figure:  ;
+  --nx-numeric-spacing:  ;
+  --nx-numeric-fraction:  ;
+  --nx-ring-inset:  ;
+  --nx-ring-offset-width: 0px;
+  --nx-ring-offset-color: #fff;
+  --nx-ring-color: rgb(59 130 246 / 0.5);
+  --nx-ring-offset-shadow: 0 0 #0000;
+  --nx-ring-shadow: 0 0 #0000;
+  --nx-shadow: 0 0 #0000;
+  --nx-shadow-colored: 0 0 #0000;
+  --nx-blur:  ;
+  --nx-brightness:  ;
+  --nx-contrast:  ;
+  --nx-grayscale:  ;
+  --nx-hue-rotate:  ;
+  --nx-invert:  ;
+  --nx-saturate:  ;
+  --nx-sepia:  ;
+  --nx-drop-shadow:  ;
+  --nx-backdrop-blur:  ;
+  --nx-backdrop-brightness:  ;
+  --nx-backdrop-contrast:  ;
+  --nx-backdrop-grayscale:  ;
+  --nx-backdrop-hue-rotate:  ;
+  --nx-backdrop-invert:  ;
+  --nx-backdrop-opacity:  ;
+  --nx-backdrop-saturate:  ;
+  --nx-backdrop-sepia:  ;
+  --nx-contain-size:  ;
+  --nx-contain-layout:  ;
+  --nx-contain-paint:  ;
+  --nx-contain-style:  ;
+}
+::backdrop {
+  --nx-border-spacing-x: 0;
+  --nx-border-spacing-y: 0;
+  --nx-translate-x: 0;
+  --nx-translate-y: 0;
+  --nx-rotate: 0;
+  --nx-skew-x: 0;
+  --nx-skew-y: 0;
+  --nx-scale-x: 1;
+  --nx-scale-y: 1;
+  --nx-pan-x:  ;
+  --nx-pan-y:  ;
+  --nx-pinch-zoom:  ;
+  --nx-scroll-snap-strictness: proximity;
+  --nx-gradient-from-position:  ;
+  --nx-gradient-via-position:  ;
+  --nx-gradient-to-position:  ;
+  --nx-ordinal:  ;
+  --nx-slashed-zero:  ;
+  --nx-numeric-figure:  ;
+  --nx-numeric-spacing:  ;
+  --nx-numeric-fraction:  ;
+  --nx-ring-inset:  ;
+  --nx-ring-offset-width: 0px;
+  --nx-ring-offset-color: #fff;
+  --nx-ring-color: rgb(59 130 246 / 0.5);
+  --nx-ring-offset-shadow: 0 0 #0000;
+  --nx-ring-shadow: 0 0 #0000;
+  --nx-shadow: 0 0 #0000;
+  --nx-shadow-colored: 0 0 #0000;
+  --nx-blur:  ;
+  --nx-brightness:  ;
+  --nx-contrast:  ;
+  --nx-grayscale:  ;
+  --nx-hue-rotate:  ;
+  --nx-invert:  ;
+  --nx-saturate:  ;
+  --nx-sepia:  ;
+  --nx-drop-shadow:  ;
+  --nx-backdrop-blur:  ;
+  --nx-backdrop-brightness:  ;
+  --nx-backdrop-contrast:  ;
+  --nx-backdrop-grayscale:  ;
+  --nx-backdrop-hue-rotate:  ;
+  --nx-backdrop-invert:  ;
+  --nx-backdrop-opacity:  ;
+  --nx-backdrop-saturate:  ;
+  --nx-backdrop-sepia:  ;
+  --nx-contain-size:  ;
+  --nx-contain-layout:  ;
+  --nx-contain-paint:  ;
+  --nx-contain-style:  ;
+}
+*,
+::before,
+::after {
+  box-sizing: border-box;
+  border-width: 0;
+  border-style: solid;
+  border-color: #e5e7eb;
+}
+::before,
+::after {
+  --nx-content: "";
+}
+html,
+:host {
+  line-height: 1.5;
+  -webkit-text-size-adjust: 100%;
+  -moz-tab-size: 4;
+  -o-tab-size: 4;
+  tab-size: 4;
+  font-family: ui-sans-serif, system-ui, sans-serif, "Apple Color Emoji",
+    "Segoe UI Emoji", "Segoe UI Symbol", "Noto Color Emoji";
+  font-feature-settings: normal;
+  font-variation-settings: normal;
+  -webkit-tap-highlight-color: transparent;
+}
+body {
+  margin: 0;
+  line-height: inherit;
+}
+hr {
+  height: 0;
+  color: inherit;
+  border-top-width: 1px;
+}
+abbr:where([title]) {
+  -webkit-text-decoration: underline dotted;
+  text-decoration: underline dotted;
+}
+h1,
+h2,
+h3,
+h4,
+h5,
+h6 {
+  font-size: inherit;
+  font-weight: inherit;
+}
+a {
+  color: inherit;
+  text-decoration: inherit;
+}
+b,
+strong {
+  font-weight: bolder;
+}
+code,
+kbd,
+samp,
+pre {
+  font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas,
+    "Liberation Mono", "Courier New", monospace;
+  font-feature-settings: normal;
+  font-variation-settings: normal;
+  font-size: 1em;
+}
+small {
+  font-size: 80%;
+}
+sub,
+sup {
+  font-size: 75%;
+  line-height: 0;
+  position: relative;
+  vertical-align: baseline;
+}
+sub {
+  bottom: -0.25em;
+}
+sup {
+  top: -0.5em;
+}
+table {
+  text-indent: 0;
+  border-color: inherit;
+  border-collapse: collapse;
+}
+button,
+input,
+optgroup,
+select,
+textarea {
+  font-family: inherit;
+  font-feature-settings: inherit;
+  font-variation-settings: inherit;
+  font-size: 100%;
+  font-weight: inherit;
+  line-height: inherit;
+  letter-spacing: inherit;
+  color: inherit;
+  margin: 0;
+  padding: 0;
+}
+button,
+select {
+  text-transform: none;
+}
+button,
+input:where([type="button"]),
+input:where([type="reset"]),
+input:where([type="submit"]) {
+  -webkit-appearance: button;
+  background-color: transparent;
+  background-image: none;
+}
+:-moz-focusring {
+  outline: auto;
+}
+:-moz-ui-invalid {
+  box-shadow: none;
+}
+progress {
+  vertical-align: baseline;
+}
+::-webkit-inner-spin-button,
+::-webkit-outer-spin-button {
+  height: auto;
+}
+[type="search"] {
+  -webkit-appearance: textfield;
+  outline-offset: -2px;
+}
+::-webkit-search-decoration {
+  -webkit-appearance: none;
+}
+::-webkit-file-upload-button {
+  -webkit-appearance: button;
+  font: inherit;
+}
+summary {
+  display: list-item;
+}
+blockquote,
+dl,
+dd,
+h1,
+h2,
+h3,
+h4,
+h5,
+h6,
+hr,
+figure,
+p,
+pre {
+  margin: 0;
+}
+fieldset {
+  margin: 0;
+  padding: 0;
+}
+legend {
+  padding: 0;
+}
+ol,
+ul,
+menu {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+dialog {
+  padding: 0;
+}
+textarea {
+  resize: vertical;
+}
+input::-moz-placeholder,
+textarea::-moz-placeholder {
+  opacity: 1;
+  color: #9ca3af;
+}
+input::placeholder,
+textarea::placeholder {
+  opacity: 1;
+  color: #9ca3af;
+}
+button,
+[role="button"] {
+  cursor: pointer;
+}
+:disabled {
+  cursor: default;
+}
+img,
+svg,
+video,
+canvas,
+audio,
+iframe,
+embed,
+object {
+  display: block;
+  vertical-align: middle;
+}
+img,
+video {
+  max-width: 100%;
+  height: auto;
+}
+[hidden]:where(:not([hidden="until-found"])) {
+  display: none;
+}
+.nx-lecteur-ecran {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  margin: -1px;
+  overflow: hidden;
+  clip: rect(0, 0, 0, 0);
+  white-space: nowrap;
+  border-width: 0;
+}
+.nx-halo-robot,
+.nx-toast-robot {
+  pointer-events: none;
+}
+.nx-barre-laterale,
+.nx-bouton-mentor-flottant,
+.nx-ecran-demarrage,
+.nx-toast-robot,
+.nx-voile-lateral {
+  position: fixed;
+}
+.nx-halo-robot,
+.nx-pastille-statut {
+  position: absolute;
+}
+.nx-avatar-bouton-flottant,
+.nx-avatar-robot,
+.nx-robot-accueil,
+.nx-scene-robot {
+  position: relative;
+}
+.nx-entete-application {
+  position: sticky;
+}
+.nx-ecran-demarrage,
+.nx-voile-lateral {
+  inset: 0px;
+}
+.nx-halo-robot {
+  left: 1rem;
+  right: 1rem;
+}
+.nx-barre-laterale {
+  top: 0px;
+  bottom: 0px;
+}
+.nx-pastille-statut {
+  bottom: 0px;
+}
+.nx-bouton-mentor-flottant {
+  bottom: 3.5rem;
+}
+.nx-halo-robot {
+  bottom: 0.5rem;
+}
+.nx-toast-robot {
+  bottom: 7rem;
+}
+.nx-barre-laterale {
+  left: 0px;
+}
+.nx-pastille-statut {
+  right: 0px;
+}
+.nx-bouton-mentor-flottant,
+.nx-toast-robot {
+  right: 1rem;
+}
+.nx-entete-application {
+  top: 0px;
+}
+.nx-robot-accueil {
+  z-index: 10;
+}
+.nx-entete-application {
+  z-index: 20;
+}
+.nx-bouton-mentor-flottant,
+.nx-voile-lateral {
+  z-index: 30;
+}
+.nx-barre-laterale,
+.nx-toast-robot {
+  z-index: 40;
+}
+.nx-ecran-demarrage {
+  z-index: 50;
+}
+.nx-separateur-saisie {
+  margin-left: 0.125rem;
+  margin-right: 0.125rem;
+}
+.nx-alerte-api,
+.nx-bandeau-rapport {
+  margin-left: 1rem;
+  margin-right: 1rem;
+}
+.nx-conteneur-central,
+.nx-schema-svg {
+  margin-left: auto;
+  margin-right: auto;
+}
+.nx-auteur-message {
+  margin-bottom: 0.125rem;
+}
+.nx-entete-liste,
+.nx-etiquette-message,
+.nx-surtitre-demarrage,
+.nx-titre-suggestion,
+.nx-titre-transcription {
+  margin-bottom: 0.25rem;
+}
+.nx-etiquette-champ,
+.nx-etiquette-section,
+.nx-titre-section-laterale {
+  margin-bottom: 0.375rem;
+}
+.nx-barre-enregistrement,
+.nx-barre-enregistrement-libre,
+.nx-barre-pieces-jointes,
+.nx-barre-transcription,
+.nx-boite-transcription,
+.nx-titre-liste,
+.nx-zone-pieces-jointes,
+.nx-zone-pieces-jointes-libre {
+  margin-bottom: 0.5rem;
+}
+.nx-entete-carte {
+  margin-bottom: 0.625rem;
+}
+.nx-barre-outils-apercu,
+.nx-entete-bloc,
+.nx-illustration-vide {
+  margin-bottom: 0.75rem;
+}
+.nx-bandeau-demarrage {
+  margin-bottom: 1rem;
+}
+.nx-bouton-retirer-piece {
+  margin-left: 0.125rem;
+}
+.nx-avatar-message-utilisateur,
+.nx-detail-alerte,
+.nx-icone-alerte,
+.nx-texte-intro,
+.nx-texte-statut {
+  margin-top: 0.125rem;
+}
+.nx-aide-champ,
+.nx-detail-constat,
+.nx-liste-remarques,
+.nx-pastille-toast {
+  margin-top: 0.25rem;
+}
+.nx-aide-champ-espacee {
+  margin-top: 0.375rem;
+}
+.nx-liste-champs-entite {
+  margin-top: 0.5rem;
+}
+.nx-pied-composeur {
+  margin-top: 0.625rem;
+}
+.nx-actions-demarrage,
+.nx-alerte-api,
+.nx-bandeau-rapport,
+.nx-cadre-erreur-diagramme {
+  margin-top: 0.75rem;
+}
+.nx-texte-statut {
+  overflow: hidden;
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+}
+.nx-date-session,
+.nx-etiquette-champ,
+.nx-titre-session {
+  display: block;
+}
+.nx-pastille-animee,
+.nx-pastille-enregistrement,
+.nx-pastille-transcription,
+.nx-robot-accueil,
+.nx-robot-avatar,
+.nx-robot-avatar-32,
+.nx-robot-avatar-36,
+.nx-robot-avatar-40,
+.nx-robot-image-pleine {
+  display: inline-block;
+}
+.nx-actions-demarrage,
+.nx-actions-entete,
+.nx-affiche-flex,
+.nx-barre-laterale,
+.nx-barre-onglets,
+.nx-barre-outils-apercu,
+.nx-barre-outils-diagramme,
+.nx-barre-pieces-jointes,
+.nx-barre-statut-canvas,
+.nx-bouton-mentor-flottant,
+.nx-bouton-nouvelle-session,
+.nx-carte-dialogue,
+.nx-carte-profil-robot,
+.nx-colonne-principale,
+.nx-diagramme-vide,
+.nx-ecran-demarrage,
+.nx-entete-accordeon,
+.nx-entete-application,
+.nx-entete-barre-laterale,
+.nx-entete-bloc,
+.nx-entete-canvas,
+.nx-entete-carte,
+.nx-entete-liste,
+.nx-etiquette-piece-jointe,
+.nx-groupe-actions,
+.nx-groupe-icone-texte,
+.nx-groupe-marque,
+.nx-groupe-marque-entete,
+.nx-groupe-ondes,
+.nx-illustration-vide,
+.nx-ligne-avatar,
+.nx-ligne-constat,
+.nx-ligne-historique,
+.nx-ligne-infos-saisie,
+.nx-ligne-journal,
+.nx-ligne-journal-audit,
+.nx-ligne-parametre,
+.nx-ligne-saisie-message,
+.nx-ligne-statut,
+.nx-liste-onglets,
+.nx-liste-options,
+.nx-liste-pieces-jointes,
+.nx-message-utilisateur,
+.nx-option-methode,
+.nx-option-mode,
+.nx-pied-composeur,
+.nx-pied-zone-saisie,
+.nx-rangee-actions,
+.nx-rangee-avatar,
+.nx-scene-robot,
+.nx-surtitre-demarrage,
+.nx-titre-application,
+.nx-titre-constat,
+.nx-titre-marque,
+.nx-titre-section-laterale,
+.nx-titre-suggestion,
+.nx-titre-transcription,
+.nx-zone-travail {
+  display: flex;
+}
+.nx-affiche-inline-flex,
+.nx-avatar-bouton-flottant,
+.nx-bouton-aller-mentor,
+.nx-bouton-arreter-enregistrement,
+.nx-bouton-demarrer,
+.nx-bouton-envoyer-message,
+.nx-bouton-lancer-audit,
+.nx-bouton-outil,
+.nx-bouton-outil-large,
+.nx-bouton-proposer-sql,
+.nx-bouton-valider-json,
+.nx-bulle-attente,
+.nx-etape-parcours,
+.nx-groupe-inline,
+.nx-icone,
+.nx-icone-alerte,
+.nx-icone-fixe-16,
+.nx-icone-ui-10,
+.nx-icone-ui-12,
+.nx-icone-ui-14,
+.nx-icone-ui-16,
+.nx-icone-vide-diagramme,
+.nx-onglet,
+.nx-pastille-toast,
+.nx-piece-jointe-audit,
+.nx-piece-jointe-libre {
+  display: inline-flex;
+}
+.nx-grille-cartes-trois,
+.nx-grille-niveaux,
+.nx-grille-suggestions {
+  display: grid;
+}
+.nx-masque {
+  display: none;
+}
+.nx-pastille-frappe {
+  height: 0.375rem;
+}
+.nx-icone-vide-diagramme,
+.nx-robot-avatar-40 {
+  height: 2.5rem;
+}
+.nx-illustration-vide {
+  height: 2.75rem;
+}
+.nx-logo-demarrage {
+  height: 3rem;
+}
+.nx-avatar-grand {
+  height: 4rem;
+}
+.nx-pastille-animee,
+.nx-pastille-toast,
+.nx-pastille-transcription {
+  height: 0.5rem;
+}
+.nx-icone-taille-10,
+.nx-icone-ui-10,
+.nx-pastille-enregistrement,
+.nx-pastille-statut {
+  height: 0.625rem;
+}
+.nx-halo-robot {
+  height: 5rem;
+}
+.nx-icone-taille-12,
+.nx-icone-ui-12 {
+  height: 0.75rem;
+}
+.nx-icone-taille-14,
+.nx-icone-ui-14 {
+  height: 0.875rem;
+}
+.nx-icone-alerte,
+.nx-icone-fixe-16,
+.nx-icone-ui-16,
+.nx-separateur-saisie {
+  height: 1rem;
+}
+.nx-icone-taille-20 {
+  height: 1.25rem;
+}
+.nx-avatar-message,
+.nx-avatar-message-utilisateur,
+.nx-robot-avatar-32 {
+  height: 2rem;
+}
+.nx-logo-lateral,
+.nx-robot-avatar-36 {
+  height: 2.25rem;
+}
+.nx-robot-accueil {
+  height: 350px;
+}
+.nx-robot-avatar,
+.nx-robot-image-pleine,
+.nx-svg-plein {
+  height: 100%;
+}
+.nx-fil-dialogue-libre {
+  max-height: 380px;
+}
+.nx-zone-travail {
+  min-height: 0px;
+}
+.nx-fil-dialogue-libre {
+  min-height: 220px;
+}
+.nx-application,
+.nx-page {
+  min-height: 100vh;
+}
+.nx-pastille-frappe {
+  width: 0.375rem;
+}
+.nx-icone-vide-diagramme,
+.nx-robot-avatar-40 {
+  width: 2.5rem;
+}
+.nx-illustration-vide {
+  width: 2.75rem;
+}
+.nx-logo-demarrage {
+  width: 3rem;
+}
+.nx-avatar-grand {
+  width: 4rem;
+}
+.nx-pastille-animee,
+.nx-pastille-toast,
+.nx-pastille-transcription {
+  width: 0.5rem;
+}
+.nx-icone-taille-10,
+.nx-icone-ui-10,
+.nx-pastille-enregistrement,
+.nx-pastille-statut {
+  width: 0.625rem;
+}
+.nx-icone-taille-12,
+.nx-icone-ui-12 {
+  width: 0.75rem;
+}
+.nx-icone-taille-14,
+.nx-icone-ui-14 {
+  width: 0.875rem;
+}
+.nx-icone-alerte,
+.nx-icone-fixe-16,
+.nx-icone-ui-16 {
+  width: 1rem;
+}
+.nx-icone-taille-20 {
+  width: 1.25rem;
+}
+.nx-avatar-message,
+.nx-avatar-message-utilisateur,
+.nx-robot-avatar-32 {
+  width: 2rem;
+}
+.nx-logo-lateral,
+.nx-robot-avatar-36 {
+  width: 2.25rem;
+}
+.nx-barre-laterale {
+  width: 288px;
+}
+.nx-application,
+.nx-bouton-nouvelle-session,
+.nx-champ-message,
+.nx-champ-select,
+.nx-conteneur-central,
+.nx-entete-accordeon,
+.nx-page,
+.nx-panneau-canvas,
+.nx-robot-avatar,
+.nx-robot-image-pleine,
+.nx-schema-svg,
+.nx-svg-plein,
+.nx-zone-json,
+.nx-zone-saisie-exercice,
+.nx-zone-sql {
+  width: 100%;
+}
+.nx-separateur-saisie {
+  width: 1px;
+}
+.nx-colonne-principale,
+.nx-contenu-compressible,
+.nx-contenu-profil,
+.nx-groupe-marque-entete,
+.nx-session-historique {
+  min-width: 0px;
+}
+.nx-schema-svg--compact {
+  min-width: 320px;
+}
+.nx-schema-svg--large-600 {
+  min-width: 440px;
+}
+.nx-schema-svg--large-640 {
+  min-width: 460px;
+}
+.nx-conteneur-central {
+  max-width: 48rem;
+}
+.nx-nom-fichier {
+  max-width: 140px;
+}
+.nx-nom-fichier-audit {
+  max-width: 170px;
+}
+.nx-schema-svg--large-600 {
+  max-width: 600px;
+}
+.nx-schema-svg--large-640 {
+  max-width: 640px;
+}
+.nx-bulle-utilisateur {
+  max-width: 82%;
+}
+.nx-bulle-assistant {
+  max-width: 85%;
+}
+.nx-robot-accueil {
+  max-width: 90vw;
+}
+.nx-piece-jointe-audit {
+  max-width: 100%;
+}
+.nx-bandeau-demarrage {
+  max-width: 28rem;
+}
+.nx-texte-vide,
+.nx-toast-robot {
+  max-width: 20rem;
+}
+.nx-champ-dialogue-libre,
+.nx-champ-extensible,
+.nx-colonne-principale,
+.nx-contenu-principal,
+.nx-contenu-profil,
+.nx-corps-barre-laterale,
+.nx-corps-canvas,
+.nx-session-historique,
+.nx-zone-travail {
+  flex: 1 1 0%;
+}
+.nx-actions-entete,
+.nx-avatar-anneau,
+.nx-avatar-bouton-flottant,
+.nx-avatar-message,
+.nx-avatar-message-utilisateur,
+.nx-avatar-robot,
+.nx-badge-humeur,
+.nx-icone,
+.nx-icone-alerte,
+.nx-icone-fixe-16,
+.nx-pastille-toast {
+  flex-shrink: 0;
+}
+.nx-barre-laterale-repliee {
+  --nx-translate-x: -100%;
+  transform: translate(var(--nx-translate-x), var(--nx-translate-y))
+    rotate(var(--nx-rotate)) skewX(var(--nx-skew-x)) skewY(var(--nx-skew-y))
+    scaleX(var(--nx-scale-x)) scaleY(var(--nx-scale-y));
+}
+.nx-zone-saisie-exercice {
+  resize: vertical;
+}
+.nx-liste-a-puces,
+.nx-liste-remarques {
+  list-style-type: disc;
+}
+.nx-grille-cartes-trois,
+.nx-grille-suggestions {
+  grid-template-columns: repeat(1, minmax(0, 1fr));
+}
+.nx-grille-niveaux {
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+}
+.nx-actions-demarrage,
+.nx-barre-laterale,
+.nx-colonne-principale,
+.nx-diagramme-vide,
+.nx-ecran-demarrage,
+.nx-liste-options,
+.nx-panneau-canvas,
+.nx-zone-pieces-jointes,
+.nx-zone-travail {
+  flex-direction: column;
+}
+.nx-bandeau-rapport,
+.nx-barre-onglets,
+.nx-barre-outils-apercu,
+.nx-barre-outils-diagramme,
+.nx-barre-pieces-jointes,
+.nx-carte-dialogue,
+.nx-entete-application,
+.nx-groupe-actions,
+.nx-ligne-infos-saisie,
+.nx-liste-pieces-jointes,
+.nx-pied-composeur,
+.nx-pied-zone-saisie,
+.nx-zone-pieces-jointes-libre {
+  flex-wrap: wrap;
+}
+.nx-alerte-api,
+.nx-ligne-avatar,
+.nx-ligne-constat,
+.nx-ligne-journal,
+.nx-toast-robot {
+  align-items: flex-start;
+}
+.nx-ligne-saisie-message {
+  align-items: flex-end;
+}
+.nx-actions-demarrage,
+.nx-actions-entete,
+.nx-badge-diagramme,
+.nx-bandeau-rapport,
+.nx-barre-enregistrement,
+.nx-barre-enregistrement-libre,
+.nx-barre-onglets,
+.nx-barre-outils-apercu,
+.nx-barre-outils-diagramme,
+.nx-barre-pieces-jointes,
+.nx-barre-statut-canvas,
+.nx-barre-transcription,
+.nx-bouton-aller-mentor,
+.nx-bouton-arreter-enregistrement,
+.nx-bouton-demarrer,
+.nx-bouton-envoyer-message,
+.nx-bouton-lancer-audit,
+.nx-bouton-mentor-flottant,
+.nx-bouton-nouvelle-session,
+.nx-bouton-outil,
+.nx-bouton-outil-large,
+.nx-bouton-proposer-sql,
+.nx-bouton-valider-json,
+.nx-bulle-attente,
+.nx-carte-dialogue,
+.nx-carte-profil-robot,
+.nx-diagramme-vide,
+.nx-ecran-demarrage,
+.nx-entete-accordeon,
+.nx-entete-application,
+.nx-entete-barre-laterale,
+.nx-entete-bloc,
+.nx-entete-canvas,
+.nx-entete-carte,
+.nx-entete-liste,
+.nx-etape-parcours,
+.nx-etiquette-piece-jointe,
+.nx-groupe-actions,
+.nx-groupe-icone-texte,
+.nx-groupe-inline,
+.nx-groupe-marque,
+.nx-groupe-marque-entete,
+.nx-groupe-ondes,
+.nx-icone-vide-diagramme,
+.nx-illustration-vide,
+.nx-ligne-historique,
+.nx-ligne-infos-saisie,
+.nx-ligne-journal-audit,
+.nx-ligne-parametre,
+.nx-ligne-statut,
+.nx-liste-onglets,
+.nx-onglet,
+.nx-option-methode,
+.nx-option-mode,
+.nx-parcours-progression,
+.nx-piece-jointe-audit,
+.nx-piece-jointe-libre,
+.nx-pied-composeur,
+.nx-pied-zone-saisie,
+.nx-rangee-actions,
+.nx-rangee-avatar,
+.nx-scene-robot,
+.nx-surtitre-demarrage,
+.nx-titre-application,
+.nx-titre-constat,
+.nx-titre-marque,
+.nx-titre-section-laterale,
+.nx-titre-suggestion,
+.nx-titre-transcription {
+  align-items: center;
+}
+.nx-message-utilisateur {
+  justify-content: flex-end;
+}
+.nx-bouton-nouvelle-session,
+.nx-diagramme-vide,
+.nx-ecran-demarrage,
+.nx-icone-vide-diagramme,
+.nx-illustration-vide,
+.nx-scene-robot,
+.nx-surtitre-demarrage {
+  justify-content: center;
+}
+.nx-bandeau-rapport,
+.nx-barre-enregistrement,
+.nx-barre-enregistrement-libre,
+.nx-barre-onglets,
+.nx-barre-outils-diagramme,
+.nx-barre-pieces-jointes,
+.nx-barre-statut-canvas,
+.nx-carte-dialogue,
+.nx-entete-accordeon,
+.nx-entete-application,
+.nx-entete-barre-laterale,
+.nx-entete-bloc,
+.nx-entete-canvas,
+.nx-entete-carte,
+.nx-entete-liste,
+.nx-ligne-parametre,
+.nx-option-methode,
+.nx-option-mode,
+.nx-pied-composeur,
+.nx-pied-zone-saisie,
+.nx-rangee-actions {
+  justify-content: space-between;
+}
+.nx-etape-parcours,
+.nx-groupe-ondes,
+.nx-ligne-historique,
+.nx-liste-onglets {
+  gap: 0.25rem;
+}
+.nx-badge-diagramme,
+.nx-bouton-aller-mentor,
+.nx-bouton-arreter-enregistrement,
+.nx-bouton-outil,
+.nx-bouton-outil-large,
+.nx-grille-niveaux,
+.nx-groupe-inline,
+.nx-ligne-infos-saisie,
+.nx-ligne-statut,
+.nx-liste-options,
+.nx-liste-pieces-jointes,
+.nx-onglet,
+.nx-parcours-progression,
+.nx-piece-jointe-libre,
+.nx-titre-marque,
+.nx-titre-section-laterale,
+.nx-titre-suggestion,
+.nx-zone-pieces-jointes-libre {
+  gap: 0.375rem;
+}
+.nx-actions-entete,
+.nx-bandeau-rapport,
+.nx-barre-enregistrement-libre,
+.nx-barre-onglets,
+.nx-barre-outils-apercu,
+.nx-barre-outils-diagramme,
+.nx-barre-pieces-jointes,
+.nx-barre-statut-canvas,
+.nx-barre-transcription,
+.nx-bouton-envoyer-message,
+.nx-bouton-lancer-audit,
+.nx-bouton-mentor-flottant,
+.nx-bouton-nouvelle-session,
+.nx-bouton-proposer-sql,
+.nx-bouton-valider-json,
+.nx-bulle-attente,
+.nx-entete-application,
+.nx-entete-bloc,
+.nx-entete-carte,
+.nx-etiquette-piece-jointe,
+.nx-grille-suggestions,
+.nx-groupe-actions,
+.nx-groupe-icone-texte,
+.nx-ligne-constat,
+.nx-ligne-journal,
+.nx-ligne-journal-audit,
+.nx-ligne-parametre,
+.nx-ligne-saisie-message,
+.nx-option-mode,
+.nx-piece-jointe-audit,
+.nx-pied-composeur,
+.nx-pied-zone-saisie,
+.nx-rangee-actions,
+.nx-surtitre-demarrage,
+.nx-titre-application,
+.nx-titre-constat,
+.nx-titre-transcription,
+.nx-toast-robot,
+.nx-zone-pieces-jointes {
+  gap: 0.5rem;
+}
+.nx-bouton-demarrer,
+.nx-groupe-marque,
+.nx-groupe-marque-entete {
+  gap: 0.625rem;
+}
+.nx-actions-demarrage,
+.nx-alerte-api,
+.nx-barre-enregistrement,
+.nx-carte-dialogue,
+.nx-carte-profil-robot,
+.nx-grille-cartes-trois,
+.nx-ligne-avatar,
+.nx-rangee-avatar {
+  gap: 0.75rem;
+}
+.nx-liste-a-puces > :not([hidden]) ~ :not([hidden]),
+.nx-liste-champs-entite > :not([hidden]) ~ :not([hidden]),
+.nx-liste-historique > :not([hidden]) ~ :not([hidden]),
+.nx-liste-remarques > :not([hidden]) ~ :not([hidden]) {
+  --nx-space-y-reverse: 0;
+  margin-top: calc(0.25rem * calc(1 - var(--nx-space-y-reverse)));
+  margin-bottom: calc(0.25rem * var(--nx-space-y-reverse));
+}
+.nx-pile-compacte > :not([hidden]) ~ :not([hidden]) {
+  --nx-space-y-reverse: 0;
+  margin-top: calc(0.375rem * calc(1 - var(--nx-space-y-reverse)));
+  margin-bottom: calc(0.375rem * var(--nx-space-y-reverse));
+}
+.nx-liste-journal > :not([hidden]) ~ :not([hidden]) {
+  --nx-space-y-reverse: 0;
+  margin-top: calc(0.5rem * calc(1 - var(--nx-space-y-reverse)));
+  margin-bottom: calc(0.5rem * var(--nx-space-y-reverse));
+}
+.nx-liste-constats > :not([hidden]) ~ :not([hidden]) {
+  --nx-space-y-reverse: 0;
+  margin-top: calc(0.625rem * calc(1 - var(--nx-space-y-reverse)));
+  margin-bottom: calc(0.625rem * var(--nx-space-y-reverse));
+}
+.nx-corps-accordeon > :not([hidden]) ~ :not([hidden]),
+.nx-pile-cartes > :not([hidden]) ~ :not([hidden]) {
+  --nx-space-y-reverse: 0;
+  margin-top: calc(0.75rem * calc(1 - var(--nx-space-y-reverse)));
+  margin-bottom: calc(0.75rem * var(--nx-space-y-reverse));
+}
+.nx-corps-barre-laterale > :not([hidden]) ~ :not([hidden]),
+.nx-corps-canvas > :not([hidden]) ~ :not([hidden]),
+.nx-fil-dialogue-libre > :not([hidden]) ~ :not([hidden]),
+.nx-pile-elements > :not([hidden]) ~ :not([hidden]),
+.nx-pile-messages > :not([hidden]) ~ :not([hidden]) {
+  --nx-space-y-reverse: 0;
+  margin-top: calc(1rem * calc(1 - var(--nx-space-y-reverse)));
+  margin-bottom: calc(1rem * var(--nx-space-y-reverse));
+}
+.nx-panneau-audit > :not([hidden]) ~ :not([hidden]) {
+  --nx-space-y-reverse: 0;
+  margin-top: calc(1.25rem * calc(1 - var(--nx-space-y-reverse)));
+  margin-bottom: calc(1.25rem * var(--nx-space-y-reverse));
+}
+.nx-defilement-horizontal,
+.nx-liste-onglets {
+  overflow-x: auto;
+}
+.nx-contenu-principal,
+.nx-corps-barre-laterale,
+.nx-corps-canvas,
+.nx-fil-dialogue-libre {
+  overflow-y: auto;
+}
+.nx-page {
+  overflow-x: hidden;
+}
+.nx-nom-fichier,
+.nx-nom-fichier-audit,
+.nx-texte-visible-sm,
+.nx-titre-application,
+.nx-titre-session,
+.nx-tronque {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.nx-liste-onglets {
+  white-space: nowrap;
+}
+.nx-texte-diagramme,
+.nx-texte-transcription {
+  white-space: pre-wrap;
+}
+.nx-bouton-retirer-piece {
+  border-radius: 0.25rem;
+}
+.nx-alerte-api,
+.nx-apercu-canvas,
+.nx-apercu-diagramme,
+.nx-bandeau-demarrage,
+.nx-bulle-assistant,
+.nx-bulle-attente,
+.nx-bulle-utilisateur,
+.nx-cadre-vide,
+.nx-carte,
+.nx-carte-audit-rapide,
+.nx-carte-dialogue,
+.nx-carte-profil-robot,
+.nx-carte-section,
+.nx-composeur-audit,
+.nx-composeur-message,
+.nx-fil-dialogue-libre,
+.nx-icone-vide-diagramme,
+.nx-toast-robot {
+  border-radius: 1rem;
+}
+.nx-avatar-anneau,
+.nx-avatar-grand,
+.nx-avatar-message,
+.nx-avatar-message-utilisateur,
+.nx-badge-audit,
+.nx-badge-canvas,
+.nx-badge-diagramme,
+.nx-badge-humeur,
+.nx-badge-mentor,
+.nx-badge-statut-dialogue,
+.nx-bouton-demarrer,
+.nx-bouton-mentor-flottant,
+.nx-halo-robot,
+.nx-pastille-animee,
+.nx-pastille-enregistrement,
+.nx-pastille-frappe,
+.nx-pastille-statut,
+.nx-pastille-toast,
+.nx-pastille-transcription,
+.nx-robot-avatar,
+.nx-robot-avatar-32,
+.nx-robot-avatar-36,
+.nx-robot-avatar-40 {
+  border-radius: 9999px;
+}
+.nx-bouton-arreter-enregistrement,
+.nx-bouton-fermer-lateral,
+.nx-pastille-methode,
+.nx-pastille-mode,
+.nx-piece-jointe-audit,
+.nx-piece-jointe-libre {
+  border-radius: 0.5rem;
+}
+.nx-badge-ia {
+  border-radius: 0.375rem;
+}
+.nx-bandeau-rapport,
+.nx-barre-enregistrement,
+.nx-barre-enregistrement-libre,
+.nx-barre-transcription,
+.nx-boite-transcription,
+.nx-bouton-envoyer-message,
+.nx-bouton-lancer-audit,
+.nx-bouton-nouvelle-session,
+.nx-bouton-proposer-sql,
+.nx-cadre-attente-audit,
+.nx-cadre-audit-erreur,
+.nx-cadre-constat,
+.nx-cadre-erreur-diagramme,
+.nx-cadre-remarque,
+.nx-cadre-vide-audit,
+.nx-carte-entite,
+.nx-illustration-vide,
+.nx-ligne-journal,
+.nx-ligne-journal-audit,
+.nx-ligne-parametre,
+.nx-logo-lateral,
+.nx-note-information,
+.nx-onglet,
+.nx-suggestion-chat,
+.nx-zone-saisie-exercice {
+  border-radius: 0.75rem;
+}
+.nx-bulle-utilisateur {
+  border-bottom-right-radius: 0.125rem;
+}
+.nx-alerte-api,
+.nx-apercu-canvas,
+.nx-apercu-diagramme,
+.nx-badge-audit,
+.nx-badge-canvas,
+.nx-badge-diagramme,
+.nx-badge-humeur,
+.nx-badge-mentor,
+.nx-badge-statut-dialogue,
+.nx-bandeau-demarrage,
+.nx-bandeau-rapport,
+.nx-barre-enregistrement,
+.nx-barre-enregistrement-libre,
+.nx-barre-transcription,
+.nx-boite-transcription,
+.nx-bouton-arreter-enregistrement,
+.nx-bouton-mentor-flottant,
+.nx-bulle-assistant,
+.nx-bulle-attente,
+.nx-bulle-utilisateur,
+.nx-cadre-attente-audit,
+.nx-cadre-audit-erreur,
+.nx-cadre-constat,
+.nx-cadre-remarque,
+.nx-cadre-vide,
+.nx-cadre-vide-audit,
+.nx-carte,
+.nx-carte-audit-rapide,
+.nx-carte-dialogue,
+.nx-carte-entite,
+.nx-carte-profil-robot,
+.nx-carte-section,
+.nx-fil-dialogue-libre,
+.nx-illustration-vide,
+.nx-ligne-journal,
+.nx-ligne-journal-audit,
+.nx-ligne-parametre,
+.nx-note-information,
+.nx-pastille-methode,
+.nx-pastille-mode,
+.nx-piece-jointe-audit,
+.nx-piece-jointe-libre,
+.nx-suggestion-chat,
+.nx-toast-robot {
+  border-width: 1px;
+}
+.nx-pastille-statut {
+  border-width: 2px;
+}
+.nx-barre-onglets,
+.nx-entete-application,
+.nx-entete-canvas {
+  border-bottom-width: 1px;
+}
+.nx-cadre-audit-erreur,
+.nx-cadre-constat,
+.nx-cadre-remarque {
+  border-left-width: 4px;
+}
+.nx-barre-laterale {
+  border-right-width: 1px;
+}
+.nx-corps-accordeon,
+.nx-panneau-canvas,
+.nx-pied-composeur,
+.nx-pied-section-laterale {
+  border-top-width: 1px;
+}
+.nx-cadre-attente-audit,
+.nx-cadre-vide,
+.nx-cadre-vide-audit {
+  border-style: dashed;
+}
+.nx-bandeau-demarrage {
+  --nx-border-opacity: 1;
+  border-color: rgb(66 84 106 / var(--nx-border-opacity, 1));
+}
+.nx-illustration-vide {
+  --nx-border-opacity: 1;
+  border-color: rgb(215 228 229 / var(--nx-border-opacity, 1));
+}
+.nx-pastille-animee {
+  --nx-bg-opacity: 1;
+  background-color: rgb(0 166 160 / var(--nx-bg-opacity, 1));
+}
+.nx-halo-robot {
+  background-color: rgb(0 166 160 / 0.2);
+}
+.nx-bandeau-demarrage {
+  background-color: rgb(42 53 71 / 0.85);
+}
+.nx-illustration-vide {
+  --nx-bg-opacity: 1;
+  background-color: rgb(237 244 244 / var(--nx-bg-opacity, 1));
+}
+.nx-voile-lateral {
+  background-color: rgb(0 0 0 / 0.5);
+}
+.nx-champ-dialogue-libre,
+.nx-champ-message,
+.nx-zone-saisie-exercice {
+  background-color: transparent;
+}
+.nx-apercu-canvas,
+.nx-apercu-diagramme {
+  --nx-bg-opacity: 1;
+  background-color: rgb(255 255 255 / var(--nx-bg-opacity, 1));
+}
+.nx-logo-lateral {
+  -o-object-fit: contain;
+  object-fit: contain;
+}
+.nx-bouton-retirer-piece {
+  padding: 0.125rem;
+}
+.nx-bouton-fermer-lateral {
+  padding: 0.375rem;
+}
+.nx-bouton-menu {
+  padding: 0.5rem;
+}
+.nx-bouton-icone,
+.nx-carte-profil-robot,
+.nx-composeur-message {
+  padding: 0.625rem;
+}
+.nx-cadre-constat,
+.nx-cadre-erreur-diagramme,
+.nx-cadre-remarque,
+.nx-composeur-audit,
+.nx-note-information,
+.nx-pied-section-laterale,
+.nx-suggestion-chat {
+  padding: 0.75rem;
+}
+.nx-apercu-canvas,
+.nx-cadre-audit-erreur,
+.nx-carte-audit-rapide,
+.nx-carte-entite {
+  padding: 0.875rem;
+}
+.nx-cadre-vide,
+.nx-cadre-vide-audit,
+.nx-carte-dialogue,
+.nx-carte-section,
+.nx-corps-canvas,
+.nx-fil-dialogue-libre {
+  padding: 1rem;
+}
+.nx-apercu-diagramme {
+  padding: 1.25rem;
+}
+.nx-barre-pieces-jointes,
+.nx-zone-pieces-jointes,
+.nx-zone-pieces-jointes-libre {
+  padding-left: 0.25rem;
+  padding-right: 0.25rem;
+}
+.nx-badge-humeur,
+.nx-badge-ia {
+  padding-left: 0.375rem;
+  padding-right: 0.375rem;
+}
+.nx-badge-canvas,
+.nx-badge-statut-dialogue,
+.nx-bouton-session,
+.nx-champ-dialogue-libre,
+.nx-champ-message,
+.nx-etiquette-message,
+.nx-pastille-methode,
+.nx-pastille-mode,
+.nx-piece-jointe-libre,
+.nx-session-historique,
+.nx-zone-saisie-exercice {
+  padding-left: 0.5rem;
+  padding-right: 0.5rem;
+}
+.nx-badge-audit,
+.nx-badge-mentor,
+.nx-bouton-arreter-enregistrement,
+.nx-bouton-outil,
+.nx-piece-jointe-audit {
+  padding-left: 0.625rem;
+  padding-right: 0.625rem;
+}
+.nx-badge-diagramme,
+.nx-barre-enregistrement,
+.nx-barre-enregistrement-libre,
+.nx-barre-transcription,
+.nx-boite-transcription,
+.nx-bouton-nouvelle-session,
+.nx-bouton-outil-large,
+.nx-bouton-telecharger,
+.nx-cadre-attente-audit,
+.nx-champ-select,
+.nx-ligne-journal,
+.nx-ligne-journal-audit,
+.nx-ligne-parametre,
+.nx-onglet,
+.nx-option-methode,
+.nx-option-mode,
+.nx-section-laterale,
+.nx-toast-robot,
+.nx-zone-json {
+  padding-left: 0.75rem;
+  padding-right: 0.75rem;
+}
+.nx-bandeau-rapport,
+.nx-bouton-aller-mentor,
+.nx-corps-barre-laterale,
+.nx-zone-sql {
+  padding-left: 0.875rem;
+  padding-right: 0.875rem;
+}
+.nx-alerte-api,
+.nx-barre-onglets,
+.nx-bouton-envoyer-message,
+.nx-bouton-lancer-audit,
+.nx-bouton-valider-json,
+.nx-bulle-assistant,
+.nx-bulle-attente,
+.nx-bulle-utilisateur,
+.nx-contenu-principal,
+.nx-corps-accordeon,
+.nx-entete-accordeon,
+.nx-entete-application,
+.nx-entete-barre-laterale,
+.nx-entete-canvas {
+  padding-left: 1rem;
+  padding-right: 1rem;
+}
+.nx-bandeau-demarrage,
+.nx-bouton-proposer-sql {
+  padding-left: 1.25rem;
+  padding-right: 1.25rem;
+}
+.nx-ecran-demarrage {
+  padding-left: 1.5rem;
+  padding-right: 1.5rem;
+}
+.nx-bouton-demarrer {
+  padding-left: 2rem;
+  padding-right: 2rem;
+}
+.nx-badge-audit,
+.nx-badge-canvas,
+.nx-badge-humeur,
+.nx-badge-ia,
+.nx-badge-mentor,
+.nx-badge-statut-dialogue {
+  padding-top: 0.125rem;
+  padding-bottom: 0.125rem;
+}
+.nx-badge-diagramme,
+.nx-bouton-arreter-enregistrement,
+.nx-pastille-methode,
+.nx-pastille-mode,
+.nx-piece-jointe-audit,
+.nx-piece-jointe-libre,
+.nx-pile-messages {
+  padding-top: 0.25rem;
+  padding-bottom: 0.25rem;
+}
+.nx-barre-enregistrement-libre,
+.nx-bouton-mentor-flottant,
+.nx-bouton-outil,
+.nx-bouton-outil-large,
+.nx-bouton-session,
+.nx-bouton-telecharger,
+.nx-champ-message,
+.nx-onglet,
+.nx-onglet-niveau,
+.nx-session-historique,
+.nx-zone-saisie-exercice {
+  padding-top: 0.375rem;
+  padding-bottom: 0.375rem;
+}
+.nx-diagramme-vide--compact {
+  padding-top: 2.5rem;
+  padding-bottom: 2.5rem;
+}
+.nx-diagramme-vide--large {
+  padding-top: 3.5rem;
+  padding-bottom: 3.5rem;
+}
+.nx-bandeau-rapport,
+.nx-barre-enregistrement,
+.nx-barre-transcription,
+.nx-bouton-aller-mentor,
+.nx-bouton-lancer-audit,
+.nx-bouton-valider-json,
+.nx-bulle-attente,
+.nx-champ-dialogue-libre,
+.nx-champ-select,
+.nx-ligne-journal,
+.nx-ligne-journal-audit,
+.nx-ligne-parametre,
+.nx-option-methode,
+.nx-option-mode,
+.nx-toast-robot {
+  padding-top: 0.5rem;
+  padding-bottom: 0.5rem;
+}
+.nx-barre-onglets,
+.nx-boite-transcription,
+.nx-bouton-envoyer-message,
+.nx-bouton-nouvelle-session,
+.nx-bouton-proposer-sql,
+.nx-bulle-assistant,
+.nx-bulle-utilisateur,
+.nx-cadre-attente-audit,
+.nx-zone-json {
+  padding-top: 0.625rem;
+  padding-bottom: 0.625rem;
+}
+.nx-alerte-api,
+.nx-bandeau-demarrage,
+.nx-entete-accordeon,
+.nx-entete-application,
+.nx-entete-canvas,
+.nx-zone-sql {
+  padding-top: 0.75rem;
+  padding-bottom: 0.75rem;
+}
+.nx-bouton-demarrer {
+  padding-top: 0.875rem;
+  padding-bottom: 0.875rem;
+}
+.nx-corps-accordeon,
+.nx-entete-barre-laterale {
+  padding-top: 1rem;
+  padding-bottom: 1rem;
+}
+.nx-contenu-principal {
+  padding-top: 1.25rem;
+  padding-bottom: 1.25rem;
+}
+.nx-ecran-demarrage {
+  padding-top: 2rem;
+  padding-bottom: 2rem;
+}
+.nx-application,
+.nx-barre-laterale {
+  padding-bottom: 3rem;
+}
+.nx-section-laterale {
+  padding-bottom: 0.75rem;
+}
+.nx-corps-barre-laterale {
+  padding-bottom: 1rem;
+}
+.nx-bouton-mentor-flottant {
+  padding-left: 0.375rem;
+}
+.nx-liste-remarques {
+  padding-left: 1rem;
+}
+.nx-liste-a-puces {
+  padding-left: 1.25rem;
+}
+.nx-bouton-mentor-flottant {
+  padding-right: 0.875rem;
+}
+.nx-pied-composeur {
+  padding-top: 0.625rem;
+}
+.nx-entete-accordeon,
+.nx-option-mode,
+.nx-session-historique,
+.nx-suggestion-chat {
+  text-align: left;
+}
+.nx-diagramme-vide,
+.nx-ecran-demarrage {
+  text-align: center;
+}
+.nx-badge-humeur {
+  font-size: 10px;
+}
+.nx-texte-statut {
+  font-size: 11px;
+}
+.nx-bouton-demarrer,
+.nx-bulle-assistant,
+.nx-bulle-utilisateur,
+.nx-champ-dialogue-libre,
+.nx-champ-message,
+.nx-texte-demarrage,
+.nx-texte-intro,
+.nx-texte-standard,
+.nx-texte-transcription,
+.nx-titre-application,
+.nx-titre-marque,
+.nx-titre-panneau,
+.nx-zone-saisie-exercice {
+  font-size: 0.875rem;
+  line-height: 1.25rem;
+}
+.nx-titre-demarrage {
+  font-size: 1.25rem;
+  line-height: 1.75rem;
+}
+.nx-aide-champ,
+.nx-aide-champ-espacee,
+.nx-alerte-api,
+.nx-auteur-message,
+.nx-badge-canvas,
+.nx-badge-diagramme,
+.nx-badge-ia,
+.nx-badge-mentor,
+.nx-badge-statut-dialogue,
+.nx-bandeau-rapport,
+.nx-barre-enregistrement,
+.nx-barre-enregistrement-libre,
+.nx-barre-outils-apercu,
+.nx-barre-statut-canvas,
+.nx-barre-transcription,
+.nx-bouton-aller-mentor,
+.nx-bouton-arreter-enregistrement,
+.nx-bouton-envoyer-message,
+.nx-bouton-lancer-audit,
+.nx-bouton-mentor-flottant,
+.nx-bouton-nouvelle-session,
+.nx-bouton-outil,
+.nx-bouton-outil-large,
+.nx-bouton-proposer-sql,
+.nx-bouton-valider-json,
+.nx-bulle-attente,
+.nx-cadre-erreur-diagramme,
+.nx-cadre-remarque,
+.nx-cadre-vide,
+.nx-carte-audit-rapide,
+.nx-carte-entite,
+.nx-champ-select,
+.nx-entete-accordeon,
+.nx-entete-liste,
+.nx-etiquette-champ,
+.nx-etiquette-message,
+.nx-etiquette-piece-jointe,
+.nx-etiquette-section,
+.nx-ligne-historique,
+.nx-ligne-infos-saisie,
+.nx-ligne-parametre,
+.nx-ligne-statut,
+.nx-liste-constats,
+.nx-liste-journal,
+.nx-note-information,
+.nx-onglet,
+.nx-onglet-niveau,
+.nx-option-methode,
+.nx-option-mode,
+.nx-parcours-progression,
+.nx-piece-jointe-audit,
+.nx-piece-jointe-libre,
+.nx-pied-zone-saisie,
+.nx-suggestion-chat,
+.nx-surtitre-demarrage,
+.nx-texte-annexe,
+.nx-texte-constat,
+.nx-texte-diagramme,
+.nx-texte-petit,
+.nx-texte-secondaire,
+.nx-texte-vide,
+.nx-texte-visible-sm,
+.nx-titre-canvas,
+.nx-titre-section-laterale,
+.nx-titre-transcription,
+.nx-toast-robot,
+.nx-zone-json,
+.nx-zone-sql {
+  font-size: 0.75rem;
+  line-height: 1rem;
+}
+.nx-titre-application,
+.nx-titre-canvas,
+.nx-titre-demarrage,
+.nx-titre-entite,
+.nx-titre-marque {
+  font-weight: 700;
+}
+.nx-badge-canvas,
+.nx-badge-mentor,
+.nx-bouton-aller-mentor,
+.nx-bouton-outil,
+.nx-bouton-outil-large,
+.nx-etiquette-message,
+.nx-ligne-parametre,
+.nx-nom-fichier-audit,
+.nx-pastille-methode,
+.nx-texte-annexe,
+.nx-texte-demarrage,
+.nx-texte-medium {
+  font-weight: 500;
+}
+.nx-auteur-message,
+.nx-badge-audit,
+.nx-badge-diagramme,
+.nx-badge-humeur,
+.nx-badge-ia,
+.nx-badge-statut-dialogue,
+.nx-bouton-arreter-enregistrement,
+.nx-bouton-demarrer,
+.nx-bouton-envoyer-message,
+.nx-bouton-lancer-audit,
+.nx-bouton-mentor-flottant,
+.nx-bouton-nouvelle-session,
+.nx-bouton-proposer-sql,
+.nx-bouton-telecharger,
+.nx-bouton-valider-json,
+.nx-emphase-claire,
+.nx-entete-accordeon,
+.nx-etiquette-champ,
+.nx-etiquette-piece-jointe,
+.nx-etiquette-section,
+.nx-gras,
+.nx-lien-important,
+.nx-lien-retour,
+.nx-ligne-statut,
+.nx-onglet,
+.nx-surtitre-demarrage,
+.nx-titre-constat,
+.nx-titre-liste,
+.nx-titre-panneau,
+.nx-titre-section-laterale,
+.nx-titre-suggestion,
+.nx-titre-transcription {
+  font-weight: 600;
+}
+.nx-bulle-assistant,
+.nx-bulle-utilisateur,
+.nx-note-information,
+.nx-texte-constat,
+.nx-texte-demarrage,
+.nx-texte-diagramme,
+.nx-texte-intro,
+.nx-texte-transcription,
+.nx-texte-vide,
+.nx-toast-robot,
+.nx-zone-json,
+.nx-zone-saisie-exercice,
+.nx-zone-sql {
+  line-height: 1.625;
+}
+.nx-aide-champ,
+.nx-aide-champ-espacee,
+.nx-texte-statut {
+  line-height: 1.375;
+}
+.nx-titre-application,
+.nx-titre-canvas,
+.nx-titre-demarrage,
+.nx-titre-marque {
+  letter-spacing: -0.025em;
+}
+.nx-surtitre-demarrage {
+  letter-spacing: 0.025em;
+}
+.nx-surtitre-demarrage {
+  --nx-text-opacity: 1;
+  color: rgb(0 166 160 / var(--nx-text-opacity, 1));
+}
+.nx-apercu-canvas,
+.nx-apercu-diagramme {
+  --nx-text-opacity: 1;
+  color: rgb(32 41 54 / var(--nx-text-opacity, 1));
+}
+.nx-diagramme-vide {
+  --nx-text-opacity: 1;
+  color: rgb(82 97 112 / var(--nx-text-opacity, 1));
+}
+.nx-illustration-vide {
+  --nx-text-opacity: 1;
+  color: rgb(139 159 172 / var(--nx-text-opacity, 1));
+}
+.nx-texte-secondaire {
+  --nx-text-opacity: 1;
+  color: rgb(183 198 207 / var(--nx-text-opacity, 1));
+}
+.nx-emphase-claire,
+.nx-texte-demarrage,
+.nx-titre-demarrage {
+  --nx-text-opacity: 1;
+  color: rgb(237 244 244 / var(--nx-text-opacity, 1));
+}
+.nx-bouton-demarrer,
+.nx-bouton-envoyer-message,
+.nx-bouton-lancer-audit,
+.nx-bouton-nouvelle-session,
+.nx-bouton-proposer-sql {
+  --nx-text-opacity: 1;
+  color: rgb(255 255 255 / var(--nx-text-opacity, 1));
+}
+.nx-lien-important,
+.nx-lien-retour,
+.nx-souligne {
+  text-decoration-line: underline;
+}
+.nx-lien-retour {
+  text-underline-offset: 2px;
+}
+.nx-bandeau-demarrage,
+.nx-toast-robot {
+  --nx-shadow: 0 25px 50px -12px rgb(0 0 0 / 0.25);
+  --nx-shadow-colored: 0 25px 50px -12px var(--nx-shadow-color);
+  box-shadow: var(--nx-ring-offset-shadow, 0 0 #0000),
+    var(--nx-ring-shadow, 0 0 #0000), var(--nx-shadow);
+}
+.nx-halo-robot {
+  --nx-blur: blur(40px);
+  filter: var(--nx-blur) var(--nx-brightness) var(--nx-contrast)
+    var(--nx-grayscale) var(--nx-hue-rotate) var(--nx-invert) var(--nx-saturate)
+    var(--nx-sepia) var(--nx-drop-shadow);
+}
+.nx-bandeau-demarrage,
+.nx-entete-application {
+  --nx-backdrop-blur: blur(12px);
+  -webkit-backdrop-filter: var(--nx-backdrop-blur) var(--nx-backdrop-brightness)
+    var(--nx-backdrop-contrast) var(--nx-backdrop-grayscale)
+    var(--nx-backdrop-hue-rotate) var(--nx-backdrop-invert)
+    var(--nx-backdrop-opacity) var(--nx-backdrop-saturate)
+    var(--nx-backdrop-sepia);
+  backdrop-filter: var(--nx-backdrop-blur) var(--nx-backdrop-brightness)
+    var(--nx-backdrop-contrast) var(--nx-backdrop-grayscale)
+    var(--nx-backdrop-hue-rotate) var(--nx-backdrop-invert)
+    var(--nx-backdrop-opacity) var(--nx-backdrop-saturate)
+    var(--nx-backdrop-sepia);
+}
+.nx-bouton-arreter-enregistrement,
+.nx-bouton-demarrer,
+.nx-bouton-envoyer-message,
+.nx-bouton-lancer-audit,
+.nx-bouton-mentor-flottant,
+.nx-bouton-nouvelle-session,
+.nx-bouton-proposer-sql,
+.nx-bouton-retirer-piece,
+.nx-composeur-audit,
+.nx-onglet,
+.nx-suggestion-chat {
+  transition-property:
+    color,
+    background-color,
+    border-color,
+    text-decoration-color,
+    fill,
+    stroke,
+    opacity,
+    box-shadow,
+    transform,
+    filter,
+    -webkit-backdrop-filter;
+  transition-property: color, background-color, border-color,
+    text-decoration-color, fill, stroke, opacity, box-shadow, transform, filter,
+    backdrop-filter;
+  transition-property:
+    color,
+    background-color,
+    border-color,
+    text-decoration-color,
+    fill,
+    stroke,
+    opacity,
+    box-shadow,
+    transform,
+    filter,
+    backdrop-filter,
+    -webkit-backdrop-filter;
+  transition-timing-function: cubic-bezier(0.4, 0, 0.2, 1);
+  transition-duration: 150ms;
+}
+.nx-barre-laterale {
+  transition-property: transform;
+  transition-timing-function: cubic-bezier(0.4, 0, 0.2, 1);
+  transition-duration: 150ms;
+}
+.nx-barre-laterale {
+  transition-duration: 200ms;
+}
+.nx-bouton-demarrer:hover,
+.nx-bouton-mentor-flottant:hover {
+  --nx-scale-x: 1.03;
+  --nx-scale-y: 1.03;
+  transform: translate(var(--nx-translate-x), var(--nx-translate-y))
+    rotate(var(--nx-rotate)) skewX(var(--nx-skew-x)) skewY(var(--nx-skew-y))
+    scaleX(var(--nx-scale-x)) scaleY(var(--nx-scale-y));
+}
+.nx-bouton-retirer-piece:hover {
+  opacity: 0.75;
+}
+.nx-bouton-demarrer:hover {
+  opacity: 0.95;
+}
+.nx-champ-dialogue-libre:focus,
+.nx-champ-message:focus,
+.nx-zone-saisie-exercice:focus {
+  outline: 2px solid transparent;
+  outline-offset: 2px;
+}
+.nx-champ-select:disabled {
+  cursor: not-allowed;
+}
+.nx-champ-select:disabled {
+  opacity: 0.45;
+}
+@media (min-width: 640px) {
+  .nx-texte-visible-sm {
+    display: block;
+  }
+  .nx-separateur-saisie {
+    display: inline-block;
+  }
+  .nx-visible-sm-inline {
+    display: inline;
+  }
+  .nx-badge-mentor {
+    display: inline-flex;
+  }
+  .nx-robot-accueil {
+    height: 470px;
+  }
+  .nx-grille-suggestions {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+  .nx-contenu-principal {
+    padding-left: 1.5rem;
+    padding-right: 1.5rem;
+  }
+  .nx-titre-demarrage {
+    font-size: 1.5rem;
+    line-height: 2rem;
+  }
+  .nx-titre-application {
+    font-size: 1rem;
+    line-height: 1.5rem;
+  }
+  .nx-texte-vide {
+    font-size: 0.875rem;
+    line-height: 1.25rem;
+  }
+}
+@media (min-width: 768px) {
+  .nx-visible-md-inline {
+    display: inline;
+  }
+  .nx-parcours-progression {
+    display: flex;
+  }
+  .nx-grille-cartes-trois {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+}
+@media (min-width: 1024px) {
+  .nx-barre-laterale {
+    position: static;
+  }
+  .nx-bouton-fermer-lateral,
+  .nx-bouton-menu,
+  .nx-voile-lateral {
+    display: none;
+  }
+  .nx-barre-laterale {
+    min-height: 100vh;
+  }
+  .nx-barre-laterale-repliee {
+    --nx-translate-x: 0px;
+    transform: translate(var(--nx-translate-x), var(--nx-translate-y))
+      rotate(var(--nx-rotate)) skewX(var(--nx-skew-x)) skewY(var(--nx-skew-y))
+      scaleX(var(--nx-scale-x)) scaleY(var(--nx-scale-y));
+  }
+}
+@media (min-width: 1280px) {
+  .nx-canvas-affiche-xl {
+    display: flex;
+  }
+  .nx-masque-xl {
+    display: none;
+  }
+  .nx-panneau-canvas {
+    width: 410px;
+  }
+  .nx-zone-travail {
+    flex-direction: row;
+  }
+  .nx-panneau-canvas {
+    border-left-width: 1px;
+  }
+  .nx-panneau-canvas {
+    border-top-width: 0px;
+  }
+}
+
+/* 2. Styles maison du thème et des animations */
+* {
+  box-sizing: border-box;
+}
+html,
+body {
+  margin: 0;
+  padding: 0;
+}
+
+/* Palette IA dernier cri (type Claude / Linear / Gemini Canvas) */
+#nx-root[data-theme="dark"] {
+  --bg: #202936;
+  --sidebar: #202936;
+  --surface: #242e3f;
+  --card: #2a3547;
+  --card-elev: #334055;
+  --border: rgba(183, 198, 207, 0.14);
+  --border-strong: rgba(183, 198, 207, 0.26);
+  --text: #edf4f4;
+  --muted: #b7c6cf;
+  --soft: #8b9fac;
+  --primary: #202936;
+  --primary-2: #526170;
+  --primary-soft: rgba(0, 166, 160, 0.16);
+  --accent: #00a6a0;
+  --accent-soft: rgba(0, 166, 160, 0.12);
+  --success: #00a6a0;
+  --success-soft: rgba(107, 213, 196, 0.13);
+  --warning: #00a6a0;
+  --warning-soft: rgba(0, 166, 160, 0.13);
+  --error: #ff8794;
+  --error-soft: rgba(255, 135, 148, 0.13);
+  --code-bg: #0f1620;
+  --code-text: #d7e4e5;
+  --shadow: 0 20px 50px rgba(0, 0, 0, 0.45);
+  --glow: 0 0 28px rgba(0, 166, 160, 0.28);
+  --composer-bg: #293647;
+  color-scheme: dark;
+}
+
+#nx-root[data-theme="light"] {
+  --bg: #edf4f4;
+  --sidebar: #edf4f4;
+  --surface: #edf4f4;
+  --card: #edf4f4;
+  --card-elev: #d9e7ea;
+  --border: rgba(32, 41, 54, 0.09);
+  --border-strong: rgba(32, 41, 54, 0.16);
+  --text: #202936;
+  --muted: #526170;
+  --soft: #8b9fac;
+  --primary: #202936;
+  --primary-2: #526170;
+  --primary-soft: rgba(32, 41, 54, 0.1);
+  --accent: #8a6500;
+  --accent-soft: rgba(0, 166, 160, 0.1);
+  --success: #007a72;
+  --success-soft: rgba(0, 122, 114, 0.1);
+  --warning: #8a6500;
+  --warning-soft: rgba(208, 158, 47, 0.1);
+  --error: #b42318;
+  --error-soft: rgba(180, 35, 24, 0.09);
+  --code-bg: #202936;
+  --code-text: #d7e4e5;
+  --shadow: 0 12px 32px rgba(32, 41, 54, 0.08);
+  --glow: 0 10px 26px rgba(32, 41, 54, 0.18);
+  --composer-bg: #edf4f4;
+  color-scheme: light;
+}
+
+#nx-root {
+  background: var(--bg);
+  color: var(--text);
+  transition:
+    background-color 0.25s ease,
+    color 0.25s ease;
+}
+
+.mono {
+  font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+}
+.nx-grad {
+  background: linear-gradient(135deg, var(--primary), var(--primary-2));
+}
+.nx-grad-text {
+  background: linear-gradient(135deg, var(--primary), var(--accent));
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+}
+.nx-ring {
+  background: linear-gradient(135deg, var(--primary), var(--accent));
+  padding: 2px;
+}
+
+/* Animations fluides */
+@keyframes robotFloat {
+  0%,
+  100% {
+    transform: translateY(0px) rotate(0deg);
+  }
+  50% {
+    transform: translateY(-10px) rotate(0.6deg);
+  }
+}
+@keyframes haloPulse {
+  0%,
+  100% {
+    opacity: 0.45;
+    transform: scale(0.95);
+  }
+  50% {
+    opacity: 0.9;
+    transform: scale(1.06);
+  }
+}
+@keyframes idleBob {
+  0%,
+  100% {
+    transform: translateY(0);
+  }
+  50% {
+    transform: translateY(-2.5px);
+  }
+}
+@keyframes fadeUp {
+  from {
+    opacity: 0;
+    transform: translateY(8px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+@keyframes splashOut {
+  from {
+    opacity: 1;
+    transform: scale(1);
+  }
+  to {
+    opacity: 0;
+    transform: scale(1.04);
+    filter: blur(4px);
+  }
+}
+@keyframes spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+@keyframes pulseDot {
+  0%,
+  100% {
+    opacity: 0.3;
+    transform: scale(0.85);
+  }
+  50% {
+    opacity: 1;
+    transform: scale(1.1);
+  }
+}
+@keyframes ringGlow {
+  0%,
+  100% {
+    box-shadow: 0 0 0 0 rgba(0, 166, 160, 0.35);
+  }
+  50% {
+    box-shadow: 0 0 0 6px rgba(0, 166, 160, 0);
+  }
+}
+@keyframes waveBar {
+  0%,
+  100% {
+    transform: scaleY(0.35);
+    opacity: 0.55;
+  }
+  50% {
+    transform: scaleY(1);
+    opacity: 1;
+  }
+}
+.wave-bar {
+  display: inline-block;
+  width: 3px;
+  height: 14px;
+  border-radius: 999px;
+  background: var(--error);
+  animation: waveBar 0.85s ease-in-out infinite;
+}
+.nx-drag-over {
+  border-color: var(--accent) !important;
+  box-shadow:
+    0 0 0 3px var(--accent-soft),
+    var(--shadow) !important;
+}
+
+.halo-pulse {
+  animation: haloPulse 3.6s ease-in-out infinite;
+}
+.fade-up {
+  animation: fadeUp 0.28s ease-out both;
+}
+.splash-exit {
+  animation: splashOut 0.42s ease-in forwards;
+  pointer-events: none;
+}
+.fa-spin {
+  animation: spin 0.9s linear infinite;
+}
+.pulse-dot {
+  animation: pulseDot 1.3s ease-in-out infinite;
+}
+.ring-glow {
+  animation: ringGlow 2.4s ease-in-out infinite;
+}
+
+.splash-bg {
+  background: radial-gradient(
+      circle at 50% 34%,
+      rgba(0, 166, 160, 0.26) 0%,
+      rgba(11, 16, 29, 0) 50%
+    ),
+    radial-gradient(
+      circle at 50% 82%,
+      rgba(0, 166, 160, 0.16) 0%,
+      rgba(11, 16, 29, 0) 45%
+    ),
+    #202936;
+}
+
+.thin-scroll::-webkit-scrollbar {
+  width: 6px;
+  height: 6px;
+}
+.thin-scroll::-webkit-scrollbar-thumb {
+  background: var(--border-strong);
+  border-radius: 999px;
+}
+.thin-scroll::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+.nx-pill {
+  border: 1px solid var(--border);
+  background: var(--surface);
+  color: var(--muted);
+  border-radius: 10px;
+  transition: all 0.15s ease;
+}
+.nx-pill:hover:not(:disabled) {
+  border-color: var(--border-strong);
+  color: var(--text);
+}
+.nx-pill.active {
+  border-color: var(--primary);
+  background: var(--primary-soft);
+  color: var(--text);
+  font-weight: 600;
+}
+.nx-pill:disabled {
+  opacity: 0.42;
+  cursor: not-allowed;
+}
+
+.nx-input {
+  background: var(--surface);
+  border: 1px solid var(--border-strong);
+  border-radius: 12px;
+  color: var(--text);
+  transition:
+    border-color 0.15s ease,
+    box-shadow 0.15s ease;
+}
+.nx-input:focus {
+  outline: none;
+  border-color: var(--primary);
+  box-shadow: 0 0 0 3px var(--primary-soft);
+}
+
+.nx-glass {
+  background: var(--composer-bg);
+  border: 1px solid var(--border-strong);
+  box-shadow: var(--shadow);
+}
+
+/* 3. Styles du robot et des composants */
+#nx-root[data-theme="light"] {
+  --bg: #edf4f4;
+  --card: #fff;
+  --border: #d5e2e4;
+  --text: #202936;
+  --muted: #526170;
+  --primary: #202936;
+  --primary-2: #526170;
+  --primary-soft: rgba(32, 41, 54, 0.1);
+  --accent: #006e6b;
+  --accent-soft: rgba(32, 41, 54, 0.08);
+  --success: #007a72;
+  --warning: #8a6500;
+  --error: #b42318;
+}
+#nx-root[data-theme="dark"] {
+  --primary: #202936;
+  --primary-2: #526170;
+  --primary-soft: rgba(32, 41, 54, 0.2);
+  --accent: #00a6a0;
+  --accent-soft: rgba(0, 166, 160, 0.12);
+}
+#nx-root {
+  font-family: Inter, system-ui, sans-serif;
+}
+.mono,
+pre,
+code,
+#jsonEditor,
+#mermaidBox,
+#sqlBox {
+  font-family: "JetBrains Mono", monospace;
+}
+.splash-bg {
+  background: radial-gradient(
+      circle at 50% 40%,
+      rgba(0, 166, 160, 0.18),
+      transparent 55%
+    ),
+    #202936;
+}
+
+/* ================================================================
+       ROBOT NEXORA - l'image fournie, animée selon les choix
+       ================================================================ */
+.nxbot {
+  position: relative;
+  display: inline-block;
+  line-height: 0;
+  isolation: isolate;
+}
+.nxbot .nxbot-img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+  user-select: none;
+  -webkit-user-drag: none;
+  pointer-events: none;
+}
+.nxbot.bot-full {
+  will-change: transform;
+}
+.nx-rig .nx-rig-base,
+.nx-rig .nx-rig-arm {
+  will-change: transform;
+}
+.nxbot.bot-full .nxbot-img {
+  width: auto;
+  max-width: 100%;
+}
+.nx-rig .nx-rig-base {
+  height: 100%;
+  width: auto;
+  max-width: 100%;
+}
+.nx-rig .nx-rig-arm {
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+  pointer-events: none;
+  user-select: none;
+  -webkit-user-drag: none;
+}
+.nx-rig .nx-rig-hand {
+  transform-origin: 23.915% 38.036%;
+}
+.nx-rig .nx-rig-forearm {
+  transform-origin: 95.662% 79.375%;
+}
+.nxbot.bot-avatar {
+  border-radius: 999px;
+  background: radial-gradient(circle at 50% 30%, #323e51 0%, #202936 78%);
+  box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.09);
+}
+.nxbot.bot-avatar .nxbot-img {
+  object-fit: cover;
+  object-position: 50% 50%;
+  border-radius: 999px;
+}
+.nxbot.bot-avatar::after {
+  content: "";
+  position: absolute;
+  inset: -3px;
+  border-radius: 999px;
+  border: 1.5px solid transparent;
+  pointer-events: none;
+  opacity: 0;
+  transition:
+    opacity 0.2s ease,
+    border-color 0.2s ease;
+}
+.nxbot.bot-full::before {
+  content: "";
+  position: absolute;
+  z-index: 2;
+  left: 16%;
+  right: 16%;
+  top: 18%;
+  height: 2px;
+  border-radius: 999px;
+  opacity: 0;
+  pointer-events: none;
+  background: linear-gradient(90deg, transparent, #00a6a0, transparent);
+  box-shadow: 0 0 16px rgba(0, 166, 160, 0.9);
+}
+
+@keyframes nxBotFloat {
+  0%,
+  100% {
+    transform: translateY(0);
+  }
+  50% {
+    transform: translateY(-6px);
+  }
+}
+@keyframes nxBotBreath {
+  0%,
+  100% {
+    transform: scale(1);
+  }
+  50% {
+    transform: scale(1.035);
+  }
+}
+@keyframes nxBotGreet {
+  0%,
+  100% {
+    transform: translateY(0) rotate(0);
+  }
+  50% {
+    transform: translateY(-7px) rotate(-1deg);
+  }
+}
+@keyframes nxBotListen {
+  0%,
+  100% {
+    transform: rotate(0);
+  }
+  50% {
+    transform: rotate(-2.2deg) translateY(-1px);
+  }
+}
+@keyframes nxBotThink {
+  0%,
+  100% {
+    transform: translateY(0) rotate(0);
+  }
+  28% {
+    transform: translateY(-2px) rotate(-1.2deg);
+  }
+  72% {
+    transform: translateY(-1px) rotate(1.2deg);
+  }
+}
+@keyframes nxBotTalk {
+  0%,
+  100% {
+    transform: translateY(0) scale(1);
+  }
+  45% {
+    transform: translateY(-3px) scale(1.015);
+  }
+  70% {
+    transform: translateY(1px) scale(0.998);
+  }
+}
+@keyframes nxBotWin {
+  0%,
+  100% {
+    transform: translateY(0) scale(1);
+  }
+  32% {
+    transform: translateY(-12px) scale(1.04);
+  }
+  56% {
+    transform: translateY(0) scale(0.995);
+  }
+  74% {
+    transform: translateY(-5px) scale(1.02);
+  }
+}
+@keyframes nxBotSorry {
+  0%,
+  100% {
+    transform: translateY(3px) rotate(-1.3deg);
+  }
+  50% {
+    transform: translateY(5px) rotate(-2deg);
+  }
+}
+@keyframes nxBotAck {
+  0% {
+    transform: translateY(0) scale(1);
+  }
+  30% {
+    transform: translateY(-7px) scale(1.035) rotate(-1deg);
+  }
+  62% {
+    transform: translateY(1px) scale(0.995);
+  }
+  100% {
+    transform: translateY(0) scale(1);
+  }
+}
+@keyframes nxScan {
+  0% {
+    top: 14%;
+    opacity: 0;
+  }
+  12% {
+    opacity: 0.9;
+  }
+  88% {
+    opacity: 0.9;
+  }
+  100% {
+    top: 84%;
+    opacity: 0;
+  }
+}
+@keyframes nxListenRing {
+  0%,
+  100% {
+    box-shadow: 0 0 0 0 rgba(0, 166, 160, 0.38);
+  }
+  50% {
+    box-shadow: 0 0 0 5px rgba(0, 166, 160, 0);
+  }
+}
+@keyframes nxThinkRing {
+  0% {
+    border-color: rgba(0, 166, 160, 0);
+    border-top-color: #00a6a0;
+    border-right-color: #526170;
+  }
+  100% {
+    border-color: rgba(0, 166, 160, 0);
+    border-top-color: #00a6a0;
+    border-right-color: #526170;
+  }
+}
+@keyframes nxChoiceRing {
+  0% {
+    box-shadow: 0 0 0 0 rgba(0, 166, 160, 0.55);
+    opacity: 1;
+  }
+  100% {
+    box-shadow: 0 0 0 13px rgba(0, 166, 160, 0);
+    opacity: 0;
+  }
+}
+
+@keyframes nxHandIdle {
+  0%,
+  100% {
+    transform: rotate(0deg);
+  }
+  50% {
+    transform: rotate(-2deg);
+  }
+}
+@keyframes nxHandGreet {
+  0%,
+  100% {
+    transform: rotate(0deg);
+  }
+  20% {
+    transform: rotate(-14deg);
+  }
+  40% {
+    transform: rotate(-4deg);
+  }
+  60% {
+    transform: rotate(-17deg);
+  }
+  80% {
+    transform: rotate(-5deg);
+  }
+}
+@keyframes nxHandListen {
+  0%,
+  100% {
+    transform: rotate(0deg);
+  }
+  50% {
+    transform: rotate(-4deg);
+  }
+}
+@keyframes nxHandThink {
+  0%,
+  100% {
+    transform: rotate(0deg);
+  }
+  28% {
+    transform: rotate(-5deg);
+  }
+  58% {
+    transform: rotate(0deg);
+  }
+  78% {
+    transform: rotate(-2deg);
+  }
+}
+@keyframes nxHandTalk {
+  0%,
+  100% {
+    transform: rotate(0deg);
+  }
+  25% {
+    transform: rotate(-8deg);
+  }
+  50% {
+    transform: rotate(-1deg);
+  }
+  75% {
+    transform: rotate(-6deg);
+  }
+}
+@keyframes nxHandWin {
+  0%,
+  100% {
+    transform: rotate(0deg);
+  }
+  20% {
+    transform: rotate(-16deg);
+  }
+  44% {
+    transform: rotate(-3deg);
+  }
+  68% {
+    transform: rotate(-14deg);
+  }
+}
+@keyframes nxHandSorry {
+  0%,
+  100% {
+    transform: rotate(0deg);
+  }
+  50% {
+    transform: rotate(2deg);
+  }
+}
+@keyframes nxHandAck {
+  0% {
+    transform: rotate(0deg);
+  }
+  35% {
+    transform: rotate(-8deg);
+  }
+  70% {
+    transform: rotate(-1deg);
+  }
+  100% {
+    transform: rotate(0deg);
+  }
+}
+@keyframes nxForearmIdle {
+  0%,
+  100% {
+    transform: rotate(0deg);
+  }
+  50% {
+    transform: rotate(1.2deg);
+  }
+}
+@keyframes nxForearmTalk {
+  0%,
+  100% {
+    transform: rotate(0deg);
+  }
+  50% {
+    transform: rotate(2deg);
+  }
+}
+@keyframes nxForearmWin {
+  0%,
+  100% {
+    transform: rotate(0deg);
+  }
+  40% {
+    transform: rotate(5deg);
+  }
+  70% {
+    transform: rotate(-2deg);
+  }
+}
+@keyframes nxForearmAck {
+  0% {
+    transform: rotate(0deg);
+  }
+  50% {
+    transform: rotate(2deg);
+  }
+  100% {
+    transform: rotate(0deg);
+  }
+}
+
+#nx-root .nx-rig .nx-rig-hand {
+  animation: nxHandIdle 4.6s ease-in-out infinite;
+}
+#nx-root .nx-rig .nx-rig-forearm {
+  animation: nxForearmIdle 5.4s ease-in-out infinite;
+}
+#nx-root[data-bot="greet"] .nx-rig .nx-rig-hand {
+  animation: nxHandGreet 1.6s ease-in-out infinite;
+}
+#nx-root[data-bot="listen"] .nx-rig .nx-rig-hand {
+  animation: nxHandListen 3.2s ease-in-out infinite;
+}
+#nx-root[data-bot="think"] .nx-rig .nx-rig-hand {
+  animation: nxHandThink 2.1s ease-in-out infinite;
+}
+#nx-root[data-bot="talk"] .nx-rig .nx-rig-hand {
+  animation: nxHandTalk 1.25s ease-in-out infinite;
+}
+#nx-root[data-bot="talk"] .nx-rig .nx-rig-forearm {
+  animation: nxForearmTalk 1.5s ease-in-out infinite;
+}
+#nx-root[data-bot="win"] .nx-rig .nx-rig-hand {
+  animation: nxHandWin 1.35s ease-in-out infinite;
+}
+#nx-root[data-bot="win"] .nx-rig .nx-rig-forearm {
+  animation: nxForearmWin 1.35s ease-in-out infinite;
+}
+#nx-root[data-bot="sorry"] .nx-rig .nx-rig-hand {
+  animation: nxHandSorry 2.8s ease-in-out infinite;
+}
+#nx-root[data-bot="ack"] .nx-rig .nx-rig-hand {
+  animation: nxHandAck 0.8s ease-out both;
+}
+#nx-root[data-bot="ack"] .nx-rig .nx-rig-forearm {
+  animation: nxForearmAck 0.8s ease-out both;
+}
+
+#nx-root[data-bot="idle"] .nxbot.bot-full {
+  animation: nxBotFloat 4.6s ease-in-out infinite;
+}
+#nx-root[data-bot="idle"] .nxbot.bot-avatar {
+  animation: nxBotBreath 3.8s ease-in-out infinite;
+}
+#nx-root[data-bot="greet"] .nxbot.bot-full {
+  animation: nxBotGreet 2.8s ease-in-out infinite;
+}
+#nx-root[data-bot="greet"] .nxbot.bot-avatar {
+  animation: nxBotBreath 2.4s ease-in-out infinite;
+}
+#nx-root[data-bot="listen"] .nxbot {
+  animation: nxBotListen 2.8s ease-in-out infinite;
+}
+#nx-root[data-bot="think"] .nxbot {
+  animation: nxBotThink 2.1s ease-in-out infinite;
+}
+#nx-root[data-bot="think"] .nxbot.bot-full::before {
+  animation: nxScan 2.1s linear infinite;
+}
+#nx-root[data-bot="think"] .nxbot.bot-avatar::after {
+  opacity: 1;
+  animation: nxThinkRing 0.9s linear infinite;
+}
+#nx-root[data-bot="talk"] .nxbot {
+  animation: nxBotTalk 0.62s ease-in-out infinite;
+}
+#nx-root[data-bot="win"] .nxbot {
+  animation: nxBotWin 1.35s ease-in-out infinite;
+}
+#nx-root[data-bot="win"] .nxbot.bot-avatar::after {
+  opacity: 1;
+  border-color: rgba(0, 166, 160, 0.9);
+}
+#nx-root[data-bot="sorry"] .nxbot {
+  animation: nxBotSorry 2.8s ease-in-out infinite;
+  opacity: 0.86;
+}
+#nx-root[data-bot="sorry"] .nxbot.bot-avatar::after {
+  opacity: 1;
+  border-color: var(--error);
+}
+#nx-root[data-bot="ack"] .nxbot {
+  animation: nxBotAck 0.8s ease-out both;
+}
+#nx-root[data-bot="listen"] .nxbot.bot-avatar::after {
+  opacity: 1;
+  animation: nxListenRing 1.8s ease-in-out infinite;
+}
+#nx-root.nx-choice-pulse .nxbot.bot-avatar::after {
+  opacity: 1;
+  animation: nxChoiceRing 0.85s ease-out both;
+}
+#nx-root.nx-choice-pulse .nxbot.bot-full::before {
+  animation: nxChoiceRing 0.85s ease-out both;
+}
+
+#botMoodChip {
+  white-space: nowrap;
+  transition:
+    background-color 0.2s,
+    border-color 0.2s,
+    color 0.2s;
+}
+#botStatusText.nx-status-pop {
+  animation: nxStatusPop 0.5s ease-out both;
+}
+@keyframes nxStatusPop {
+  from {
+    opacity: 0.3;
+    transform: translateY(5px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  #nx-root * {
+    animation: none !important;
+    transition: none !important;
+  }
+}
+
+/* 4. Palette de couleurs finale */
+#nx-root[data-theme="light"] {
+  --bg: #edf4f4;
+  --sidebar: #ffffff;
+  --surface: #e2eef0;
+  --card: #ffffff;
+  --card-elev: #d6e4e8;
+  --border: rgba(32, 41, 54, 0.14);
+  --border-strong: rgba(32, 41, 54, 0.27);
+  --text: #202936;
+  --muted: #526170;
+  --soft: #748b99;
+  --primary: #202936;
+  --primary-2: #526170;
+  --primary-soft: rgba(32, 41, 54, 0.09);
+  --accent: #006e6b;
+  --accent-soft: rgba(0, 166, 160, 0.16);
+  --success: #007a72;
+  --success-soft: rgba(0, 166, 160, 0.12);
+  --warning: #8a6100;
+  --warning-soft: rgba(210, 158, 47, 0.16);
+  --error: #b42318;
+  --error-soft: rgba(180, 35, 24, 0.1);
+  --code-bg: #202936;
+  --code-text: #edf4f4;
+  --shadow: 0 12px 32px rgba(0, 166, 160, 0.14);
+  --glow: 0 10px 26px rgba(0, 166, 160, 0.24);
+  --composer-bg: #ffffff;
+  --lime: #00a6a0;
+  --on-primary: #edf4f4;
+}
+#nx-root[data-theme="dark"] {
+  --bg: #202936;
+  --sidebar: #1b2330;
+  --surface: #242e3f;
+  --card: #2a3546;
+  --card-elev: #334055;
+  --border: rgba(237, 244, 244, 0.15);
+  --border-strong: rgba(237, 244, 244, 0.27);
+  --text: #edf4f4;
+  --muted: #b7c6cf;
+  --soft: #8b9fac;
+  --primary: #00a6a0;
+  --primary-2: #61d5d0;
+  --primary-soft: rgba(0, 166, 160, 0.16);
+  --accent: #00a6a0;
+  --accent-soft: rgba(0, 166, 160, 0.13);
+  --success: #6bd5c4;
+  --success-soft: rgba(107, 213, 196, 0.13);
+  --warning: #f2c45b;
+  --warning-soft: rgba(242, 196, 91, 0.14);
+  --error: #ff8c99;
+  --error-soft: rgba(255, 140, 153, 0.14);
+  --code-bg: #131c29;
+  --code-text: #edf4f4;
+  --shadow: 0 20px 50px rgba(0, 0, 0, 0.5);
+  --glow: 0 0 28px rgba(0, 166, 160, 0.25);
+  --composer-bg: #253041;
+  --lime: #00a6a0;
+  --on-primary: #042c2c;
+}
+#nx-root .nx-grad {
+  color: var(--on-primary) !important;
+}
+#nx-root .splash-bg {
+  background: radial-gradient(
+      circle at 50% 30%,
+      rgba(0, 166, 160, 0.22) 0%,
+      rgba(32, 41, 54, 0) 55%
+    ),
+    linear-gradient(180deg, #1b2330 0%, #202936 58%, #17202d 100%);
+}
+#nx-root ::selection {
+  background: #00a6a0;
+  color: #202936;
+}
+
+/* 5. Ajustements du thème sombre et du dégradé */
+#nx-root[data-theme="dark"] {
+  --primary: #4fd1cb;
+  --primary-2: #8fe3df;
+  --primary-soft: rgba(0, 166, 160, 0.18);
+}
+#nx-root[data-theme="light"] {
+  --soft: #5c7080;
+}
+#nx-root .nx-grad {
+  background: linear-gradient(135deg, #007a72, #006e6b);
+}

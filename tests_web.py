@@ -97,8 +97,8 @@ def test_la_page_sert_le_prototype_et_la_bridge_api(client):
     assert 'id="nx-root"' in html
     assert "/web/nexora_api.js" in html
     assert "/assets/mermaid.min.js" in html
-    assert 'href="/web/tailwind.css"' in html
-    assert "cdn.tailwindcss.com" not in html
+    assert 'href="/web/nexora.css"' in html
+    assert "tailwind" not in html.lower()
     assert 'id="previewBar"' not in html  # la barre de simulation n'est plus dans la production
     assert "connecter" not in html.lower()  # pas de texte de consigne dans la page
 
@@ -227,14 +227,16 @@ def test_restaurer_une_session_sauvegardee(client):
     assert r.json()["state"]["type_diagramme"] == "mcd"
 
 
-def test_le_css_tailwind_compile_est_servi_localement(client):
-    r = client.get("/web/tailwind.css")
+def test_le_css_classique_semantique_est_servi_localement(client):
+    r = client.get("/web/nexora.css")
     assert r.status_code == 200
     assert "text/css" in r.headers.get("content-type", "")
     css = r.text
-    assert ".hidden" in css and ".grid" in css
-    assert "md\\:grid-cols-3" in css
-    assert ".max-w-\\[170px\\]" in css
+    assert "tailwind" not in css.lower()
+    assert "@apply" not in css
+    assert ".nx-page" in css and ".nx-masque" in css
+    assert "@media (min-width:" in css
+    assert ".nx-icone-taille-14" in css
 
 
 def test_l_interface_utilise_media_recorder_et_le_serveur_de_transcription(client):
