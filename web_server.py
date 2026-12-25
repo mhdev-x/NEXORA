@@ -12,6 +12,7 @@ from __future__ import annotations
 import base64
 import io
 import json
+import os
 import re
 import threading
 import uuid
@@ -21,6 +22,7 @@ from typing import Any
 from fastapi import FastAPI, HTTPException
 from fastapi.responses import FileResponse
 from fastapi.staticfiles import StaticFiles
+import requests
 from markdown_it import MarkdownIt
 
 import agent
@@ -470,3 +472,87 @@ def chat_reset(payload: dict):
     sid, session = _ensure_session(payload)
     session["_chat_history"] = []
     return {"state": _public(sid, session)}
+
+def _erreur_transcription(reponse) -> str:
+    """Message lisible sans jamais exposer la clé utilisée."""
+    try:
+        data = reponse.json()
+        erreur = data.get("error") if isinstance(data, dict) else None
+        if isinstance(erreur, dict):
+            return str(erreur.get("message") or erreur.get("code") or "erreur du fournisseur")
+        if isinstance(erreur, str):
+            return erreur
+    except Exception:
+        pass
+    return "erreur HTTP " + str(reponse.status_code)
+
+
+def _transcrire_audio(donnees: bytes, mime: str = "audio/webm", langue: str = "fr") -> str:
+    """Transcrit une dictée avec Whisper via l'API compatible OpenAI de Groq.
+
+    Le navigateur enregistre l'audio en WebM/Opus avec MediaRecorder et envoie
+    le blob ici. On garde Whisper large v3 (meilleur en français que la version
+    turbo dans nos essais). Si le modèle principal échoue, on tente le modèle
+    de repli configurable avant de remonter une erreur lisible.
+    """
+    cle = os.getenv("GROQ_API_KEY", "").strip()
+    if not cle:
+        raise HTTPException(
+            status_code=503,
+            detail="La transcription vocale n'est pas configurée. Ajoute GROQ_API_KEY dans le fichier .env.",
+        )
+    extension = "webm" if "webm" in mime else ("mp4" if "mp4" in mime else ("ogg" if "ogg" in mime else "wav"))
+    principal = os.getenv("NEXORA_STT_MODEL", "whisper-large-v3").strip() or "whisper-large-v3"
+    modeles = [principal]
+    secours = os.getenv("NEXORA_STT_MODEL_SECOURS", "whisper-large-v3-turbo").strip()
+    if secours and secours not in modeles:
+        modeles.append(secours)
+    invite = ("Énoncé de génie logiciel en français : UML, Merise, diagramme de classes, "
+              "cardinalité, multiplicité, association, entité, attribut, clé primaire, "
+              "clé étrangère, date d'emprunt, date de retour.")
+    derniere_erreur = "service indisponible"
+    for modele in modeles:
+        try:
+            reponse = requests.post(
+                "https://api.groq.com/openai/v1/audio/transcriptions",
+                headers={"Authorization": "Bearer " + cle},
+                files={"file": ("dictee." + extension, donnees, mime or "audio/webm")},
+                data={"model": modele, "language": langue or "fr", "response_format": "json",
+                      "temperature": "0", "prompt": invite},
+                timeout=60,
+            )
+        except requests.RequestException as erreur:
+            derniere_erreur = str(erreur)[:300]
+            continue
+        if reponse.status_code == 200:
+            try:
+                texte = str(reponse.json().get("text") or "").strip()
+            except ValueError:
+                texte = ""
+            if texte:
+                return texte
+            derniere_erreur = "transcription vide"
+            continue
+        derniere_erreur = _erreur_transcription(reponse)
+        if reponse.status_code not in (400, 404, 429, 500, 502, 503):
+            break
+    raise HTTPException(status_code=502, detail="Transcription impossible : " + derniere_erreur)
+
+
+@app.post("/api/transcribe")
+def transcribe(payload: dict):
+    """Reçoit une dictée (blob audio en base64) et renvoie son texte."""
+    brut = payload.get("data") or ""
+    if not brut:
+        raise HTTPException(status_code=400, detail="Aucun enregistrement audio reçu.")
+    try:
+        donnees = base64.b64decode(brut)
+    except Exception:
+        raise HTTPException(status_code=400, detail="Enregistrement audio illisible.")
+    if len(donnees) < 100:
+        raise HTTPException(status_code=400, detail="L'enregistrement est trop court. Réessaie en parlant plus longtemps.")
+    if len(donnees) > 25 * 1024 * 1024:
+        raise HTTPException(status_code=400, detail="Enregistrement trop long (maximum 25 Mo).")
+    mime = str(payload.get("mime") or "audio/webm")
+    texte = _transcrire_audio(donnees, mime, str(payload.get("language") or "fr"))
+    return {"texte": texte}

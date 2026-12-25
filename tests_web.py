@@ -235,3 +235,30 @@ def test_le_css_tailwind_compile_est_servi_localement(client):
     assert ".hidden" in css and ".grid" in css
     assert "md\\:grid-cols-3" in css
     assert ".max-w-\\[170px\\]" in css
+
+
+def test_l_interface_utilise_media_recorder_et_le_serveur_de_transcription(client):
+    js = client.get("/web/nexora_api.js").text
+    assert "MediaRecorder" in js
+    assert "/api/transcribe" in js
+    assert "SpeechRecognition" not in js
+
+
+def test_transcription_vocale_recoit_l_audio_et_renvoie_le_texte(client, monkeypatch):
+    vu = {}
+
+    def faux_transcrire(donnees, mime="audio/webm", langue="fr"):
+        vu.update(donnees=donnees, mime=mime, langue=langue)
+        return "Un étudiant peut emprunter plusieurs livres."
+
+    monkeypatch.setattr(web_server, "_transcrire_audio", faux_transcrire)
+    audio = b"audio-test-" * 20
+    r = client.post("/api/transcribe", json={
+        "data": base64.b64encode(audio).decode(), "mime": "audio/webm;codecs=opus", "language": "fr",
+    })
+    assert r.status_code == 200
+    assert r.json()["texte"].startswith("Un étudiant")
+    assert vu["donnees"] == audio and vu["mime"].startswith("audio/webm")
+
+    r = client.post("/api/transcribe", json={"data": ""})
+    assert r.status_code == 400

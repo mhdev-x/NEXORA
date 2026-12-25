@@ -159,7 +159,9 @@ boutons ne sont plus des simulations.
   `/api/jury/start`, `/api/sql` et `/api/chat`.
 - Les pièces jointes PDF, DOCX et textes sont lues par `/api/extract` (pypdf et
   python-docx). Les photos ne sont pas transcrites automatiquement (pas d'OCR).
-  La dictée vocale utilise l'API Web Speech du navigateur quand elle existe.
+- La dictée vocale utilise `MediaRecorder` dans le navigateur puis Whisper via
+  `/api/transcribe` (Groq, `whisper-large-v3`). Elle demande l'autorisation du
+  micro et une clé `GROQ_API_KEY` dans `.env`.
 - L'historique local et l'export SVG/PNG du prototype sont conservés. Une
   session rouverte est restaurée côté serveur à partir de son snapshot.
 - Les tests de cette interface sont dans `tests_web.py` : ils remplacent les
@@ -326,7 +328,7 @@ NEXORA/
 python -m pytest -q
 ```
 
-**279 tests passent**, dont 12 pour l'interface web, sans clé d'API et sans réseau :
+**281 tests passent**, dont 14 pour l'interface web, sans clé d'API et sans réseau :
 
 - `tests_rules.py` (78) : règles U1–U11, M1–M9, le format des constats, les
   multiplicités/cardinalités, `hints.json`, Mermaid, `proposer_tables` ;
@@ -338,7 +340,7 @@ python -m pytest -q
 - `tests_acces_niveaux.py` (10) : en L1, UML est refusé et l'interface basculte
   sur Merise - MCD ; en L2/L3, UML est autorisé ;
 - `tests_llm.py` (17) : fournisseurs (Groq, Gemini, OpenRouter, Mistral, DeepSeek, OpenAI, Ollama), `FOURNISSEUR`, bascule, erreurs, repli JSON ;
-- `tests_web.py` (12) : interface servie, Tailwind local, sessions, audit en tâche de fond, rapport, SQL, mentor, validation JSON, chat, extraction PDF/DOCX/TXT et restauration.
+- `tests_web.py` (14) : interface servie, Tailwind local, sessions, audit en tâche de fond, rapport, SQL, mentor, validation JSON, chat, extraction PDF/DOCX/TXT, dictée serveur et restauration.
 
 Les modèles de test sont dans `tests_data/modeles_tests.json` (un modèle
 correct par méthode + les trois cas faux imposés par le cahier : U4/U9/U6 et
