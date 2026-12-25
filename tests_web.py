@@ -239,9 +239,12 @@ def test_le_css_tailwind_compile_est_servi_localement(client):
 
 def test_l_interface_utilise_media_recorder_et_le_serveur_de_transcription(client):
     js = client.get("/web/nexora_api.js").text
+    html = client.get("/").text
     assert "MediaRecorder" in js
     assert "/api/transcribe" in js
     assert "SpeechRecognition" not in js
+    assert "envoyerApercuLive" in js
+    assert 'id="voiceLive"' in html and 'id="chatVoiceLive"' in html
 
 
 def test_transcription_vocale_recoit_l_audio_et_renvoie_le_texte(client, monkeypatch):

@@ -703,9 +703,11 @@
   };
 
   // ---------------------------------------------------------------------
-  // Dictée vocale : MediaRecorder dans le navigateur, Whisper côté serveur
+  // Dictée vocale : MediaRecorder, aperçu en direct et Whisper côté serveur
   // ---------------------------------------------------------------------
   let enregistreur = null, fluxMicro = null, morceauxAudio = [], minuteurRec = null;
+  let minuteurLive = null, envoiLiveEnCours = false, generationDictee = 0;
+  let dicteeActive = false, ouvertureMicro = false;
 
   function mimeAudioChoisi() {
     if (!window.MediaRecorder || typeof MediaRecorder.isTypeSupported !== 'function') return '';
@@ -724,6 +726,20 @@
       lecteur.readAsDataURL(blob);
     });
   }
+  function panneauLive(pourChat) {
+    return pourChat ? [$('chatVoiceLive'), $('chatVoiceLiveText')] : [$('voiceLive'), $('voiceLiveText')];
+  }
+  function afficherLive(pourChat, texte) {
+    const [boite, zone] = panneauLive(pourChat);
+    if (!boite || !zone) return;
+    boite.classList.remove('hidden');
+    zone.textContent = texte || 'En attente de parole…';
+  }
+  function cacherLive(pourChat) {
+    const [boite, zone] = panneauLive(pourChat);
+    if (boite) boite.classList.add('hidden');
+    if (zone) zone.textContent = 'En attente de parole…';
+  }
   function finDictee() {
     state.recording = false;
     state.freeChatRecording = false;
@@ -732,11 +748,32 @@
     renderFreeChat();
   }
 
+  async function envoyerApercuLive(gen, pourChat, type) {
+    if (!dicteeActive || gen !== generationDictee || envoiLiveEnCours || !morceauxAudio.length) return;
+    const blob = new Blob(morceauxAudio.slice(), { type });
+    if (blob.size < 800) return;
+    envoiLiveEnCours = true;
+    try {
+      const donnees = await angleAudio(blob);
+      const reponse = await post('/api/transcribe', { data: donnees, mime: type, language: 'fr' });
+      if (!dicteeActive || gen !== generationDictee) return;
+      const texte = String(reponse.texte || '').trim();
+      if (texte) afficherLive(pourChat, texte);
+    } catch (_) {
+      // Un échec ponctuel de l'aperçu ne doit pas arrêter l'enregistrement.
+      // La transcription finale affichera l'erreur s'il y en a encore une.
+    } finally {
+      envoiLiveEnCours = false;
+    }
+  }
+
   function arreterDictee() {
     if (!enregistreur) return;
+    dicteeActive = false;
     if (minuteurRec) clearInterval(minuteurRec);
+    if (minuteurLive) clearInterval(minuteurLive);
     minuteurRec = null;
-    // Le dépôt du micro est nettoyé dans onstop, une fois le dernier morceau remis.
+    minuteurLive = null;
     state.recording = false;
     state.freeChatRecording = false;
     state.transcribing = true;
@@ -748,14 +785,16 @@
 
   async function demarrerDictee(pourChat) {
     if (state.transcribing) { notifier('Transcription en cours… attends un instant.'); return; }
-    if (enregistreur) return;
+    if (enregistreur || ouvertureMicro) return;
     if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia || !window.MediaRecorder) {
       notifier("L'enregistrement vocal n'est pas pris en charge par ce navigateur.");
       return;
     }
+    ouvertureMicro = true;
     try {
       fluxMicro = await navigator.mediaDevices.getUserMedia({ audio: true });
     } catch (err) {
+      ouvertureMicro = false;
       if (err && (err.name === 'NotAllowedError' || err.name === 'SecurityError')) {
         notifier("Le micro n'est pas autorisé. Clique sur l'icône de cadenas du navigateur, autorise le micro, puis réessaie.");
       } else if (err && (err.name === 'NotFoundError' || err.name === 'DevicesNotFoundError')) {
@@ -767,6 +806,7 @@
       }
       return;
     }
+    ouvertureMicro = false;
     const type = mimeAudioChoisi();
     try {
       enregistreur = type ? new MediaRecorder(fluxMicro, { mimeType: type }) : new MediaRecorder(fluxMicro);
@@ -779,21 +819,36 @@
     morceauxAudio = [];
     const pourChatCopie = !!pourChat;
     const typeCopie = enregistreur.mimeType || type || 'audio/webm';
+    const gen = ++generationDictee;
+    dicteeActive = true;
+    envoiLiveEnCours = false;
     enregistreur.ondataavailable = event => { if (event.data && event.data.size) morceauxAudio.push(event.data); };
     enregistreur.onerror = event => {
+      dicteeActive = false;
       nettoyerFluxMicro();
       if (minuteurRec) clearInterval(minuteurRec);
-      minuteurRec = null;
+      if (minuteurLive) clearInterval(minuteurLive);
+      minuteurRec = null; minuteurLive = null;
       enregistreur = null;
+      cacherLive(pourChatCopie);
       finDictee();
       notifier("Erreur pendant l'enregistrement : " + (event && event.error ? event.error.name : 'inconnue'));
     };
     enregistreur.onstop = async () => {
+      dicteeActive = false;
+      if (minuteurRec) clearInterval(minuteurRec);
+      if (minuteurLive) clearInterval(minuteurLive);
+      minuteurRec = null; minuteurLive = null;
       const morceaux = morceauxAudio.slice();
       morceauxAudio = [];
       enregistreur = null;
       nettoyerFluxMicro();
-      if (!morceaux.length) { finDictee(); notifier('Aucun son enregistré. Réessaie en parlant plus près du micro.'); return; }
+      state.recording = false;
+      state.freeChatRecording = false;
+      state.transcribing = true;
+      updateMicUi();
+      renderFreeChat();
+      if (!morceaux.length) { cacherLive(pourChatCopie); finDictee(); notifier('Aucun son enregistré. Réessaie en parlant plus près du micro.'); return; }
       const blob = new Blob(morceaux, { type: typeCopie });
       try {
         const donnees = await angleAudio(blob);
@@ -807,6 +862,7 @@
       } catch (err) {
         notifier('Transcription impossible : ' + errorText(err));
       }
+      cacherLive(pourChatCopie);
       state.transcribing = false;
       updateMicUi();
       renderFreeChat();
@@ -815,18 +871,23 @@
     if (pourChat) state.freeChatRecording = true; else state.recording = true;
     updateMicUi();
     renderFreeChat();
+    afficherLive(pourChat, '');
     minuteurRec = setInterval(() => {
       state.recSeconds += 1;
       const chrono = $('recTimer');
       if (chrono) chrono.textContent = Math.floor(state.recSeconds / 60) + ':' + String(state.recSeconds % 60).padStart(2, '0');
       if (state.recSeconds >= 90) arreterDictee();
     }, 1000);
-    try { enregistreur.start(1000); }
+    minuteurLive = setInterval(() => { envoyerApercuLive(gen, pourChatCopie, typeCopie); }, 1200);
+    try { enregistreur.start(500); }
     catch (err) {
+      dicteeActive = false;
       if (minuteurRec) clearInterval(minuteurRec);
-      minuteurRec = null;
+      if (minuteurLive) clearInterval(minuteurLive);
+      minuteurRec = null; minuteurLive = null;
       nettoyerFluxMicro();
       enregistreur = null;
+      cacherLive(pourChatCopie);
       finDictee();
       notifier("L'enregistrement audio n'a pas pu démarrer : " + errorText(err));
     }

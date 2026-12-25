@@ -681,6 +681,15 @@
                       </button>
                     </div>
 
+                    <!-- Transcription en direct pendant la dictée -->
+                    <div id="voiceLive" class="mb-2 hidden rounded-xl border px-3 py-2.5" style="border-color: var(--accent); background: var(--accent-soft); color: var(--text);">
+                      <div class="mb-1 flex items-center gap-2 text-xs font-semibold" style="color: var(--accent);">
+                        <span class="pulse-dot inline-block h-2 w-2 rounded-full" style="background: var(--accent);"></span>
+                        <span>Transcription en direct</span>
+                      </div>
+                      <p id="voiceLiveText" class="whitespace-pre-wrap text-sm leading-relaxed" aria-live="polite">En attente de parole…</p>
+                    </div>
+
                     <!-- Barre de transcription IA -->
                     <div id="transcribingBar" class="mb-2 hidden items-center gap-2 rounded-xl border px-3 py-2 text-xs fade-up"
                       style="border-color: var(--accent); background: var(--accent-soft); color: var(--text);">
@@ -979,6 +988,13 @@
                         <span>Écoute vocale…</span>
                       </span>
                       <button id="stopFreeChatRecBtn" type="button" class="font-semibold underline" style="color: var(--error);">Arrêter et transcrire</button>
+                    </div>
+                    <div id="chatVoiceLive" class="mb-2 hidden rounded-xl border px-3 py-2.5" style="border-color: var(--accent); background: var(--accent-soft); color: var(--text);">
+                      <div class="mb-1 flex items-center gap-2 text-xs font-semibold" style="color: var(--accent);">
+                        <span class="pulse-dot inline-block h-2 w-2 rounded-full" style="background: var(--accent);"></span>
+                        <span>Transcription en direct</span>
+                      </div>
+                      <p id="chatVoiceLiveText" class="whitespace-pre-wrap text-sm leading-relaxed" aria-live="polite">En attente de parole…</p>
                     </div>
                     <div class="flex items-end gap-2">
                       <button id="freeChatFileBtn" type="button" class="nx-pill p-2.5" title="Joindre un PDF, un document Word ou un fichier texte">

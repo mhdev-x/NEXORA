@@ -161,7 +161,9 @@ boutons ne sont plus des simulations.
   python-docx). Les photos ne sont pas transcrites automatiquement (pas d'OCR).
 - La dictée vocale utilise `MediaRecorder` dans le navigateur puis Whisper via
   `/api/transcribe` (Groq, `whisper-large-v3`). Elle demande l'autorisation du
-  micro et une clé `GROQ_API_KEY` dans `.env`.
+  micro et une clé `GROQ_API_KEY` dans `.env`. Pendant la dictée, le serveur
+  transcrit aussi l'audio toutes les 1,2 s : le texte apparaît en direct dans
+  un panneau « Transcription en direct » avant l'insertion finale.
 - L'historique local et l'export SVG/PNG du prototype sont conservés. Une
   session rouverte est restaurée côté serveur à partir de son snapshot.
 - Les tests de cette interface sont dans `tests_web.py` : ils remplacent les
