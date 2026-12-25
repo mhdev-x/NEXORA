@@ -983,9 +983,10 @@
   function nxMettreAJourBoutonHaut() {
     const bouton = $('backToTopBtn');
     if (!bouton) return;
-    const portee = document.documentElement.scrollHeight - window.innerHeight;
-    const enBas = portee > 0 && window.scrollY >= portee - 120;
-    const visible = window.scrollY > 200 || (enBas && window.scrollY > 70);
+    const defilable = document.documentElement.scrollHeight > window.innerHeight + 4;
+    // Sur un grand écran, la page ne défile parfois que de quelques pixels.
+    // On affiche le bouton dès que l'utilisateur a commencé à descendre.
+    const visible = defilable && window.scrollY > 4;
     bouton.classList.toggle('est-visible', visible);
     bouton.setAttribute('aria-hidden', visible ? 'false' : 'true');
     bouton.tabIndex = visible ? 0 : -1;
