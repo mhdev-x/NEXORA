@@ -164,6 +164,14 @@ boutons ne sont plus des simulations.
   session rouverte est restaurée côté serveur à partir de son snapshot.
 - Les tests de cette interface sont dans `tests_web.py` : ils remplacent les
   appels LLM par des réponses déterministes et ne demandent aucune clé.
+- Tailwind n'est plus chargé depuis le CDN : les utilitaires sont compilés
+  localement dans `web/tailwind.css` (source `web/tailwind.input.css`,
+  configuration `tailwind.config.js`). Pour reconstruire le CSS après une
+  modification des classes :
+
+  ```bash
+  npx tailwindcss@3.4.17 -c tailwind.config.js -i web/tailwind.input.css -o web/tailwind.css --minify
+  ```
 
 **Google Colab** (plan B de démo) : ouvre `demarrage.ipynb`, ajoute
 `GROQ_API_KEY` dans les Secrets (icône clé), puis exécute les cellules.
@@ -281,6 +289,9 @@ NEXORA/
   web_server.py       serveur FastAPI de l'interface web et API JSON
   web/nexora.html     prototype choisi (variante A - Nuit & turquoise)
   web/nexora_api.js   pont entre le prototype et les vrais modules Python
+  web/tailwind.css    utilitaires Tailwind compilés localement
+  web/tailwind.input.css  source Tailwind (base, components, utilities)
+  tailwind.config.js  fichiers scannés pour le build CSS
   agent.py            boucle d'états, audit_automatique, repondre
   outils.py           outils du cahier, comparaison à l’énoncé, FONCTIONS
   llm.py              fournisseurs LLM + bascule, appeler_llm()
@@ -315,7 +326,7 @@ NEXORA/
 python -m pytest -q
 ```
 
-**278 tests passent**, dont 11 pour l'interface web, sans clé d'API et sans réseau :
+**279 tests passent**, dont 12 pour l'interface web, sans clé d'API et sans réseau :
 
 - `tests_rules.py` (78) : règles U1–U11, M1–M9, le format des constats, les
   multiplicités/cardinalités, `hints.json`, Mermaid, `proposer_tables` ;
@@ -327,7 +338,7 @@ python -m pytest -q
 - `tests_acces_niveaux.py` (10) : en L1, UML est refusé et l'interface basculte
   sur Merise - MCD ; en L2/L3, UML est autorisé ;
 - `tests_llm.py` (17) : fournisseurs (Groq, Gemini, OpenRouter, Mistral, DeepSeek, OpenAI, Ollama), `FOURNISSEUR`, bascule, erreurs, repli JSON ;
-- `tests_web.py` (11) : interface servie, sessions, audit en tâche de fond, rapport, SQL, mentor, validation JSON, chat, extraction PDF/DOCX/TXT et restauration.
+- `tests_web.py` (12) : interface servie, Tailwind local, sessions, audit en tâche de fond, rapport, SQL, mentor, validation JSON, chat, extraction PDF/DOCX/TXT et restauration.
 
 Les modèles de test sont dans `tests_data/modeles_tests.json` (un modèle
 correct par méthode + les trois cas faux imposés par le cahier : U4/U9/U6 et

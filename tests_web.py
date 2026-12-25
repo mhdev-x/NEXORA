@@ -97,6 +97,8 @@ def test_la_page_sert_le_prototype_et_la_bridge_api(client):
     assert 'id="nx-root"' in html
     assert "/web/nexora_api.js" in html
     assert "/assets/mermaid.min.js" in html
+    assert 'href="/web/tailwind.css"' in html
+    assert "cdn.tailwindcss.com" not in html
     assert 'id="previewBar"' not in html  # la barre de simulation n'est plus dans la production
     assert "connecter" not in html.lower()  # pas de texte de consigne dans la page
 
@@ -223,3 +225,13 @@ def test_restaurer_une_session_sauvegardee(client):
     assert r.status_code == 200
     assert r.json()["state"]["methode"] == "merise"
     assert r.json()["state"]["type_diagramme"] == "mcd"
+
+
+def test_le_css_tailwind_compile_est_servi_localement(client):
+    r = client.get("/web/tailwind.css")
+    assert r.status_code == 200
+    assert "text/css" in r.headers.get("content-type", "")
+    css = r.text
+    assert ".hidden" in css and ".grid" in css
+    assert "md\\:grid-cols-3" in css
+    assert ".max-w-\\[170px\\]" in css
