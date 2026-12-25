@@ -3511,3 +3511,37 @@ code,
     transform: translateY(0);
   }
 }
+
+/* Bandeau de confirmation du mode local Ollama. */
+.nx-encart-local {
+  align-items: flex-start;
+  gap: 0.65rem;
+  margin: 0.75rem 1rem 0;
+  padding: 0.75rem 1rem;
+  border: 1px solid var(--success);
+  border-radius: 0.85rem;
+  background: var(--success-soft);
+  color: var(--text);
+}
+
+.nx-encart-local-point {
+  flex: 0 0 auto;
+  width: 0.6rem;
+  height: 0.6rem;
+  margin-top: 0.3rem;
+  border-radius: 9999px;
+  background: var(--success);
+}
+
+.nx-encart-local-titre {
+  color: var(--success);
+  font-size: 0.77rem;
+  font-weight: 750;
+}
+
+.nx-encart-local-texte {
+  margin: 0.15rem 0 0;
+  color: var(--muted);
+  font-size: 0.78rem;
+  line-height: 1.45;
+}

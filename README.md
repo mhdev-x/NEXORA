@@ -219,6 +219,13 @@ Ollama. Avec `FOURNISSEUR=groq|gemini|openrouter|mistral|deepseek|openai|ollama`
 il n'utilise que celui-là. Le nom du modèle qui a répondu est affiché dans
 l'interface. Détails et exemples dans `.env.exemple`.
 
+Pour un fonctionnement local avec Ollama, installe le modèle, puis mets
+`FOURNISSEUR=ollama` et `MODELE=qwen2.5:3b` dans `.env`. Le nom `MODELE` est
+prioritaire sur `MODELE_OLLAMA` quand un fournisseur est forcé. Quand le modèle
+local est prêt, `/api/config` renvoie `mode_local: true`, `alerte: ""` et un
+message ; l'interface affiche le bandeau « Mode local Ollama actif ». Si Ollama
+est arrêté ou si le modèle manque, l'alerte le dit explicitement.
+
 ## Utilisation
 
 1. Choisis **Méthode** (UML ou Merise), **Type de diagramme UML** (classes,

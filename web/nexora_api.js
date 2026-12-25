@@ -70,7 +70,9 @@
     modelJson: '',
     opToken: 0,
     _settingsKey: null,
-    configAlerte: ''
+    configAlerte: '',
+    messageLocal: '',
+    modeLocal: false
   });
   state._settingsKey = settingsKey();
 
@@ -1169,11 +1171,19 @@
 
   get('/api/config').then(cfg => {
     state.configAlerte = cfg.alerte || '';
+    state.modeLocal = !!cfg.mode_local;
+    state.messageLocal = cfg.message_local || '';
     if (cfg.modele) { state.modeleIA = cfg.modele; updateModelStatus(); }
+    state.apiMissing = !!cfg.alerte;
     if (cfg.alerte) {
-      state.apiMissing = true;
       const p = document.querySelector('#apiAlert p');
       if (p) p.textContent = cfg.alerte;
+    }
+    const note = document.getElementById('ollamaNotice');
+    if (note) {
+      note.style.display = state.messageLocal ? 'flex' : 'none';
+      const txt = document.getElementById('ollamaNoticeText');
+      if (txt) txt.textContent = state.messageLocal;
     }
   }).catch(() => {});
 

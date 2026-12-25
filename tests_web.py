@@ -20,6 +20,7 @@ if str(ROOT) not in sys.path:
     sys.path.insert(0, str(ROOT))
 
 import agent
+import llm
 import outils
 import web_server
 
@@ -103,6 +104,7 @@ def test_la_page_sert_le_prototype_et_la_bridge_api(client):
     assert "connecter" not in html.lower()  # pas de texte de consigne dans la page
     assert '<textarea' in html and 'nx-champ-message-extensible' in html and 'nx-champ-dialogue-extensible' in html
     assert 'id="backToTopBtn"' in html and 'nx-bouton-haut-de-page' in html
+    assert 'id="ollamaNotice"' in html and 'nx-encart-local' in html
     js=client.get('/web/nexora_api.js').text
     assert 'nxAjusterChampMessage' in js and 'window.scrollTo({ top: 0' in js
     assert '!e.shiftKey' in html
@@ -118,9 +120,22 @@ def test_les_scripts_statiques_sont_servis(client):
     assert client.get("/assets/mermaid.min.js").status_code == 200
 
 
-def test_la_configuration_indique_le_modele_et_les_fournisseurs(client):
+def test_la_configuration_indique_le_modele_et_les_fournisseurs(client, monkeypatch):
+    monkeypatch.setattr(llm, "lister_fournisseurs",
+                        lambda: [{"nom": "ollama", "modele": "qwen2.5:3b"}])
+    monkeypatch.setattr(llm, "modele_qui_repond", lambda: "")
+    monkeypatch.setattr(web_server, "_etat_ollama", lambda modele: (True, True))
     data = client.get("/api/config").json()
     assert "fournisseurs" in data and "modele" in data and "alerte" in data
+    assert data["fournisseurs"] == ["ollama"]
+    assert data["mode_local"] is True and data["ollama_pret"] is True
+    assert data["alerte"] == ""
+    assert "Mode local Ollama actif" in data["message_local"]
+
+    monkeypatch.setattr(web_server, "_etat_ollama", lambda modele: (False, False))
+    data = client.get("/api/config").json()
+    assert data["mode_local"] is True and data["ollama_pret"] is False
+    assert "service ne répond pas" in data["alerte"]
 
 
 def test_nouvelle_session_respecte_les_regles_de_niveau(client):
@@ -261,6 +276,7 @@ def test_le_css_classique_semantique_est_servi_localement(client):
     assert ".nx-champ-message-extensible" in css and ".nx-bouton-haut-de-page" in css
     assert "position: sticky" in css and "overflow-x: clip" in css
     assert ".nx-rapport-constat" in css and ".nx-rapport-pli" in css and ".nx-rapport-cours-titre" in css
+    assert ".nx-encart-local" in css
     assert '.nx-retour-mentor--correct' in css and '.nx-retour-mentor--incorrect' in css
 
 

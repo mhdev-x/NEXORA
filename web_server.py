@@ -217,6 +217,21 @@ def _new_session(payload: dict) -> dict:
     return _public(sid, session)
 
 
+def _etat_ollama(modele: str) -> tuple[bool, bool]:
+    """Vérifie que le service Ollama local répond et que le modèle demandé existe."""
+    base = llm.BASE_OLLAMA.removesuffix("/v1")
+    try:
+        reponse = requests.get(base + "/api/tags", timeout=0.8)
+        if not reponse.ok:
+            return False, False
+        modeles = reponse.json().get("models") or []
+        noms = {str(m.get("name") or m.get("model") or "") for m in modeles if isinstance(m, dict)}
+        modele_present = modele in noms or any(n.startswith(modele + ":") for n in noms)
+        return True, modele_present
+    except Exception:
+        return False, False
+
+
 def _config() -> dict:
     try:
         fournisseurs = llm.lister_fournisseurs()
@@ -226,12 +241,43 @@ def _config() -> dict:
             modele = str(fournisseurs[0].get("modele") or "")
         cloud = [n for n in noms if n != "ollama"]
         alerte = ""
-        if not cloud:
-            alerte = ("Aucune clé cloud n'est détectée. L'agent essaiera Ollama, "
-                      "s'il tourne. Copie .env.exemple en .env et renseigne GROQ_API_KEY.")
-        return {"fournisseurs": noms, "modele": modele, "alerte": alerte}
+        message_local = ""
+        mode_local = not cloud and noms == ["ollama"]
+        ollama_pret = None
+        if mode_local:
+            modele_local = str(fournisseurs[0].get("modele") or modele or "")
+            service_ok, modele_ok = _etat_ollama(modele_local)
+            ollama_pret = service_ok and modele_ok
+            if ollama_pret:
+                message_local = (
+                    "Mode local Ollama actif : " + modele_local +
+                    ". Aucune requête cloud ne sera envoyée."
+                )
+            elif service_ok:
+                alerte = (
+                    "Ollama répond sur localhost:11434, mais le modèle « " + modele_local +
+                    " » n'est pas installé. Lance : ollama pull " + modele_local
+                )
+            else:
+                alerte = (
+                    "Mode local Ollama sélectionné, mais le service ne répond pas sur "
+                    "http://localhost:11434. Lance l'application Ollama ou « ollama serve », "
+                    "puis recharge la page."
+                )
+        return {
+            "fournisseurs": noms,
+            "modele": modele,
+            "alerte": alerte,
+            "mode_local": mode_local,
+            "ollama_pret": ollama_pret,
+            "message_local": message_local,
+        }
     except Exception as erreur:
-        return {"fournisseurs": [], "modele": "", "alerte": "Configuration .env invalide : " + str(erreur)}
+        return {
+            "fournisseurs": [], "modele": "",
+            "alerte": "Configuration .env invalide : " + str(erreur),
+            "mode_local": False, "ollama_pret": None, "message_local": "",
+        }
 
 
 @app.get("/")
