@@ -1,0 +1,51 @@
+services:
+  nexora:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    restart: unless-stopped
+    env_file:
+      - .env.production
+    environment:
+      PORT: "7860"
+      NEXORA_HOST: "0.0.0.0"
+    expose:
+      - "7860"
+    healthcheck:
+      test:
+        - CMD
+        - python
+        - -c
+        - "import urllib.request; urllib.request.urlopen('http://127.0.0.1:7860/api/config', timeout=5)"
+      interval: 30s
+      timeout: 8s
+      retries: 3
+      start_period: 20s
+    networks:
+      - nexora_web
+
+  caddy:
+    image: caddy:2-alpine
+    restart: unless-stopped
+    depends_on:
+      nexora:
+        condition: service_healthy
+    environment:
+      NEXORA_DOMAIN: "${NEXORA_DOMAIN:?Definis NEXORA_DOMAIN dans .env.production}"
+    ports:
+      - "80:80"
+      - "443:443"
+      - "443:443/udp"
+    volumes:
+      - ./deploy/Caddyfile:/etc/caddy/Caddyfile:ro
+      - caddy_data:/data
+      - caddy_config:/config
+    networks:
+      - nexora_web
+
+volumes:
+  caddy_data:
+  caddy_config:
+
+networks:
+  nexora_web:

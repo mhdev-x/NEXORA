@@ -1,0 +1,15 @@
+.git
+.gitignore
+.venv
+.env
+.env.*
+__pycache__
+*.pyc
+*.pyo
+.pytest_cache
+.DS_Store
+~$*
+docs
+deploy
+Dockerfile
+docker-compose.production.yml

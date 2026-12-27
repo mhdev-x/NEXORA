@@ -1,0 +1,18 @@
+{$NEXORA_DOMAIN} {
+	encode zstd gzip
+
+	header {
+		X-Content-Type-Options nosniff
+		Referrer-Policy strict-origin-when-cross-origin
+		-Server
+	}
+
+	reverse_proxy nexora:7860
+
+	# Accès privé optionnel : générer un hash avec
+	#   caddy hash-password --plaintext 'mon-mot-de-passe'
+	# puis décommenter et remplacer le hash.
+	# basic_auth {
+	#     equipe $2a$14$remplacer_par_le_hash
+	# }
+}

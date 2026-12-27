@@ -200,6 +200,9 @@ ces deux noms sont conservés.
 Guide pas à pas pour un autre ordinateur (macOS, Linux, Windows et Colab) :
 [`docs/tester-sur-un-autre-ordinateur.md`](docs/tester-sur-un-autre-ordinateur.md).
 
+Pour héberger NEXORA en HTTPS avec Docker, une seule commande et un domaine :
+voir [`DEPLOIEMENT.md`](DEPLOIEMENT.md) et `docker-compose.production.yml`.
+
 ### Variables de `.env.exemple`
 
 ```dotenv

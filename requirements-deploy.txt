@@ -1,0 +1,8 @@
+fastapi>=0.110
+uvicorn>=0.30
+requests
+python-dotenv
+openai>=1.40
+markdown-it-py>=3
+pypdf>=4
+python-docx>=1

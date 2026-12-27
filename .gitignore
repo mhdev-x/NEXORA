@@ -12,3 +12,5 @@ documents/sources/*
 
 # Documentation interne : reste en local, hors GitHub
 docs/
+.env.production
+.env.local

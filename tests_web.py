@@ -110,6 +110,10 @@ def test_la_page_sert_le_prototype_et_la_bridge_api(client):
     js=client.get('/web/nexora_api.js').text
     assert 'nxAjusterChampMessage' in js and 'window.scrollTo({ top: 0' in js
     assert '!e.shiftKey' in html
+    assert (ROOT / 'Dockerfile').is_file() and (ROOT / 'docker-compose.production.yml').is_file()
+    assert 'uvicorn web_server:app' in (ROOT / 'Dockerfile').read_text()
+    assert 'USER nexora' in (ROOT / 'Dockerfile').read_text()
+    assert '.env.production' in (ROOT / '.gitignore').read_text()
     assert 'embellirRapportAudit' in js and 'nx-rapport-constat' in js and 'nx-rapport-pli' in js
     assert 'nx-retour-mentor' in html and 'data-verdict' in html and 'feedback' in js
     assert 'nx-rich nx-rich--message' in html
