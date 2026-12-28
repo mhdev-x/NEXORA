@@ -1,9 +1,10 @@
 #!/usr/bin/env python3
 """Prépare les dépendances natives pour une application macOS universelle.
 
-Les paquets pydantic-core et jiter ne publient que des roues Intel et ARM
-séparées. Ce script télécharge les deux, fusionne les extensions avec
-delocate, puis réinstalle les roues universelles dans l'environnement courant.
+Certains paquets natifs, dont pydantic-core, jiter et lxml, ne sont pas
+toujours installés avec les deux architectures. Ce script installe la roue
+universelle lorsqu'elle existe, sinon télécharge les roues Intel et ARM,
+fusionne les extensions avec delocate, puis les réinstalle.
 
 À lancer avec le Python universel, après installation des dépendances :
     python -m pip install delocate
@@ -21,7 +22,7 @@ import sysconfig
 import tempfile
 
 ROOT = Path(__file__).resolve().parents[1]
-PAQUETS_NATIFS = ("pydantic-core", "jiter")
+PAQUETS_NATIFS = ("pydantic-core", "jiter", "lxml")
 PLATEFORMES = ("macosx_11_0_x86_64", "macosx_11_0_arm64")
 
 
