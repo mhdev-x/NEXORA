@@ -89,15 +89,16 @@ UML est un langage de modélisation ; Merise est une méthode de conception, ens
 
 ```mermaid
 flowchart TD
-    E["Étudiant"] --> UI["app.py - interface Gradio"]
-    UI --> AG["agent.py - boucle d'états<br/>CLARIFIER → MODELISER → VERIFIER → MENTORER → BILAN"]
+    E["Étudiant"] --> UI["Navigateur ou fenêtre de bureau<br/>web/nexora.html + CSS/JS"]
+    UI --> API["web_server.py - FastAPI local<br/>desktop.py ouvre la fenêtre sur 127.0.0.1:17860"]
+    API --> AG["agent.py - boucle d'états<br/>CLARIFIER → MODELISER → VERIFIER → MENTORER → BILAN"]
     AG --> OUT["outils.py<br/>extraire_modele, verifier_modele, donner_indice,<br/>chercher_dans_documents, dessiner_diagramme"]
     OUT --> LLM["llm.py - fournisseurs LLM avec bascule"]
     OUT --> R["rules.py + regles_autres_uml.py<br/>U1–U11, M1–M9, UC, SQ, ET, AC"]
     OUT --> H["hints.json - 4 niveaux par règle"]
     OUT --> DOC["documents/ - cours .md"]
     AG --> MEM[("mémoire de session<br/>methode, type_diagramme, niveau, etat, modele,<br/>erreurs, niveau_indice, essais, notions, journal")]
-    UI --> DIA["diagramme Mermaid<br/>iframe srcdoc + plan B textuel"]
+    AG --> DIA["diagramme Mermaid servi localement<br/>+ plan B textuel"]
 ```
 
 Le schéma détaillé (cas d'utilisation, architecture, séquence, états) est dans
@@ -434,11 +435,14 @@ Le même modèle `openai/gpt-oss-20b`, le même jour et les mêmes 20 énoncés,
 
 ## Démonstration
 
-Plan de 5 minutes, checklist et trois sujets de secours :
-[`docs/demo.md`](docs/demo.md).
+Présentation finale : 10 minutes, dont 2 min 20 de démonstration en direct.
+Le runbook, le minutage, le plan B et la checklist sont dans
+[`docs/demo.md`](docs/demo.md). Les PowerPoint et cahiers Word finaux
+(versions 4 voix et 3 voix) sont dans `docs/`.
 
 ```bash
 python app.py
+# ou : python desktop.py
 # onglet 1. Audit : coller exemples/uml_bibliotheque.txt, lancer l'audit
 ```
 
@@ -482,15 +486,19 @@ La répartition par niveau suit le tableau de travail ; la [documentation d'équ
   remplacer par les vrais cours de l'équipe.
 - Le Module B propose les tables et un SQL `CREATE TABLE` simple : c'est une aide
   à vérifier avec l'étudiant (pas de vérification automatique du SQL).
-- Pas encore de recherche sémantique (Chroma) ni de voix (Whisper) : après le MVP.
-- Les supports de présentation orale sont dans `docs/` (versions 4 voix et 3 voix).
+- La dictée vocale existe via Whisper (Groq), avec un quota d'aperçu en direct ;
+  la recherche sémantique (Chroma) n'est pas encore implémentée.
+- Les supports de la présentation finale (PowerPoint et cahiers Word, versions
+  4 voix et 3 voix) sont dans `docs/`, ignoré par Git. Les transmettre à part.
 
 ## Sécurité et vie privée
 
 Aucune clé n'est dans le code. Le fichier `.env` est dans `.gitignore`.
 Les exemples n'utilisent que des données fictives. La session (modèle, échanges,
-journal) est conservée en mémoire côté serveur dans l'état Gradio, jusqu'à
-l'arrêt ou au redémarrage. Le texte envoyé est transmis au fournisseur d'IA
-configuré (Groq par défaut, ou un autre fournisseur déclaré dans `.env`) pour
-l'extraction, la rédaction ou le mentorat. N'utilise pas de données personnelles
-réelles dans les exemples.
+journal) est conservée en mémoire côté serveur FastAPI, et le navigateur garde
+des snapshots locaux. En application de bureau, les clés, le journal et
+l'historique restent dans le dossier de données de l'utilisateur, hors du paquet.
+Le texte envoyé est transmis au fournisseur d'IA configuré (Groq par défaut, ou
+un autre fournisseur déclaré dans `.env` ou dans Paramètres IA) pour
+l'extraction, la rédaction ou le mentorat. La dictée utilise Whisper chez Groq.
+N'utilise pas de données personnelles réelles dans les exemples.
