@@ -21,8 +21,7 @@ Le workflow GitHub Actions **Application de bureau** produit les versions à cha
 | Système | Fichier à télécharger | Contenu |
 | --- | --- | --- |
 | Windows 10/11 | `NEXORA-Windows` | installateur `.exe` et version portable `.zip` |
-| Mac avec puce Apple (M1, M2, M3, M4) | `NEXORA-macOS-arm64` | fichier `.dmg` et archive `.zip` |
-| Mac avec processeur Intel | `NEXORA-macOS-x64` | fichier `.dmg` et archive `.zip` |
+| Mac Apple Silicon ou Intel | `NEXORA-macOS-universal` | fichier `.dmg` unique et archive `.zip` |
 
 Les artefacts GitHub Actions sont temporaires. Pour une diffusion longue durée, il faudra les joindre à une version GitHub Releases. Les builds actuels ne sont pas signés avec un certificat payant, voir la section **Points de sécurité**.
 
@@ -40,7 +39,7 @@ Le composant **Microsoft Edge WebView2 Runtime** est nécessaire. Il est déjà 
 
 ## 3. Installer sur macOS
 
-1. Télécharger et ouvrir le fichier `.dmg` correspondant à l'architecture du Mac.
+1. Télécharger et ouvrir le fichier `.dmg`. Le même paquet fonctionne sur Apple Silicon et sur Intel.
 2. Glisser **NEXORA** dans le dossier **Applications**.
 3. Éjecter l'image disque.
 4. Ouvrir NEXORA depuis **Applications**.
@@ -166,6 +165,16 @@ python scripts/build_desktop.py
 ```
 
 Sur macOS, le script produit le dossier `dist/NEXORA.app`, un `.zip` et un `.dmg`.
+
+Le workflow GitHub Actions construit une application macOS **universelle** (Intel et Apple Silicon) sur un runner Intel. Pour la construire localement, il faut utiliser le Python universel officiel de python.org, puis préparer les deux dépendances natives :
+
+```bash
+python -m pip install delocate
+python scripts/preparer_macos_universel.py
+NEXORA_TARGET_ARCH=universal2 python scripts/build_desktop.py
+```
+
+Le paquet universel est plus gros, mais un seul fichier fonctionne sur les deux architectures.
 
 ### Windows
 

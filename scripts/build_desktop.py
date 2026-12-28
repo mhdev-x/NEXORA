@@ -61,12 +61,38 @@ def construire_pyinstaller() -> None:
     ])
 
 
+def cible_macos() -> str:
+    cible = os.environ.get("NEXORA_TARGET_ARCH", "").strip()
+    if cible:
+        if cible not in {"arm64", "x86_64", "universal2"}:
+            raise SystemExit("NEXORA_TARGET_ARCH doit valoir arm64, x86_64 ou universal2.")
+        return cible
+    return platform.machine()
+
+
+def libelle_macos(cible: str) -> str:
+    return {"arm64": "arm64", "x86_64": "x64", "universal2": "universal"}.get(cible, cible)
+
+
+def verifier_app_universelle(application: Path) -> None:
+    executable = application / "Contents" / "MacOS" / "NEXORA"
+    resultat = subprocess.check_output(["lipo", "-archs", str(executable)], text=True)
+    architectures = set(resultat.split())
+    if not {"x86_64", "arm64"}.issubset(architectures):
+        raise SystemExit(
+            "L'application n'est pas universelle : " + ", ".join(sorted(architectures))
+        )
+
+
 def paquet_macos() -> None:
     application = DIST / "NEXORA.app"
     if not application.is_dir():
         raise SystemExit("NEXORA.app est introuvable après la construction.")
 
-    architecture = {"arm64": "arm64", "x86_64": "x64"}.get(platform.machine(), platform.machine())
+    cible = cible_macos()
+    if cible == "universal2":
+        verifier_app_universelle(application)
+    architecture = libelle_macos(cible)
     suffixe = "macOS-" + architecture
     archive = DIST / ("NEXORA-" + suffixe + ".zip")
     if archive.exists():
@@ -94,7 +120,7 @@ def paquet_macos() -> None:
 
     ecrire_empreintes("SHA256SUMS-" + suffixe + ".txt", [dmg, archive])
     print("Application macOS :", application)
-    print("Architecture :", architecture)
+    print("Architecture :", cible)
     print("Image disque :", dmg)
 
 

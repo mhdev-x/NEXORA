@@ -151,9 +151,10 @@ Le dépôt contient :
 - `desktop.py` : lanceur de la fenêtre et du serveur local ;
 - `configuration_bureau.py` : écran **Paramètres IA** pour choisir le fournisseur, le modèle et la clé API (Groq, Gemini, OpenRouter, Mistral, DeepSeek, OpenAI ou Ollama) ;
 - `NEXORA.spec` et `scripts/build_desktop.py` : paquets PyInstaller ;
+- `scripts/preparer_macos_universel.py` : préparation des dépendances natives pour le paquet macOS universel ;
 - `packaging/windows/NEXORA.iss` : installateur Windows Inno Setup ;
-- `.github/workflows/build-desktop.yml` : construction macOS Apple Silicon,
-  macOS Intel et Windows ;
+- `.github/workflows/build-desktop.yml` : construction macOS universelle
+  (Intel et Apple Silicon) et Windows ;
 - [`INSTALLATION_BUREAU.md`](INSTALLATION_BUREAU.md) : installation pas à pas,
   premier lancement, dossier des données et limites.
 

@@ -7,7 +7,9 @@ par chaque utilisateur et restent dans son dossier de données personnel.
 """
 
 from pathlib import Path
+import os
 import sys
+import sysconfig
 
 from PyInstaller.utils.hooks import collect_data_files, collect_submodules
 
@@ -43,10 +45,26 @@ donnees += collect_data_files("webview", subdir="js")
 
 icon = ROOT / "assets" / ("nexora.icns" if EST_MAC else "nexora.ico")
 
+binaries = []
+if EST_MAC:
+    dossiers_librairies = [
+        Path(sys.prefix) / "lib",
+        Path(sys.base_prefix) / "lib",
+    ]
+    libdir = sysconfig.get_config_var("LIBDIR")
+    if libdir:
+        dossiers_librairies.append(Path(libdir))
+    for nom in ("libssl.3.dylib", "libcrypto.3.dylib"):
+        for dossier in dossiers_librairies:
+            candidat = dossier / nom
+            if candidat.is_file():
+                binaries.append((str(candidat), "."))
+                break
+
 a = Analysis(
     [str(ROOT / "desktop.py")],
     pathex=[str(ROOT)],
-    binaries=[],
+    binaries=binaries,
     datas=donnees,
     hiddenimports=imports_cachees,
     hookspath=[],
@@ -72,7 +90,7 @@ exe = EXE(
     console=False,
     disable_windowed_traceback=False,
     argv_emulation=False,
-    target_arch=None,
+    target_arch=os.environ.get("NEXORA_TARGET_ARCH") or None,
     codesign_identity=None,
     entitlements_file=None,
     icon=str(icon),

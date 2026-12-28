@@ -21,6 +21,9 @@ on:
 permissions:
   contents: read
 
+env:
+  PYTHON_UNIVERSEL_VERSION: "3.12.10"
+
 concurrency:
   group: bureau-${{ github.ref }}
   cancel-in-progress: true
@@ -33,14 +36,10 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          - nom: macOS Apple Silicon
-            systeme: macos-26
-            python: "3.12"
-            artefact: NEXORA-macOS-arm64
-          - nom: macOS Intel
+          - nom: macOS universel (Intel + Apple Silicon)
             systeme: macos-26-intel
             python: "3.12"
-            artefact: NEXORA-macOS-x64
+            artefact: NEXORA-macOS-universal
           - nom: Windows
             systeme: windows-latest
             python: "3.12"
@@ -67,6 +66,27 @@ jobs:
       - name: Vérifier le moteur et le lanceur
         run: python -m pytest -q tests_desktop.py tests_web.py
 
+      - name: Installer Python universel macOS
+        if: runner.os == 'macOS'
+        shell: bash
+        run: |
+          set -euo pipefail
+          curl -fsSL \
+            "https://www.python.org/ftp/python/${PYTHON_UNIVERSEL_VERSION}/python-${PYTHON_UNIVERSEL_VERSION}-macos11.pkg" \
+            -o /tmp/python-universel.pkg
+          sudo installer -pkg /tmp/python-universel.pkg -target /
+          UNIVERSAL_PY="/Library/Frameworks/Python.framework/Versions/3.12/bin/python3.12"
+          lipo -archs "$UNIVERSAL_PY"
+          "$UNIVERSAL_PY" -m venv .venv-universel
+          if ! .venv-universel/bin/python -m pip --version >/dev/null 2>&1; then
+            curl -fsSL https://bootstrap.pypa.io/get-pip.py -o /tmp/get-pip.py
+            .venv-universel/bin/python /tmp/get-pip.py
+          fi
+          .venv-universel/bin/python -m pip install --upgrade pip
+          .venv-universel/bin/python -m pip install -r requirements-desktop.txt
+          .venv-universel/bin/python -m pip install delocate
+          .venv-universel/bin/python scripts/preparer_macos_universel.py
+
       - name: Installer Inno Setup
         if: runner.os == 'Windows'
         shell: pwsh
@@ -76,7 +96,14 @@ jobs:
             choco install innosetup --no-progress -y
           }
 
-      - name: Construire l'application
+      - name: Construire l'application macOS universelle
+        if: runner.os == 'macOS'
+        env:
+          NEXORA_TARGET_ARCH: universal2
+        run: .venv-universel/bin/python scripts/build_desktop.py
+
+      - name: Construire l'application Windows
+        if: runner.os == 'Windows'
         run: python scripts/build_desktop.py
 
       - name: Vérifier l'installateur Windows
