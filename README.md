@@ -474,6 +474,7 @@ La répartition par niveau suit le tableau de travail ; la [documentation d'équ
 - [Vérification avec les cours](docs/cours-verifies.md)
 - [Périmètre MVP et perspectives](docs/mvp.md)
 - [Les autres diagrammes UML](docs/autres-diagrammes.md)
+- [Comprendre tout le projet (Word, novices et jury)](docs/NEXORA_comprendre_tout_le_projet.docx)
 - [Documentation d’équipe (Word)](docs/NEXORA_documentation_equipe.docx)
 
 ## Limites connues et suite
