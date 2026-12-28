@@ -161,6 +161,10 @@ Le dépôt contient :
 Pour lancer depuis les sources : `python desktop.py`. Pour construire les
 paquets : `python scripts/build_desktop.py`.
 
+Les versions publiées sont disponibles dans les releases GitHub :
+[Windows](https://github.com/mhdev-x/NEXORA/releases/tag/v1.0.0) et
+[macOS universel](https://github.com/mhdev-x/NEXORA/releases/tag/v1.0.0-macos).
+
 ### Interface web du prototype choisi
 
 `python app.py` lance maintenant le prototype retenu (variante A - Nuit &

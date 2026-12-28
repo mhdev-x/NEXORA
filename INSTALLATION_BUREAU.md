@@ -14,6 +14,8 @@ Chaque utilisateur choisit son fournisseur et son modèle au premier lancement. 
 
 Le workflow GitHub Actions **Application de bureau** produit les versions à chaque modification du projet.
 
+La version macOS est aussi publiée dans une release dédiée : [`NEXORA v1.0.0 - macOS`](https://github.com/mhdev-x/NEXORA/releases/tag/v1.0.0-macos). La release Windows reste séparée.
+
 1. Ouvrir la page **Actions** du dépôt GitHub.
 2. Cliquer sur **Application de bureau**, puis sur la dernière exécution réussie.
 3. Télécharger l'artefact correspondant au système :
