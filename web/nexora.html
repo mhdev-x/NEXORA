@@ -175,6 +175,16 @@
             </span>
             <span class="nx-icone-ui-14 nx-selecteur-modele-chevron" style="color: var(--soft);" data-icon="chevron-down" aria-hidden="true"></span>
           </button>
+          <button id="desktopConfigBtn" type="button"
+            class="nx-ligne-parametre nx-selecteur-modele nx-masque"
+            style="background: var(--surface); border-color: var(--border); color: var(--muted); margin-top: 0.45rem;"
+            aria-haspopup="dialog" aria-controls="desktopConfigDialog"
+            title="Choisir le fournisseur, le modèle et la clé API">
+            <span class="nx-groupe-icone-texte">
+              <span class="nx-icone-ui-14" style="color: var(--muted);" data-icon="sliders"></span>
+              <span>Paramètres IA</span>
+            </span>
+          </button>
         </div>
       </aside>
 
@@ -743,6 +753,79 @@
       <div class="nx-dialogue-modele-pied">
         <span id="modelPickerEtat" class="nx-texte-petit" role="status"></span>
         <button id="modelPickerRefreshBtn" type="button" class="nx-bouton-outil">Actualiser la liste</button>
+      </div>
+    </dialog>
+
+    <dialog id="desktopConfigDialog" class="nx-dialogue-modele" aria-labelledby="desktopConfigTitre">
+      <div class="nx-dialogue-modele-entete">
+        <div>
+          <div class="nx-dialogue-modele-surtitre">Application de bureau</div>
+          <h2 id="desktopConfigTitre" class="nx-dialogue-modele-titre">Paramètres IA</h2>
+        </div>
+        <button id="desktopConfigCloseBtn" type="button" class="nx-bouton-fermer-modele"
+          aria-label="Fermer les paramètres IA">
+          <span class="nx-icone-ui-16" data-icon="xmark"></span>
+        </button>
+      </div>
+      <div class="nx-corps-config-bureau">
+        <p class="nx-dialogue-modele-intro">Choisis ton fournisseur, ton modèle puis saisis ta clé API. Chaque fournisseur garde sa clé sur cet ordinateur : tu peux changer de modèle sans tout ressaisir.</p>
+
+        <section class="nx-section-config-bureau">
+          <h3 class="nx-titre-section-config-bureau">1. Fournisseur</h3>
+          <label for="desktopProviderSelect" class="nx-etiquette-champ" style="color: var(--text);">Choisir le fournisseur</label>
+          <select id="desktopProviderSelect" class="nx-input nx-champ-config-bureau"></select>
+          <p id="desktopProviderDescription" class="nx-aide-config-bureau"></p>
+        </section>
+
+        <section class="nx-section-config-bureau">
+          <h3 class="nx-titre-section-config-bureau">2. Modèle</h3>
+          <div id="desktopCloudModelBloc">
+            <label for="desktopCloudModelSelect" class="nx-etiquette-champ" style="color: var(--text);">Modèle proposé</label>
+            <select id="desktopCloudModelSelect" class="nx-input nx-champ-config-bureau"></select>
+            <label for="desktopCloudModelCustom" class="nx-etiquette-champ" style="color: var(--text); margin-top: 0.55rem;">Ou autre modèle</label>
+            <input id="desktopCloudModelCustom" type="text" class="nx-input nx-champ-config-bureau"
+              autocomplete="off" autocapitalize="off" spellcheck="false"
+              placeholder="Laisse vide pour utiliser le modèle choisi ci-dessus" />
+            <p class="nx-aide-config-bureau">Si ton modèle n'apparaît pas dans la liste, colle son nom exact fourni par le fournisseur.</p>
+          </div>
+          <div id="desktopOllamaModelBloc" class="nx-masque">
+            <label for="desktopOllamaModel" class="nx-etiquette-champ" style="color: var(--text);">Modèles installés</label>
+            <select id="desktopOllamaModel" class="nx-input nx-champ-config-bureau"></select>
+            <p id="desktopOllamaEtat" class="nx-aide-config-bureau"></p>
+            <p class="nx-aide-config-bureau">Installe Ollama depuis
+              <a href="https://ollama.com/download" target="_blank" rel="noopener" style="color: var(--accent);">ollama.com/download</a>,
+              puis télécharge par exemple <code>qwen2.5:3b</code> avec <code>ollama pull qwen2.5:3b</code>.</p>
+          </div>
+        </section>
+
+        <section id="desktopCleSection" class="nx-section-config-bureau">
+          <h3 class="nx-titre-section-config-bureau">3. Clé API</h3>
+          <p class="nx-aide-config-bureau"><span id="desktopCleAide">Crée ta clé API</span>
+            <a id="desktopConsoleLink" href="#" target="_blank" rel="noopener" style="color: var(--accent);">sur la page du fournisseur</a>.</p>
+          <label id="desktopCleLabel" for="desktopApiKey" class="nx-etiquette-champ" style="color: var(--text);">Clé API</label>
+          <input id="desktopApiKey" type="password" class="nx-input nx-champ-config-bureau"
+            autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="Colle ta clé API" />
+          <p id="desktopCleEtat" class="nx-aide-config-bureau"></p>
+        </section>
+
+        <button id="desktopConfigSave" type="button" class="nx-pill nx-bouton-outil nx-bouton-config-bureau">Enregistrer et utiliser ce modèle</button>
+        <p id="desktopConfigEtat" class="nx-texte-petit" role="status" aria-live="polite"></p>
+
+        <details id="desktopDictationSection" class="nx-dicttee-bureau">
+          <summary class="nx-resume-dicttee-bureau">
+            <span>Dictée vocale (Groq)</span>
+            <span id="desktopDictationBadge" class="nx-badge-dicttee-bureau"></span>
+          </summary>
+          <div class="nx-dicttee-contenu">
+            <p id="desktopDictationEtat" class="nx-aide-config-bureau"></p>
+            <div id="desktopDictationForm">
+              <label for="desktopDictationKey" class="nx-etiquette-champ" style="color: var(--text);">Clé Groq pour la dictée</label>
+              <input id="desktopDictationKey" type="password" class="nx-input nx-champ-config-bureau"
+                autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="gsk_..." />
+              <button id="desktopDictationSave" type="button" class="nx-pill nx-bouton-outil nx-bouton-config-bureau">Enregistrer pour la dictée</button>
+            </div>
+          </div>
+        </details>
       </div>
     </dialog>
 

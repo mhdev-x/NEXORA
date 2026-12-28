@@ -26,11 +26,13 @@ import requests
 from markdown_it import MarkdownIt
 
 import agent
+import configuration_bureau
 import llm
 import outils
+from nexora_chemins import dossier_ressources
 from prompts import MODELE_PROMPT_DETAILLE, MODELES_PROMPTS_DETAILLES
 
-ROOT = Path(__file__).resolve().parent
+ROOT = dossier_ressources()
 WEB_DIR = ROOT / "web"
 HTML_PATH = WEB_DIR / "nexora.html"
 
@@ -374,6 +376,7 @@ def _config() -> dict:
             "options_modeles": options,
             "fournisseur_actif": fournisseur_actif,
             "modele_actif": modele_actif,
+            "bureau": os.environ.get("NEXORA_DESKTOP", "").strip() == "1",
         }
     except Exception as erreur:
         return {
@@ -382,6 +385,7 @@ def _config() -> dict:
             "mode_local": False, "ollama_pret": None, "message_local": "",
             "ollama_joignable": False, "modeles_ollama": [],
             "options_modeles": [], "fournisseur_actif": "", "modele_actif": "",
+            "bureau": os.environ.get("NEXORA_DESKTOP", "").strip() == "1",
         }
 
 
@@ -423,6 +427,90 @@ def select_model(payload: dict):
         "ok": True,
         "message": "Modèle activé : " + option["libelle"] + " · " + modele,
         "config": _config(),
+    }
+
+
+def _exiger_bureau() -> None:
+    """Ces routes ne servent qu'à la fenêtre locale de l'application de bureau."""
+    if os.environ.get("NEXORA_DESKTOP", "").strip() != "1":
+        raise HTTPException(status_code=404, detail="Route réservée à l'application de bureau.")
+
+
+@app.get("/api/desktop/config")
+def desktop_config():
+    _exiger_bureau()
+    modeles = _lire_modeles_ollama()
+    return {
+        "bureau": True,
+        **configuration_bureau.etat(),
+        "modeles_ollama": modeles or [],
+        "ollama_joignable": modeles is not None,
+    }
+
+
+@app.post("/api/desktop/config")
+def desktop_config_enregistrer(payload: dict):
+    """Enregistre un fournisseur, son modèle et sa clé, sans renvoyer la clé."""
+    _exiger_bureau()
+    fournisseur = str(payload.get("fournisseur") or "").strip().lower()
+    modele = str(payload.get("modele") or "").strip()
+    if fournisseur not in configuration_bureau.FOURNISSEURS_BUREAU:
+        raise HTTPException(status_code=400, detail="Choisis un fournisseur proposé dans la liste.")
+    if fournisseur == "ollama":
+        modeles = _lire_modeles_ollama()
+        if modeles is None:
+            raise HTTPException(
+                status_code=503,
+                detail="Ollama ne répond pas sur localhost:11434. Installe Ollama, lance-le puis réessaie.",
+            )
+        noms = [m["nom"] for m in modeles]
+        if not noms:
+            raise HTTPException(
+                status_code=503,
+                detail="Aucun modèle Ollama installé. Lance par exemple : ollama pull qwen2.5:3b",
+            )
+        if modele not in noms:
+            raise HTTPException(
+                status_code=404,
+                detail="Ce modèle Ollama n'est pas installé. Choisis-en un dans la liste.",
+            )
+    try:
+        etat = configuration_bureau.enregistrer_modele(
+            fournisseur,
+            modele,
+            str(payload.get("cle") or ""),
+        )
+    except configuration_bureau.ErreurConfigurationBureau as erreur:
+        raise HTTPException(status_code=400, detail=str(erreur))
+
+    fiche = next(f for f in etat["fournisseurs"] if f["id"] == fournisseur)
+    if fournisseur == "ollama":
+        message = "Ollama local activé : " + fiche["modele"] + ". Aucune clé cloud n'est nécessaire."
+    else:
+        message = (
+            fiche["libelle"] + " activé avec le modèle " + fiche["modele"] +
+            ". La clé est enregistrée sur cet ordinateur."
+        )
+    return {
+        "ok": True,
+        "message": message,
+        "config": _config(),
+        "etat": etat,
+    }
+
+
+@app.post("/api/desktop/dictation")
+def desktop_dictee_enregistrer(payload: dict):
+    """Enregistre une clé Groq pour la dictée sans changer le fournisseur actif."""
+    _exiger_bureau()
+    try:
+        etat = configuration_bureau.enregistrer_cle_dictee(str(payload.get("cle") or ""))
+    except configuration_bureau.ErreurConfigurationBureau as erreur:
+        raise HTTPException(status_code=400, detail=str(erreur))
+    return {
+        "ok": True,
+        "message": "La dictée vocale est prête.",
+        "etat": etat,
     }
 
 
@@ -708,9 +796,16 @@ def _transcrire_audio(donnees: bytes, mime: str = "audio/webm", langue: str = "f
     """
     cle = os.getenv("GROQ_API_KEY", "").strip()
     if not cle:
+        if os.environ.get("NEXORA_DESKTOP", "").strip() == "1":
+            detail = (
+                "La dictée n'est pas configurée. Ouvre Paramètres IA dans la barre latérale "
+                "et enregistre une clé Groq."
+            )
+        else:
+            detail = "La transcription vocale n'est pas configurée. Ajoute GROQ_API_KEY dans le fichier .env."
         raise HTTPException(
             status_code=503,
-            detail="La transcription vocale n'est pas configurée. Ajoute GROQ_API_KEY dans le fichier .env.",
+            detail=detail,
         )
     extension = "webm" if "webm" in mime else ("mp4" if "mp4" in mime else ("ogg" if "ogg" in mime else "wav"))
     principal = os.getenv("NEXORA_STT_MODEL", "whisper-large-v3").strip() or "whisper-large-v3"

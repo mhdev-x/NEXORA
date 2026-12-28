@@ -26,12 +26,20 @@ La clé reste dans le .env : aucune clé ne doit apparaître dans le code.
 from __future__ import annotations
 
 import os
-from pathlib import Path
+import sys
 
 from dotenv import load_dotenv
 
-# On lit le .env placé à côté de ce fichier, où qu'on lance Python.
-load_dotenv(Path(__file__).resolve().parent / ".env")
+from nexora_chemins import dossier_application, fichier_configuration
+
+# En mode source, on lit le .env placé à côté de ce fichier, où qu'on lance
+# Python. L'application de bureau fournit son propre .env dans le dossier de
+# données de l'utilisateur : il a priorité sur une éventuelle configuration du
+# paquet, qui ne contient jamais de clé.
+_ENV_SOURCE = dossier_application() / ".env"
+load_dotenv(_ENV_SOURCE)
+if os.environ.get("NEXORA_DATA_DIR", "").strip() or getattr(sys, "frozen", False):
+    load_dotenv(fichier_configuration(), override=True)
 
 # Adresses imposées par le cahier (section 11)
 BASE_GROQ = "https://api.groq.com/openai/v1"

@@ -23,6 +23,7 @@ from pathlib import Path
 
 import llm
 import rules
+from nexora_chemins import dossier_ressources
 from prompts import (
     CONSIGNE_CORRECTION,
     CONSIGNE_REGLES_GESTION,
@@ -30,7 +31,7 @@ from prompts import (
     prompt_extraction,
 )
 
-DOSSIER = Path(__file__).resolve().parent
+DOSSIER = dossier_ressources()
 DOSSIER_DOCUMENTS = DOSSIER / "documents"
 
 TYPES_UML = ("String", "Integer", "Float", "Boolean", "Date")
@@ -923,7 +924,7 @@ def chercher_dans_documents(mots):
     """Cherche des mots dans les fichiers .txt et .md du dossier documents/ (vos cours, règlements, FAQ...)."""
     mots_cles = [m.lower() for m in mots.split() if len(m) > 2]
     trouves = []
-    for f in Path(__file__).parent.joinpath("documents").glob("*.*"):
+    for f in DOSSIER_DOCUMENTS.glob("*.*"):
         if f.suffix not in (".txt", ".md"):
             continue
         for paragraphe in f.read_text(encoding="utf-8").split("\n\n"):

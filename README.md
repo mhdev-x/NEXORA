@@ -139,6 +139,27 @@ recrée sur son PC. L'erreur `ModuleNotFoundError: No module named 'gradio'`
 signifie que `pip install -r requirements.txt` n'a pas été lancé dans le bon
 environnement Python.
 
+### Application de bureau Windows et macOS
+
+NEXORA peut aussi s'installer comme application de bureau avec PyWebView et
+PyInstaller. La fenêtre lance le moteur en local sur `127.0.0.1` : aucun VPS,
+aucun domaine et aucun abonnement d'hébergement ne sont nécessaires. Une clé
+de fournisseur cloud ou Ollama reste nécessaire pour le modèle d'IA.
+
+Le dépôt contient :
+
+- `desktop.py` : lanceur de la fenêtre et du serveur local ;
+- `configuration_bureau.py` : écran **Paramètres IA** pour choisir le fournisseur, le modèle et la clé API (Groq, Gemini, OpenRouter, Mistral, DeepSeek, OpenAI ou Ollama) ;
+- `NEXORA.spec` et `scripts/build_desktop.py` : paquets PyInstaller ;
+- `packaging/windows/NEXORA.iss` : installateur Windows Inno Setup ;
+- `.github/workflows/build-desktop.yml` : construction macOS Apple Silicon,
+  macOS Intel et Windows ;
+- [`INSTALLATION_BUREAU.md`](INSTALLATION_BUREAU.md) : installation pas à pas,
+  premier lancement, dossier des données et limites.
+
+Pour lancer depuis les sources : `python desktop.py`. Pour construire les
+paquets : `python scripts/build_desktop.py`.
+
 ### Interface web du prototype choisi
 
 `python app.py` lance maintenant le prototype retenu (variante A - Nuit &
@@ -353,7 +374,8 @@ NEXORA/
 python -m pytest -q
 ```
 
-**282 tests passent**, dont 15 pour l'interface web, sans clé d'API et sans réseau :
+**295 tests passent**, dont 15 pour l'interface web et 13 pour le lanceur de
+bureau, sans clé d'API et sans réseau :
 
 - `tests_rules.py` (78) : règles U1–U11, M1–M9, le format des constats, les
   multiplicités/cardinalités, `hints.json`, Mermaid, `proposer_tables` ;
@@ -366,6 +388,7 @@ python -m pytest -q
   sur Merise - MCD ; en L2/L3, UML est autorisé ;
 - `tests_llm.py` (17) : fournisseurs (Groq, Gemini, OpenRouter, Mistral, DeepSeek, OpenAI, Ollama), `FOURNISSEUR`, bascule, erreurs, repli JSON ;
 - `tests_web.py` (15) : interface servie, CSS classique sémantique, sessions, audit en tâche de fond, rapport, SQL, mentor, validation JSON, chat, extraction PDF/DOCX/TXT, dictée serveur, quota Groq et restauration.
+- `tests_desktop.py` (13) : chemins de données macOS, Windows et Linux, choix de tous les fournisseurs, modèles personnalisés, conservation des clés, dictée Groq indépendante, absence de clé dans les réponses, démarrage et arrêt du serveur local, port occupé et options de la fenêtre PyWebView.
 
 Les modèles de test sont dans `tests_data/modeles_tests.json` (un modèle
 correct par méthode + les trois cas faux imposés par le cahier : U4/U9/U6 et

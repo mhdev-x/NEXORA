@@ -1,0 +1,110 @@
+name: Application de bureau
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths:
+      - "*.py"
+      - "**/*.py"
+      - "web/**"
+      - "assets/**"
+      - "documents/**"
+      - "hints.json"
+      - "NEXORA.spec"
+      - "requirements-deploy.txt"
+      - "requirements-desktop.txt"
+      - "scripts/**"
+      - "packaging/**"
+      - ".github/workflows/build-desktop.yml"
+
+permissions:
+  contents: read
+
+concurrency:
+  group: bureau-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  construire:
+    name: ${{ matrix.nom }}
+    runs-on: ${{ matrix.systeme }}
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - nom: macOS Apple Silicon
+            systeme: macos-26
+            python: "3.12"
+            artefact: NEXORA-macOS-arm64
+          - nom: macOS Intel
+            systeme: macos-26-intel
+            python: "3.12"
+            artefact: NEXORA-macOS-x64
+          - nom: Windows
+            systeme: windows-latest
+            python: "3.12"
+            artefact: NEXORA-Windows
+
+    steps:
+      - name: Récupérer le dépôt
+        uses: actions/checkout@v4
+
+      - name: Installer Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: ${{ matrix.python }}
+          cache: pip
+          cache-dependency-path: |
+            requirements-deploy.txt
+            requirements-desktop.txt
+
+      - name: Installer les dépendances
+        run: |
+          python -m pip install --upgrade pip
+          python -m pip install -r requirements-desktop.txt pytest
+
+      - name: Vérifier le moteur et le lanceur
+        run: python -m pytest -q tests_desktop.py tests_web.py
+
+      - name: Installer Inno Setup
+        if: runner.os == 'Windows'
+        shell: pwsh
+        run: |
+          $iscc = "C:\Program Files (x86)\Inno Setup 6\ISCC.exe"
+          if (-not (Test-Path $iscc)) {
+            choco install innosetup --no-progress -y
+          }
+
+      - name: Construire l'application
+        run: python scripts/build_desktop.py
+
+      - name: Vérifier l'installateur Windows
+        if: runner.os == 'Windows'
+        shell: pwsh
+        run: |
+          if (-not (Test-Path "dist/NEXORA-Setup.exe")) {
+            throw "L'installateur Windows n'a pas été produit."
+          }
+
+      - name: Téléverser l'application macOS
+        if: runner.os == 'macOS'
+        uses: actions/upload-artifact@v4
+        with:
+          name: ${{ matrix.artefact }}
+          if-no-files-found: error
+          path: |
+            dist/NEXORA-macOS-*.dmg
+            dist/NEXORA-macOS-*.zip
+            dist/SHA256SUMS-macOS-*.txt
+
+      - name: Téléverser l'application Windows
+        if: runner.os == 'Windows'
+        uses: actions/upload-artifact@v4
+        with:
+          name: ${{ matrix.artefact }}
+          if-no-files-found: error
+          path: |
+            dist/NEXORA-Setup.exe
+            dist/NEXORA-Windows.zip
+            dist/SHA256SUMS-Windows.txt

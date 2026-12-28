@@ -1,0 +1,6 @@
+# Dépendances pour construire l'application de bureau NEXORA.
+# Le moteur et l'interface utilisent les mêmes dépendances que la version web.
+-r requirements-deploy.txt
+
+pywebview>=6.2,<7
+pyinstaller>=6.22,<7

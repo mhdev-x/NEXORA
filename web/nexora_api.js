@@ -71,6 +71,7 @@
     opToken: 0,
     _settingsKey: null,
     configAlerte: '',
+    bureau: false,
     messageLocal: '',
     modeLocal: false,
     modelesOllama: [],
@@ -1177,6 +1178,9 @@
   function appliquerConfiguration(cfg) {
     if (!cfg) return;
     state.configAlerte = cfg.alerte || '';
+    state.bureau = !!cfg.bureau;
+    const boutonConfiguration = $('desktopConfigBtn');
+    if (boutonConfiguration) boutonConfiguration.classList.toggle('nx-masque', !state.bureau);
     state.modeLocal = !!cfg.mode_local;
     state.messageLocal = cfg.message_local || '';
     state.modelesOllama = Array.isArray(cfg.modeles_ollama) ? cfg.modeles_ollama : [];
@@ -1264,6 +1268,322 @@
     }
   }
 
+  // -------------------------------------------------------------------
+  // Application de bureau : fournisseur, modèle et clé API
+  // -------------------------------------------------------------------
+  const dialogueConfig = $('desktopConfigDialog');
+  let configBureau = null;
+  let configurationEnCours = false;
+
+  function retourConfiguration(message, estErreur) {
+    const zone = $('desktopConfigEtat');
+    if (!zone) return;
+    zone.textContent = message || '';
+    if (estErreur) zone.style.color = 'var(--error)';
+    else if (message) zone.style.color = 'var(--success)';
+    else zone.style.removeProperty('color');
+  }
+
+  function fournisseurBureau(identifiant) {
+    if (!configBureau || !Array.isArray(configBureau.fournisseurs)) return null;
+    return configBureau.fournisseurs.find(f => f.id === identifiant) || null;
+  }
+
+  function afficherEtatDictee(fournisseur) {
+    const prete = !!(configBureau && configBureau.dictee_configuree);
+    const badge = $('desktopDictationBadge');
+    if (badge) {
+      badge.textContent = prete ? 'prête' : 'clé Groq requise';
+      badge.style.color = prete ? 'var(--success)' : 'var(--muted)';
+    }
+    const champ = $('desktopDictationKey');
+    if (champ) champ.placeholder = prete ? 'Clé déjà enregistrée, laisse vide pour la conserver' : 'gsk_...';
+    const formulaire = $('desktopDictationForm');
+    const etat = $('desktopDictationEtat');
+    if (!formulaire || !etat) return;
+    if (fournisseur && fournisseur.id === 'groq') {
+      if (champ) champ.value = '';
+      formulaire.classList.add('nx-masque');
+      etat.textContent = prete
+        ? "La clé Groq du fournisseur actif sert aussi à la dictée vocale."
+        : "La clé saisie ci-dessus servira aussi à la dictée vocale après enregistrement.";
+    } else {
+      formulaire.classList.remove('nx-masque');
+      etat.textContent = prete
+        ? "Une clé Groq est déjà enregistrée pour la dictée. Tu peux la laisser ou la remplacer."
+        : "La dictée vocale utilise Groq. Ajoute sa clé ici, même si l'audit utilise un autre fournisseur.";
+    }
+  }
+
+  function mettreAJourBoutonConfiguration() {
+    const bouton = $('desktopConfigSave');
+    if (!bouton) return;
+    if (!configBureau) { bouton.disabled = true; return; }
+    const select = $('desktopProviderSelect');
+    const fournisseur = select ? fournisseurBureau(select.value) : null;
+    let possible = !!fournisseur;
+    if (fournisseur && fournisseur.local) {
+      const liste = $('desktopOllamaModel');
+      possible = !!(liste && !liste.disabled && liste.value);
+    }
+    bouton.disabled = configurationEnCours || !possible;
+  }
+
+  function afficherFournisseurBureau() {
+    const select = $('desktopProviderSelect');
+    const fournisseur = select ? fournisseurBureau(select.value) : null;
+    if (!fournisseur) return;
+
+    const description = $('desktopProviderDescription');
+    if (description) description.textContent = fournisseur.description || '';
+    const blocCloud = $('desktopCloudModelBloc');
+    const blocOllama = $('desktopOllamaModelBloc');
+    const sectionCle = $('desktopCleSection');
+    const champCleGlobal = $('desktopApiKey');
+    if (champCleGlobal) champCleGlobal.value = '';
+    if (blocCloud) blocCloud.classList.toggle('nx-masque', !!fournisseur.local);
+    if (blocOllama) blocOllama.classList.toggle('nx-masque', !fournisseur.local);
+    if (sectionCle) sectionCle.classList.toggle('nx-masque', !!fournisseur.local);
+
+    if (fournisseur.local) {
+      const liste = $('desktopOllamaModel');
+      const etatOllama = $('desktopOllamaEtat');
+      const infos = configBureau && Array.isArray(configBureau.modeles_ollama) ? configBureau.modeles_ollama : [];
+      if (liste) {
+        liste.innerHTML = infos.length
+          ? infos.map(m => `<option value="${esc(m.nom)}">${esc(m.nom)}${m.taille_go ? ' · ' + esc(String(m.taille_go).replace('.', ',')) + ' Go' : ''}</option>`).join('')
+          : '<option value="">Aucun modèle installé</option>';
+        liste.disabled = !infos.length;
+        const cible = infos.find(m => m.nom === fournisseur.modele) || infos[0];
+        if (cible) liste.value = cible.nom;
+      }
+      if (etatOllama) {
+        if (configBureau && !configBureau.ollama_joignable) {
+          etatOllama.textContent = "Ollama ne répond pas sur cet ordinateur. Installe-le et lance-le, puis rouvre ces paramètres.";
+        } else if (!infos.length) {
+          etatOllama.textContent = "Ollama répond, mais aucun modèle n'est installé. Lance ollama pull qwen2.5:3b.";
+        } else {
+          etatOllama.textContent = infos.length + (infos.length > 1 ? ' modèles installés.' : ' modèle installé.');
+        }
+      }
+    } else {
+      const liste = $('desktopCloudModelSelect');
+      const personnalise = $('desktopCloudModelCustom');
+      const proposes = [];
+      const ajouter = valeur => { if (valeur && !proposes.includes(valeur)) proposes.push(valeur); };
+      ajouter(fournisseur.modele_par_defaut);
+      (fournisseur.modeles || []).forEach(ajouter);
+      ajouter(fournisseur.modele);
+      if (liste) {
+        liste.innerHTML = proposes.map(m => `<option value="${esc(m)}">${esc(m)}</option>`).join('');
+        liste.value = fournisseur.modele || fournisseur.modele_par_defaut || proposes[0] || '';
+      }
+      if (personnalise) personnalise.value = '';
+      const champCle = $('desktopApiKey');
+      if (champCle) {
+        champCle.value = '';
+        champCle.placeholder = fournisseur.cle_configuree
+          ? 'Clé déjà enregistrée, laisse vide pour la conserver'
+          : (fournisseur.exemple_cle || 'Colle ta clé API');
+      }
+      const etiquette = $('desktopCleLabel');
+      if (etiquette) etiquette.textContent = 'Clé API ' + fournisseur.libelle;
+      const aide = $('desktopCleAide');
+      if (aide) aide.textContent = 'Obtiens ta clé sur';
+      const lien = $('desktopConsoleLink');
+      if (lien) {
+        lien.href = fournisseur.console_url || '#';
+        try {
+          lien.textContent = new URL(fournisseur.console_url).hostname;
+        } catch (_) {
+          lien.textContent = 'la page du fournisseur';
+        }
+      }
+      const etatCle = $('desktopCleEtat');
+      if (etatCle) {
+        etatCle.textContent = fournisseur.cle_configuree
+          ? 'Une clé ' + fournisseur.libelle + ' est déjà enregistrée. Laisse ce champ vide pour la conserver.'
+          : 'Aucune clé ' + fournisseur.libelle + ' enregistrée sur cet ordinateur.';
+      }
+    }
+    afficherEtatDictee(fournisseur);
+    mettreAJourBoutonConfiguration();
+  }
+
+  function remplirConfigurationBureau(info, fournisseurChoisi) {
+    configBureau = info;
+    const fournisseurs = Array.isArray(info.fournisseurs) ? info.fournisseurs : [];
+    const select = $('desktopProviderSelect');
+    if (select) {
+      select.innerHTML = fournisseurs.map(f => `<option value="${esc(f.id)}">${esc(f.libelle)}</option>`).join('');
+      let cible = fournisseurChoisi || info.fournisseur_propose || (fournisseurs[0] && fournisseurs[0].id) || '';
+      if (!fournisseurs.some(f => f.id === cible)) cible = fournisseurs[0] ? fournisseurs[0].id : '';
+      select.value = cible;
+    }
+    const champCle = $('desktopApiKey');
+    if (champCle) champCle.value = '';
+    const champDictee = $('desktopDictationKey');
+    if (champDictee) champDictee.value = '';
+    afficherFournisseurBureau();
+  }
+
+  async function rafraichirConfigurationBureau(fournisseurChoisi) {
+    if (!dialogueConfig) return;
+    retourConfiguration('Lecture de la configuration...', false);
+    const bouton = $('desktopConfigSave');
+    if (bouton) bouton.disabled = true;
+    try {
+      remplirConfigurationBureau(await get('/api/desktop/config'), fournisseurChoisi);
+      retourConfiguration('', false);
+    } catch (err) {
+      retourConfiguration('Lecture impossible : ' + errorText(err), true);
+    }
+  }
+
+  async function ouvrirConfigurationBureau() {
+    if (!dialogueConfig || !state.bureau) return;
+    if (typeof dialogueConfig.showModal === 'function') dialogueConfig.showModal();
+    else dialogueConfig.setAttribute('open', '');
+    retourConfiguration('', false);
+    await rafraichirConfigurationBureau();
+  }
+
+  async function enregistrerConfigurationBureau() {
+    if (configurationEnCours || !configBureau) return;
+    const select = $('desktopProviderSelect');
+    const fournisseur = select ? fournisseurBureau(select.value) : null;
+    if (!fournisseur || !select) return;
+    const bouton = $('desktopConfigSave');
+    const boutonDictee = $('desktopDictationSave');
+    const champCle = $('desktopApiKey');
+    const champDictee = $('desktopDictationKey');
+    const choixOllama = $('desktopOllamaModel');
+    const choixCloud = $('desktopCloudModelSelect');
+    const modelePersonnalise = $('desktopCloudModelCustom');
+    configurationEnCours = true;
+    select.disabled = true;
+    if (bouton) bouton.disabled = true;
+    if (boutonDictee) boutonDictee.disabled = true;
+    retourConfiguration('Enregistrement de la configuration...', false);
+    try {
+      const corps = { fournisseur: fournisseur.id };
+      if (fournisseur.local) {
+        if (!choixOllama || choixOllama.disabled || !choixOllama.value) {
+          throw new Error("Aucun modèle Ollama n'est disponible. Installe-le puis rouvre les paramètres.");
+        }
+        corps.modele = choixOllama.value;
+      } else {
+        corps.modele = (modelePersonnalise && modelePersonnalise.value.trim())
+          || (choixCloud && choixCloud.value)
+          || '';
+        if (!corps.modele) throw new Error("Choisis un modèle pour continuer.");
+        corps.cle = champCle ? champCle.value.trim() : '';
+      }
+      const resultat = await post('/api/desktop/config', corps);
+      if (champCle) champCle.value = '';
+      if (modelePersonnalise) modelePersonnalise.value = '';
+      appliquerConfiguration(resultat.config);
+      configBureau = Object.assign({}, configBureau, resultat.etat || {});
+      notifier(resultat.message || 'Configuration enregistrée.');
+      const dicteeEnAttente = !!(champDictee && champDictee.value.trim() && fournisseur.id !== 'groq');
+      if (dicteeEnAttente) {
+        afficherEtatDictee(fournisseur);
+        retourConfiguration(fournisseur.libelle + ' est enregistré. Clique maintenant sur « Enregistrer pour la dictée » pour la clé Groq.', false);
+      } else {
+        retourConfiguration(resultat.message || 'Configuration enregistrée.', false);
+        if (dialogueConfig && typeof dialogueConfig.close === 'function') dialogueConfig.close();
+      }
+    } catch (err) {
+      retourConfiguration(errorText(err), true);
+    } finally {
+      configurationEnCours = false;
+      select.disabled = false;
+      if (boutonDictee) boutonDictee.disabled = false;
+      mettreAJourBoutonConfiguration();
+    }
+  }
+
+  async function enregistrerDicteeBureau() {
+    if (configurationEnCours) return;
+    const bouton = $('desktopDictationSave');
+    const champ = $('desktopDictationKey');
+    const etat = $('desktopDictationEtat');
+    const select = $('desktopProviderSelect');
+    const fournisseur = select ? fournisseurBureau(select.value) : null;
+    configurationEnCours = true;
+    if (bouton) bouton.disabled = true;
+    if (etat) {
+      etat.textContent = "Enregistrement de la clé de dictée...";
+      etat.style.removeProperty('color');
+    }
+    try {
+      const resultat = await post('/api/desktop/dictation', { cle: champ ? champ.value.trim() : '' });
+      if (champ) champ.value = '';
+      configBureau = Object.assign({}, configBureau, resultat.etat || {});
+      notifier(resultat.message || 'La dictée vocale est prête.');
+      afficherEtatDictee(fournisseur);
+      const zone = $('desktopDictationEtat');
+      if (zone) {
+        zone.textContent = "Dictée vocale prête avec Groq. La clé est enregistrée sur cet ordinateur.";
+        zone.style.color = 'var(--success)';
+      }
+    } catch (err) {
+      if (etat) {
+        etat.textContent = errorText(err);
+        etat.style.color = 'var(--error)';
+      }
+    } finally {
+      configurationEnCours = false;
+      if (bouton) bouton.disabled = false;
+      mettreAJourBoutonConfiguration();
+    }
+  }
+
+  const boutonConfiguration = $('desktopConfigBtn');
+  if (boutonConfiguration) {
+    boutonConfiguration.addEventListener('click', async () => {
+      if (state.auditRunning || state.thinking || state.transcribing) {
+        notifier("Attends la fin de l'action en cours avant de changer de configuration.");
+        return;
+      }
+      await ouvrirConfigurationBureau();
+    });
+  }
+  if (dialogueConfig) {
+    const fermerConfiguration = $('desktopConfigCloseBtn');
+    if (fermerConfiguration) fermerConfiguration.addEventListener('click', () => dialogueConfig.close());
+    dialogueConfig.addEventListener('close', () => {
+      const cle = $('desktopApiKey');
+      const dictee = $('desktopDictationKey');
+      const autre = $('desktopCloudModelCustom');
+      if (cle) cle.value = '';
+      if (dictee) dictee.value = '';
+      if (autre) autre.value = '';
+      retourConfiguration('', false);
+    });
+    dialogueConfig.addEventListener('click', (event) => {
+      if (event.target !== dialogueConfig) return;
+      const r = dialogueConfig.getBoundingClientRect();
+      if (event.clientX < r.left || event.clientX > r.right || event.clientY < r.top || event.clientY > r.bottom) {
+        dialogueConfig.close();
+      }
+    });
+    const selectFournisseur = $('desktopProviderSelect');
+    if (selectFournisseur) selectFournisseur.addEventListener('change', () => {
+      retourConfiguration('', false);
+      afficherFournisseurBureau();
+    });
+    const selectModele = $('desktopCloudModelSelect');
+    const modelePersonnalise = $('desktopCloudModelCustom');
+    if (selectModele && modelePersonnalise) selectModele.addEventListener('change', () => {
+      modelePersonnalise.value = '';
+    });
+    const boutonEnregistrer = $('desktopConfigSave');
+    if (boutonEnregistrer) boutonEnregistrer.addEventListener('click', enregistrerConfigurationBureau);
+    const boutonDictee = $('desktopDictationSave');
+    if (boutonDictee) boutonDictee.addEventListener('click', enregistrerDicteeBureau);
+  }
+
   const dialogueModele = $('modelPickerDialog');
   if (dialogueModele) {
     const boutonModele = $('modelPickerBtn');
@@ -1312,6 +1632,16 @@
   }
 
   get('/api/config').then(appliquerConfiguration).catch(() => {});
+
+  const boutonDemarrer = $('startAppBtn');
+  if (boutonDemarrer) {
+    boutonDemarrer.addEventListener('click', () => {
+      if (!state.bureau || !state.configAlerte) return;
+      window.setTimeout(() => {
+        if (!dialogueConfig || !dialogueConfig.open) ouvrirConfigurationBureau();
+      }, 600);
+    });
+  }
 
   if (typeof renderHistory === 'function') renderHistory();
 })();

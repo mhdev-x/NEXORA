@@ -1,6 +1,7 @@
 .git
 .gitignore
 .venv
+.venv-desktop
 .env
 .env.*
 __pycache__
@@ -13,3 +14,13 @@ docs
 deploy
 Dockerfile
 docker-compose.production.yml
+.github
+build
+dist
+desktop.py
+NEXORA.spec
+requirements-desktop.txt
+scripts
+packaging
+INSTALLATION_BUREAU.md
+tests_desktop.py

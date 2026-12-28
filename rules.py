@@ -28,12 +28,13 @@ from __future__ import annotations
 import json
 import re
 import unicodedata
-from pathlib import Path
+
+from nexora_chemins import dossier_ressources
 
 # --- Réglage optionnel demandé par le cahier (U10) ---------------------------
 EXIGER_IDENTIFIANT = False
 
-DOSSIER = Path(__file__).resolve().parent
+DOSSIER = dossier_ressources()
 with open(DOSSIER / "hints.json", encoding="utf-8") as _fichier:
     HINTS = json.load(_fichier)
 

@@ -2,8 +2,11 @@
 __pycache__/
 *.pyc
 .venv/
+.venv-desktop/
 .gradio/
 .pytest_cache/
+build/
+dist/
 documents/sources/*
 !documents/sources/README.md
 
