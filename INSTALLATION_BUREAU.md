@@ -14,7 +14,7 @@ Chaque utilisateur choisit son fournisseur et son modèle au premier lancement. 
 
 Le workflow GitHub Actions **Application de bureau** produit les versions à chaque modification du projet.
 
-La version macOS est aussi publiée dans une release dédiée : [`NEXORA v1.0.0 - macOS`](https://github.com/mhdev-x/NEXORA/releases/tag/v1.0.0-macos). La release Windows reste séparée.
+Les deux versions sont publiées dans des releases dédiées : [`NEXORA v1.0.1 - Windows`](https://github.com/mhdev-x/NEXORA/releases/tag/v1.0.1-windows) et [`NEXORA v1.0.0 - macOS`](https://github.com/mhdev-x/NEXORA/releases/tag/v1.0.0-macos). La release Windows v1.0.1 contient l'installateur avec le choix du fournisseur, du modèle et de la clé API.
 
 1. Ouvrir la page **Actions** du dépôt GitHub.
 2. Cliquer sur **Application de bureau**, puis sur la dernière exécution réussie.
@@ -29,7 +29,9 @@ Les artefacts GitHub Actions sont temporaires. Pour une diffusion longue durée,
 
 ## 2. Installer sur Windows
 
-1. Télécharger et décompresser l'artefact Windows.
+Le plus simple est de télécharger directement `NEXORA-Setup.exe` depuis la [release Windows v1.0.1](https://github.com/mhdev-x/NEXORA/releases/tag/v1.0.1-windows). L'artefact GitHub Actions reste disponible comme solution de secours.
+
+1. Télécharger `NEXORA-Setup.exe` (ou décompresser l'artefact Windows).
 2. Double-cliquer sur **`NEXORA-Setup.exe`**.
 3. Windows peut afficher un avertissement SmartScreen. Cliquer sur **Informations complémentaires**, puis sur **Exécuter quand même**.
 4. Suivre l'installateur. NEXORA s'installe dans le dossier personnel de l'utilisateur, sans demander le mot de passe administrateur.
@@ -66,6 +68,8 @@ Ces étapes sont nécessaires pour une version distribuée sans compte Apple Dev
 3. Suivre les trois étapes de la fenêtre : fournisseur, modèle, clé API.
 
 ### Choisir le fournisseur
+
+Le sélecteur **Modèle d'IA** de l'application de bureau affiche aussi les fournisseurs cloud qui n'ont pas encore de clé. Cliquer sur l'un d'eux ouvre **Paramètres IA** déjà réglé sur ce fournisseur.
 
 | Fournisseur | Page pour créer la clé | Modèle proposé au départ |
 | --- | --- | --- |

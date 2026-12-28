@@ -163,8 +163,10 @@ Pour lancer depuis les sources : `python desktop.py`. Pour construire les
 paquets : `python scripts/build_desktop.py`.
 
 Les versions publiées sont disponibles dans les releases GitHub :
-[Windows](https://github.com/mhdev-x/NEXORA/releases/tag/v1.0.0) et
+[Windows](https://github.com/mhdev-x/NEXORA/releases/tag/v1.0.1-windows) et
 [macOS universel](https://github.com/mhdev-x/NEXORA/releases/tag/v1.0.0-macos).
+La release Windows v1.0.1 permet de choisir le fournisseur d'IA, le modèle et
+la clé API directement dans l'application.
 
 ### Interface web du prototype choisi
 
@@ -380,7 +382,7 @@ NEXORA/
 python -m pytest -q
 ```
 
-**295 tests passent**, dont 15 pour l'interface web et 13 pour le lanceur de
+**297 tests passent**, dont 15 pour l'interface web et 15 pour le lanceur de
 bureau, sans clé d'API et sans réseau :
 
 - `tests_rules.py` (78) : règles U1–U11, M1–M9, le format des constats, les
@@ -394,7 +396,7 @@ bureau, sans clé d'API et sans réseau :
   sur Merise - MCD ; en L2/L3, UML est autorisé ;
 - `tests_llm.py` (17) : fournisseurs (Groq, Gemini, OpenRouter, Mistral, DeepSeek, OpenAI, Ollama), `FOURNISSEUR`, bascule, erreurs, repli JSON ;
 - `tests_web.py` (15) : interface servie, CSS classique sémantique, sessions, audit en tâche de fond, rapport, SQL, mentor, validation JSON, chat, extraction PDF/DOCX/TXT, dictée serveur, quota Groq et restauration.
-- `tests_desktop.py` (13) : chemins de données macOS, Windows et Linux, choix de tous les fournisseurs, modèles personnalisés, conservation des clés, dictée Groq indépendante, absence de clé dans les réponses, démarrage et arrêt du serveur local, port occupé et options de la fenêtre PyWebView.
+- `tests_desktop.py` (15) : chemins de données macOS, Windows et Linux, choix de tous les fournisseurs, modèles personnalisés, conservation des clés, dictée Groq indépendante, absence de clé dans les réponses, exposition des fournisseurs cloud dans le sélecteur de modèle, démarrage et arrêt du serveur local, port occupé et options de la fenêtre PyWebView.
 
 Les modèles de test sont dans `tests_data/modeles_tests.json` (un modèle
 correct par méthode + les trois cas faux imposés par le cahier : U4/U9/U6 et
