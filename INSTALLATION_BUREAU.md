@@ -14,7 +14,7 @@ Chaque utilisateur choisit son fournisseur et son modèle au premier lancement. 
 
 Le workflow GitHub Actions **Application de bureau** produit les versions à chaque modification du projet.
 
-Les deux versions sont publiées dans des releases dédiées : [`NEXORA v1.0.1 - Windows`](https://github.com/mhdev-x/NEXORA/releases/tag/v1.0.1-windows) et [`NEXORA v1.0.0 - macOS`](https://github.com/mhdev-x/NEXORA/releases/tag/v1.0.0-macos). La release Windows v1.0.1 contient l'installateur avec le choix du fournisseur, du modèle et de la clé API.
+Les deux versions sont publiées dans des releases dédiées : [`NEXORA v1.0.1 - Windows`](https://github.com/mhdev-x/NEXORA/releases/tag/v1.0.1-windows), installateur Windows 64 bits, et [`NEXORA v1.0.0 - macOS`](https://github.com/mhdev-x/NEXORA/releases/tag/v1.0.0-macos), paquet universel Intel et Apple Silicon. La release Windows v1.0.1 contient le choix du fournisseur, du modèle et de la clé API.
 
 1. Ouvrir la page **Actions** du dépôt GitHub.
 2. Cliquer sur **Application de bureau**, puis sur la dernière exécution réussie.
@@ -22,12 +22,12 @@ Les deux versions sont publiées dans des releases dédiées : [`NEXORA v1.0.1 -
 
 | Système | Fichier à télécharger | Contenu |
 | --- | --- | --- |
-| Windows 10/11 | `NEXORA-Windows` | installateur `.exe` et version portable `.zip` |
+| Windows 10/11 64 bits | `NEXORA-Windows` | installateur `.exe` et version portable `.zip` |
 | Mac Apple Silicon ou Intel | `NEXORA-macOS-universal` | fichier `.dmg` unique et archive `.zip` |
 
 Les artefacts GitHub Actions sont temporaires. Pour une diffusion longue durée, il faudra les joindre à une version GitHub Releases. Les builds actuels ne sont pas signés avec un certificat payant, voir la section **Points de sécurité**.
 
-## 2. Installer sur Windows
+## 2. Installer sur Windows 64 bits
 
 Le plus simple est de télécharger directement `NEXORA-Setup.exe` depuis la [release Windows v1.0.1](https://github.com/mhdev-x/NEXORA/releases/tag/v1.0.1-windows). L'artefact GitHub Actions reste disponible comme solution de secours.
 

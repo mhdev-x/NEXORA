@@ -163,8 +163,8 @@ Pour lancer depuis les sources : `python desktop.py`. Pour construire les
 paquets : `python scripts/build_desktop.py`.
 
 Les versions publiées sont disponibles dans les releases GitHub :
-[Windows](https://github.com/mhdev-x/NEXORA/releases/tag/v1.0.1-windows) et
-[macOS universel](https://github.com/mhdev-x/NEXORA/releases/tag/v1.0.0-macos).
+[Windows 64 bits](https://github.com/mhdev-x/NEXORA/releases/tag/v1.0.1-windows) et
+[macOS universel (Intel et Apple Silicon)](https://github.com/mhdev-x/NEXORA/releases/tag/v1.0.0-macos).
 La release Windows v1.0.1 permet de choisir le fournisseur d'IA, le modèle et
 la clé API directement dans l'application.
 
