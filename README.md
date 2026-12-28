@@ -437,7 +437,7 @@ Le même modèle `openai/gpt-oss-20b`, le même jour et les mêmes 20 énoncés,
 
 ## Démonstration
 
-Présentation finale : 10 minutes, dont 2 min 20 de démonstration en direct.
+Présentation finale : 10 minutes, dont 2 min 20 de démonstration finale en direct par Mohamed Dièye TINE.
 Le runbook, le minutage, le plan B et la checklist sont dans
 [`docs/demo.md`](docs/demo.md). Les PowerPoint et cahiers Word finaux
 (versions 4 voix et 3 voix) sont dans `docs/`.
@@ -474,7 +474,7 @@ La répartition par niveau suit le tableau de travail ; la [documentation d'équ
 - [Vérification avec les cours](docs/cours-verifies.md)
 - [Périmètre MVP et perspectives](docs/mvp.md)
 - [Les autres diagrammes UML](docs/autres-diagrammes.md)
-- [Comprendre tout le projet (Word, novices et jury)](docs/NEXORA_comprendre_tout_le_projet.docx)
+- [Comprendre tout le projet (Word, novices et jury, version démo finale)](docs/NEXORA_comprendre_tout_le_projet_demo_finale.docx)
 - [Documentation d’équipe (Word)](docs/NEXORA_documentation_equipe.docx)
 
 ## Limites connues et suite
