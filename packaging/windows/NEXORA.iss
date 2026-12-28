@@ -3,7 +3,7 @@
 ; sans demander les droits administrateur.
 
 #define MyAppName "NEXORA"
-#define MyAppVersion "1.0.0"
+#define MyAppVersion "1.0.1"
 #define MyAppPublisher "Equipe NEXORA"
 #define MyAppExeName "NEXORA.exe"
 

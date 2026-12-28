@@ -76,6 +76,7 @@
     modeLocal: false,
     modelesOllama: [],
     optionsModeles: [],
+    fournisseursBureau: [],
     ollamaJoignable: false,
     fournisseurActif: '',
     modeleActif: ''
@@ -1187,6 +1188,7 @@
     state.ollamaJoignable = !!cfg.ollama_joignable;
     if (cfg.modele) { state.modeleIA = cfg.modele; updateModelStatus(); }
     state.optionsModeles = Array.isArray(cfg.options_modeles) ? cfg.options_modeles : [];
+    state.fournisseursBureau = Array.isArray(cfg.fournisseurs_bureau) ? cfg.fournisseurs_bureau : [];
     state.fournisseurActif = cfg.fournisseur_actif || '';
     state.modeleActif = cfg.modele_actif || '';
     state.apiMissing = !!cfg.alerte;
@@ -1221,6 +1223,14 @@
     const locaux = options.filter(m => m.local);
     const clouds = options.filter(m => !m.local);
 
+    const carteConfiguration = (f) => `<button type="button" class="nx-carte-modele" data-configurer-fournisseur="${esc(f.id)}" title="Configurer ${esc(f.libelle)}">
+      <span class="nx-carte-modele-corps">
+        <span class="nx-carte-modele-nom">${esc(f.libelle)}</span>
+        <span class="nx-carte-modele-details"><span class="nx-etiquette-modele">Ajouter une clé API</span></span>
+      </span>
+      <span class="nx-carte-modele-check" style="color: var(--muted);">${ic('arrow-right', 'nx-icone-taille-14')}</span>
+    </button>`;
+
     const carte = (m) => {
       const details = [`<span class="nx-etiquette-modele nx-etiquette-modele--fournisseur">${esc(m.libelle || m.fournisseur)}</span>`];
       if (m.parametres) details.push(`<span class="nx-etiquette-modele">${esc(String(m.parametres))}</span>`);
@@ -1246,6 +1256,20 @@
     }
     if (clouds.length) {
       html += `<section class="nx-groupe-options-modele"><h3 class="nx-groupe-options-titre">Fournisseurs cloud configurés <span>${clouds.length}</span></h3><div class="nx-groupe-options-liste">${clouds.map(carte).join('')}</div></section>`;
+    }
+    if (state.bureau) {
+      const fournisseursCloud = (state.fournisseursBureau || []).filter(f => !f.local);
+      const nonConfigures = fournisseursCloud.filter(f => !f.cle_configuree);
+      if (nonConfigures.length) {
+        html += `<section class="nx-groupe-options-modele">
+          <h3 class="nx-groupe-options-titre">Ajouter un fournisseur cloud <span>${nonConfigures.length}</span></h3>
+          <p class="nx-aide-config-bureau">Choisis le fournisseur, son modèle puis sa clé API. Tout se fait dans l'application, sans modifier de fichier.</p>
+          <div class="nx-groupe-options-liste">${nonConfigures.map(carteConfiguration).join('')}</div>
+        </section>`;
+      }
+      html += `<section class="nx-groupe-options-modele">
+        <button type="button" class="nx-bouton-outil nx-bouton-config-modele" data-ouvrir-config="1">Choisir un fournisseur, un modèle et une clé API</button>
+      </section>`;
     }
     boite.innerHTML = html;
     if (etat) {
@@ -1440,12 +1464,12 @@
     }
   }
 
-  async function ouvrirConfigurationBureau() {
+  async function ouvrirConfigurationBureau(fournisseurChoisi) {
     if (!dialogueConfig || !state.bureau) return;
     if (typeof dialogueConfig.showModal === 'function') dialogueConfig.showModal();
     else dialogueConfig.setAttribute('open', '');
     retourConfiguration('', false);
-    await rafraichirConfigurationBureau();
+    await rafraichirConfigurationBureau(fournisseurChoisi);
   }
 
   async function enregistrerConfigurationBureau() {
@@ -1611,8 +1635,20 @@
     if (actualiser) actualiser.addEventListener('click', rafraichirListeModeles);
     const liste = $('modelPickerList');
     if (liste) liste.addEventListener('click', async (event) => {
+      const boutonConfig = event.target.closest('[data-ouvrir-config]');
+      if (boutonConfig) {
+        dialogueModele.close();
+        await ouvrirConfigurationBureau();
+        return;
+      }
       const carte = event.target.closest('.nx-carte-modele');
       if (!carte || carte.disabled) return;
+      if (carte.dataset.configurerFournisseur) {
+        const fournisseur = carte.dataset.configurerFournisseur;
+        dialogueModele.close();
+        await ouvrirConfigurationBureau(fournisseur);
+        return;
+      }
       const nom = carte.dataset.modele;
       const etat = $('modelPickerEtat');
       for (const b of liste.querySelectorAll('.nx-carte-modele')) b.disabled = true;

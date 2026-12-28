@@ -3902,6 +3902,11 @@ code,
   gap: 0.55rem;
 }
 
+.nx-bouton-config-modele {
+  width: 100%;
+  justify-content: center;
+}
+
 .nx-etiquette-modele--fournisseur {
   border-color: var(--primary);
   background: var(--primary-soft);

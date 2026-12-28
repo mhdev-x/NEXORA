@@ -91,6 +91,29 @@ def test_tous_les_fournisseurs_sont_proposes_sans_cle(client, bureau):
             assert "cle" not in fiche
 
 
+def test_le_selecteur_de_modele_expose_les_fournisseurs_a_configurer(client, bureau):
+    data = client.get("/api/config").json()
+    assert data["bureau"] is True
+    fiches = data["fournisseurs_bureau"]
+    assert [f["id"] for f in fiches] == [
+        "groq", "gemini", "openrouter", "mistral", "deepseek", "openai", "ollama",
+    ]
+    for fiche in fiches:
+        assert "cle" not in fiche
+        if fiche["local"]:
+            assert fiche["cle_configuree"] is None
+        else:
+            assert fiche["cle_configuree"] is False
+            assert fiche["console_url"].startswith("https://")
+
+
+def test_le_serveur_web_n_expose_pas_les_fournisseurs_du_bureau(client, monkeypatch):
+    monkeypatch.delenv("NEXORA_DESKTOP", raising=False)
+    data = client.get("/api/config").json()
+    assert data["bureau"] is False
+    assert data["fournisseurs_bureau"] == []
+
+
 def test_choisir_deepseek_puis_gemini_conserve_les_cles_et_les_modeles(client, bureau):
     cle_deepseek = "sk-test-deepseek-0123456789"
     cle_gemini = "AIza-test-gemini-0123456789"

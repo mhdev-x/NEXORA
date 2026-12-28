@@ -319,6 +319,13 @@ def _options_modeles(modeles_ollama: list[dict] | None) -> list[dict]:
 
 
 def _config() -> dict:
+    bureau = os.environ.get("NEXORA_DESKTOP", "").strip() == "1"
+    fournisseurs_bureau: list[dict] = []
+    if bureau:
+        try:
+            fournisseurs_bureau = configuration_bureau.etat()["fournisseurs"]
+        except Exception:
+            fournisseurs_bureau = []
     try:
         fournisseurs = llm.lister_fournisseurs()
         noms = [f.get("nom") for f in fournisseurs]
@@ -376,7 +383,8 @@ def _config() -> dict:
             "options_modeles": options,
             "fournisseur_actif": fournisseur_actif,
             "modele_actif": modele_actif,
-            "bureau": os.environ.get("NEXORA_DESKTOP", "").strip() == "1",
+            "bureau": bureau,
+            "fournisseurs_bureau": fournisseurs_bureau,
         }
     except Exception as erreur:
         return {
@@ -385,7 +393,8 @@ def _config() -> dict:
             "mode_local": False, "ollama_pret": None, "message_local": "",
             "ollama_joignable": False, "modeles_ollama": [],
             "options_modeles": [], "fournisseur_actif": "", "modele_actif": "",
-            "bureau": os.environ.get("NEXORA_DESKTOP", "").strip() == "1",
+            "bureau": bureau,
+            "fournisseurs_bureau": fournisseurs_bureau,
         }
 
 
